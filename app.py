@@ -8,9 +8,11 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from typing import TypedDict
 from langgraph.graph import StateGraph, START, END
 from dotenv import load_dotenv
+from rank_bm25 import BM25Okapi
+import jieba
 
-load_dotenv()
-
+BASE_DIR = Path(__file__).resolve().parent
+load_dotenv(str(BASE_DIR / ".env"))
 
 class RAGState(TypedDict):
     question: str
@@ -67,8 +69,13 @@ def load_and_split():
     return split_docs
 
 
+def build_bm25(split_docs):
+    corpus_tokens = [jieba.lcut(doc.page_content) for doc in split_docs]
+    return BM25Okapi(corpus_tokens)
+
+
 def get_vector_store(split_docs, embeddings):
-    persist_directory = "./chroma_db"
+    persist_directory = str(BASE_DIR / "chroma_db")
     vectorstore = Chroma(
         embedding_function=embeddings,
         persist_directory=persist_directory
@@ -102,7 +109,32 @@ def get_vector_store(split_docs, embeddings):
     return vectorstore
 
 
-def build_graph(vector_store, llm):
+
+def retrieve_documents(question, split_docs, bm25, vector_store, k=3) -> list[Document]:
+    vector_docs = vector_store.similarity_search(question, k=20)
+
+    q_tokens = jieba.lcut(question)
+    scores = bm25.get_scores(q_tokens)
+    order = scores.argsort()[::-1]
+    bm25_docs = [split_docs[i] for i in order if scores[i] > 0][:20]
+
+    pool = {}
+    for rank, doc in enumerate(vector_docs, start=1):
+        key = doc.page_content
+        if key not in pool:
+            pool[key] = {"doc": doc, "score": 0.0}
+        pool[key]["score"] += 1.0 / (60 + rank)
+
+    for rank, doc in enumerate(bm25_docs, start=1):
+        key = doc.page_content
+        if key not in pool:
+            pool[key] = {"doc": doc, "score": 0.0}
+        pool[key]["score"] += 1.0 / (60 + rank)
+
+    ranked = sorted(pool.values(), key=lambda item: item["score"], reverse=True)
+    return [item["doc"] for item in ranked[:k]]
+
+def build_graph(vector_store, llm, bm25, split_docs):
 
     def router_decision_node(state):
         question = state["question"]
@@ -135,8 +167,11 @@ def build_graph(vector_store, llm):
     def retrieve_node(state):
         question = state["question"]
 
-        results = vector_store.similarity_search(
+        results = retrieve_documents(
             question,
+            split_docs,
+            bm25,
+            vector_store,
             k=3,
         )
 
@@ -234,11 +269,13 @@ def build_graph(vector_store, llm):
 
 
 def main():
+
     llm = build_llm()
     embeddings = build_embeddings()
     split_docs = load_and_split()
     vector_store = get_vector_store(split_docs, embeddings)
-    graph = build_graph(vector_store, llm)
+    bm25 = build_bm25(split_docs)
+    graph = build_graph(vector_store, llm, bm25, split_docs)
 
     while True:
 

@@ -1,0 +1,204 @@
+{
+  "mode": "vector",
+  "k": 3,
+  "corpus_chunks": 130,
+  "created_at": "2026-11-30T21:15:00",
+  "total_hit": 11,
+  "total": 15,
+  "by_type": {
+    "keyword": {
+      "hit": 6,
+      "total": 7
+    },
+    "semantic": {
+      "hit": 3,
+      "total": 5
+    },
+    "both": {
+      "hit": 2,
+      "total": 3
+    }
+  },
+  "results": [
+    {
+      "id": "q01",
+      "type": "keyword",
+      "question": "BM25 里 k1 参数的默认值是多少，常见取值范围是多少？",
+      "gold_file": "检索算法.md",
+      "hit": true,
+      "sources": [
+        "检索算法.md",
+        "检索算法.md",
+        "检索算法.md"
+      ]
+    },
+    {
+      "id": "q02",
+      "type": "keyword",
+      "question": "BM25 的 b 参数默认值是多少，取值只能在什么范围内？",
+      "gold_file": "检索算法.md",
+      "hit": true,
+      "sources": [
+        "检索算法.md",
+        "检索算法.md",
+        "检索算法.md"
+      ]
+    },
+    {
+      "id": "q03",
+      "type": "keyword",
+      "question": "LangGraph 里 Reducer 的定义是什么？",
+      "gold_file": "随手记.md",
+      "hit": true,
+      "sources": [
+        "随手记.md",
+        "随手记.md",
+        "随手记.md"
+      ]
+    },
+    {
+      "id": "q04",
+      "type": "keyword",
+      "question": "Chroma 默认使用哪种距离度量？",
+      "gold_file": "Chroma与向量库.md",
+      "hit": true,
+      "sources": [
+        "Chroma与向量库.md",
+        "Chroma与向量库.md",
+        "Chroma与向量库.md"
+      ]
+    },
+    {
+      "id": "q05",
+      "type": "keyword",
+      "question": "Chroma 的 HNSW 索引里，M 参数控制什么，调大会带来什么变化？",
+      "gold_file": "Chroma与向量库.md",
+      "hit": true,
+      "sources": [
+        "Chroma与向量库.md",
+        "Chroma与向量库.md",
+        "Chroma与向量库.md"
+      ]
+    },
+    {
+      "id": "q06",
+      "type": "keyword",
+      "question": "RAGAS 的 Faithfulness（忠实度）是怎么算出来的？",
+      "gold_file": "RAG评估.md",
+      "hit": true,
+      "sources": [
+        "随手记.md",
+        "RAG评估.md",
+        "RAG评估.md"
+      ]
+    },
+    {
+      "id": "q07",
+      "type": "keyword",
+      "question": "Context Precision（上下文精确率）为什么对检索结果的排序敏感？",
+      "gold_file": "RAG评估.md",
+      "hit": false,
+      "sources": [
+        "随手记.md",
+        "随手记.md",
+        "RAG评估.md"
+      ]
+    },
+    {
+      "id": "q08",
+      "type": "semantic",
+      "question": "一种检索靠字面对得上，另一种靠意思接近，两边的结果怎么合成一个排名？",
+      "gold_file": "检索算法.md",
+      "hit": true,
+      "sources": [
+        "检索算法.md",
+        "检索算法.md",
+        "检索算法.md"
+      ]
+    },
+    {
+      "id": "q09",
+      "type": "semantic",
+      "question": "文章越长越容易因为凑巧命中关键词而拿到高分，BM25 用哪个旋钮压住这种偏向？",
+      "gold_file": "检索算法.md",
+      "hit": true,
+      "sources": [
+        "检索算法.md",
+        "检索算法.md",
+        "检索算法.md"
+      ]
+    },
+    {
+      "id": "q10",
+      "type": "semantic",
+      "question": "换掉嵌入模型之后，为什么库里的旧数据不能继续用，非得重建？",
+      "gold_file": "Chroma与向量库.md",
+      "hit": true,
+      "sources": [
+        "Chroma与向量库.md",
+        "随手记.md",
+        "Chroma与向量库.md"
+      ]
+    },
+    {
+      "id": "q11",
+      "type": "semantic",
+      "question": "怎么证明改了检索以后真的比原来好，而不是凭感觉觉得变好了？",
+      "gold_file": "RAG评估.md",
+      "hit": false,
+      "sources": [
+        "RAG评估.md",
+        "RAG评估.md",
+        "随手记.md"
+      ]
+    },
+    {
+      "id": "q12",
+      "type": "semantic",
+      "question": "答案读起来很顺，但里面有些内容是模型自己编的，该用哪个指标识别出来？",
+      "gold_file": "RAG评估.md",
+      "hit": false,
+      "sources": [
+        "RAG评估.md",
+        "RAG评估.md",
+        "RAG评估.md"
+      ]
+    },
+    {
+      "id": "q13",
+      "type": "both",
+      "question": "k1 调大以后，同一个关键词反复出现的长文档得分会怎么变？",
+      "gold_file": "检索算法.md",
+      "hit": true,
+      "sources": [
+        "检索算法.md",
+        "检索算法.md",
+        "检索算法.md"
+      ]
+    },
+    {
+      "id": "q14",
+      "type": "both",
+      "question": "稀疏检索命中不了同义词，加上向量检索以后，靠什么机制让两路都靠前的文档胜出？",
+      "gold_file": "检索算法.md",
+      "hit": false,
+      "sources": [
+        "检索算法.md",
+        "检索算法.md",
+        "检索算法.md"
+      ]
+    },
+    {
+      "id": "q15",
+      "type": "both",
+      "question": "collection 已经建好了，还能不能把距离函数从 L2 换成余弦？",
+      "gold_file": "Chroma与向量库.md",
+      "hit": true,
+      "sources": [
+        "Chroma与向量库.md",
+        "Chroma与向量库.md",
+        "Chroma与向量库.md"
+      ]
+    }
+  ]
+}

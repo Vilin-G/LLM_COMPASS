@@ -6,3 +6,5 @@ langgraph
 fastapi
 uvicorn
 python-dotenv
+jieba
+rank_bm25
