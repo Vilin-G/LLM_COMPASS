@@ -40,13 +40,24 @@ def preview(text, limit=60):
     return flat[:limit] + ("…" if len(flat) > limit else "")
 
 
-def pick_retriever(vector_store, split_docs, bm25, k):
-    """生产代码如果暴露了 retrieve_documents，就用它；否则退回纯向量检索。"""
+def pick_retriever(vector_store, split_docs, bm25, k, mode="auto"):
+    """auto: 有 retrieve_documents 就用混合，否则纯向量。"""
+
+    def vector_retriever(q):
+        return vector_store.similarity_search(q, k=k)
+
+    def hybrid_retriever(q):
+        return app.retrieve_documents(q, split_docs, bm25, vector_store, k=k)
+
+    if mode == "vector":
+        return "vector", vector_retriever
+    if mode == "hybrid":
+        if not hasattr(app, "retrieve_documents"):
+            raise SystemExit("app.py 里没有 retrieve_documents，不能跑 hybrid 模式")
+        return "hybrid", hybrid_retriever
     if hasattr(app, "retrieve_documents"):
-        return "hybrid", lambda q: app.retrieve_documents(
-            q, split_docs, bm25, vector_store, k=k
-        )
-    return "vector", lambda q: vector_store.similarity_search(q, k=k)
+        return "hybrid", hybrid_retriever
+    return "vector", vector_retriever
 
 
 def summarize(rows):
@@ -64,6 +75,7 @@ def summarize(rows):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--k", type=int, default=4)
+    parser.add_argument("--mode", choices=["auto", "vector", "hybrid"], default="auto")
     parser.add_argument("--out", default=None)
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args()
@@ -74,7 +86,9 @@ def main():
     vector_store = app.get_vector_store(split_docs, embeddings)
     bm25 = app.build_bm25(split_docs)
 
-    mode, retrieve = pick_retriever(vector_store, split_docs, bm25, args.k)
+    mode, retrieve = pick_retriever(
+        vector_store, split_docs, bm25, args.k, mode=args.mode
+    )
 
     rows = []
     for item in questions:

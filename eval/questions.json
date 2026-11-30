@@ -103,5 +103,110 @@
     "gold_file": "Chroma与向量库.md",
     "gold_span": "创建 collection 之后才想改距离函数，改不了，只能重建",
     "type": "both"
+  },
+  {
+    "id": "q16",
+    "question": "LangGraph 的全面记忆分为哪两种？",
+    "gold_file": "LangGraph补充.md",
+    "gold_span": "既具备用于持续推理的短期工作记忆，也具备跨会话的长期持久记忆",
+    "type": "keyword"
+  },
+  {
+    "id": "q17",
+    "question": "ReAct 模式的三元组是哪三个？",
+    "gold_file": "随手记.md",
+    "gold_span": "三元组：Though（思考）、Action（行动）、Observation（观察）",
+    "type": "keyword"
+  },
+  {
+    "id": "q18",
+    "question": "父子索引里 topK=2、两个子块同属一个父块时，会出现什么问题？",
+    "gold_file": "随手记.md",
+    "gold_span": "父文档块被查询两次，不会去重",
+    "type": "keyword"
+  },
+  {
+    "id": "q19",
+    "question": "Chroma 的 HNSW 索引里，search_ef 参数控制什么？",
+    "gold_file": "Chroma与向量库.md",
+    "gold_span": "查询时的候选队列长度，越大越准越慢",
+    "type": "keyword"
+  },
+  {
+    "id": "q20",
+    "question": "Recall@K 的计算公式是什么？",
+    "gold_file": "RAG评估.md",
+    "gold_span": "Recall@K = 命中的相关文档数 / 全部相关文档数",
+    "type": "keyword"
+  },
+  {
+    "id": "q21",
+    "question": "LangChain 的 EnsembleRetriever（组合检索器）可以设置什么？",
+    "gold_file": "随手记.md",
+    "gold_span": "组合检索器可以设置检索器的使用顺序，也可以设置权重",
+    "type": "keyword"
+  },
+  {
+    "id": "q22",
+    "question": "Cross-Encoder 是怎么把查询和文档送进模型的？",
+    "gold_file": "检索算法.md",
+    "gold_span": "把查询和文档拼在一起，作为一个输入送进模型",
+    "type": "keyword"
+  },
+  {
+    "id": "q23",
+    "question": "程序中途崩溃了，智能体还能从上次中断的地方接着跑吗？",
+    "gold_file": "LangGraph补充.md",
+    "gold_span": "构建能够抵御故障并长时间运行的智能体，可从上次中断的地方自动恢复",
+    "type": "semantic"
+  },
+  {
+    "id": "q24",
+    "question": "先生成多个不同版本的查询，再把各路检索结果重新排序，这种方案叫什么？",
+    "gold_file": "随手记.md",
+    "gold_span": "通过使用多重查询生成和互惠排名融合（Reciprocal Rank Fusion）对搜索结果进行重新排序",
+    "type": "semantic"
+  },
+  {
+    "id": "q25",
+    "question": "我想让检索只在某一篇笔记里进行，应该用哪个机制？",
+    "gold_file": "Chroma与向量库.md",
+    "gold_span": "在向量检索之前先按条件筛一遍，缩小搜索空间",
+    "type": "semantic"
+  },
+  {
+    "id": "q26",
+    "question": "怎么测试系统在没有相关资料时会不会瞎编？",
+    "gold_file": "RAG评估.md",
+    "gold_span": "还要准备“笔记里没有”的问题，用来测系统会不会硬编",
+    "type": "semantic"
+  },
+  {
+    "id": "q27",
+    "question": "为什么向量检索可以提前把文档都编码好存起来，查询时只编码一次？",
+    "gold_file": "检索算法.md",
+    "gold_span": "查询用一个编码器，文档用同一个（或对称的）编码器",
+    "type": "semantic"
+  },
+  {
+    "id": "q28",
+    "question": "RRF 里的 k 设成 60，第一名和第二名的分数差距会变成什么样？",
+    "gold_file": "检索算法.md",
+    "gold_span": "k = 60 时，第 1 名得 1/61，第 2 名得 1/62，差距很小",
+    "type": "both"
+  },
+  {
+    "id": "q29",
+    "question": "召回阶段的 top_k 和最终喂给模型的 top_k，为什么设置思路不一样？",
+    "gold_file": "Chroma与向量库.md",
+    "gold_span": "召回阶段的 top_k 可以大，比如 20 到 50",
+    "type": "both"
+  },
+  {
+    "id": "q30",
+    "question": "哪个指标衡量参考答案里的信息有多少能在检索到的上下文里找到？",
+    "gold_file": "RAG评估.md",
+    "gold_span": "把参考答案拆成句子或原子主张，逐条判断能否由检索到的上下文支持",
+    "type": "both"
   }
 ]
