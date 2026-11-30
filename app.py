@@ -110,7 +110,9 @@ def get_vector_store(split_docs, embeddings):
 
 
 
-def retrieve_documents(question, split_docs, bm25, vector_store, k=3) -> list[Document]:
+def retrieve_documents(
+    question, split_docs, bm25, vector_store, k=3, rank_trace=None
+) -> list[Document]:
     vector_docs = vector_store.similarity_search(question, k=20)
 
     q_tokens = jieba.lcut(question)
@@ -118,18 +120,28 @@ def retrieve_documents(question, split_docs, bm25, vector_store, k=3) -> list[Do
     order = scores.argsort()[::-1]
     bm25_docs = [split_docs[i] for i in order if scores[i] > 0][:20]
 
+    if rank_trace is not None:
+        rank_trace["vector_docs"] = vector_docs
+        rank_trace["bm25_docs"] = bm25_docs
+        rank_trace["vector_rank"] = {}
+        rank_trace["bm25_rank"] = {}
+
     pool = {}
     for rank, doc in enumerate(vector_docs, start=1):
         key = doc.page_content
         if key not in pool:
             pool[key] = {"doc": doc, "score": 0.0}
         pool[key]["score"] += 1.0 / (60 + rank)
+        if rank_trace is not None:
+            rank_trace["vector_rank"][key] = rank
 
     for rank, doc in enumerate(bm25_docs, start=1):
         key = doc.page_content
         if key not in pool:
             pool[key] = {"doc": doc, "score": 0.0}
         pool[key]["score"] += 1.0 / (60 + rank)
+        if rank_trace is not None:
+            rank_trace["bm25_rank"][key] = rank
 
     ranked = sorted(pool.values(), key=lambda item: item["score"], reverse=True)
     return [item["doc"] for item in ranked[:k]]

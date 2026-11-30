@@ -1,0 +1,444 @@
+{
+  "mode": "vector",
+  "k": 3,
+  "corpus_chunks": 130,
+  "created_at": "2026-12-01T01:27:50",
+  "total_hit": 4,
+  "total": 10,
+  "by_type": {
+    "keyword": {
+      "hit": 4,
+      "total": 10
+    },
+    "semantic": {
+      "hit": 0,
+      "total": 0
+    },
+    "both": {
+      "hit": 0,
+      "total": 0
+    }
+  },
+  "results": [
+    {
+      "id": "a01",
+      "type": "keyword",
+      "question": "原文中的 `reference_answer` 是什么？",
+      "gold_file": "RAG评估.md",
+      "gold_span": "| 参考答案 | reference_answer | 人工标注的正确答案 | Context Recall 等指标必需 |",
+      "hit": false,
+      "final_rank": null,
+      "gold_vector_rank": null,
+      "gold_bm25_rank": null,
+      "sources": [
+        "RAG评估.md",
+        "随手记.md",
+        "随手记.md"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "RAG评估.md",
+          "hit": false,
+          "preview": "关键判断标准：即使答案是事实正确的，只要上下文里没有依据，也算不忠实。这一条是防幻觉的核心。 反例：上下文只写了“Red…",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 2,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "```",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 3,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "![image\\.png](图片和附件/image%2037.png) **上下文召回率（Context Recall）…",
+          "vector_rank": null,
+          "bm25_rank": null
+        }
+      ]
+    },
+    {
+      "id": "a02",
+      "type": "keyword",
+      "question": "原文中的 `gold_file` 和 `gold_span` 如何替代完整参考答案？",
+      "gold_file": "RAG评估.md",
+      "gold_span": "本项目用 `gold_file` + `gold_span` 代替完整参考答案",
+      "hit": false,
+      "final_rank": null,
+      "gold_vector_rank": null,
+      "gold_bm25_rank": null,
+      "sources": [
+        "RAG评估.md",
+        "RAG评估.md",
+        "RAG评估.md"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "RAG评估.md",
+          "hit": false,
+          "preview": "`gold_file` 写文件名，`gold_span` 写一段能唯一指向答案的**短**原文片段。 三条硬要求： 1.…",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 2,
+          "source": "RAG评估.md",
+          "hit": false,
+          "preview": "### 7.2 三类题必须分层 | 类型 | 特征 | 主要考验 | 例子 | |---|---|---|---| | …",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 3,
+          "source": "RAG评估.md",
+          "hit": false,
+          "preview": "第二阶段：再优化生成。目标是 Faithfulness 和 Answer Relevancy 上升，手段是提示词、上下文…",
+          "vector_rank": null,
+          "bm25_rank": null
+        }
+      ]
+    },
+    {
+      "id": "a03",
+      "type": "keyword",
+      "question": "公式 `F1 = 2 * P * R / (P + R)` 采用哪种平均？",
+      "gold_file": "RAG评估.md",
+      "gold_span": "F1 = 2 * P * R / (P + R)",
+      "hit": false,
+      "final_rank": null,
+      "gold_vector_rank": null,
+      "gold_bm25_rank": null,
+      "sources": [
+        "检索算法.md",
+        "随手记.md",
+        "检索算法.md"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "检索算法.md",
+          "hit": false,
+          "preview": "### 5.1 融合方式一：分数加权 给两路检索各算一个分数，按权重相加，比如 0.5 : 0.5。 最大的坑是分数不可…",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 2,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "![image\\.png](图片和附件/image%2050.png) ![image\\.png](图片和附件/imag…",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 3,
+          "source": "检索算法.md",
+          "hit": false,
+          "preview": "### 6.2 k 的作用 k 加在分母里，作用是压平头部差异。 k = 0 时，第 1 名得 1 分，第 2 名得 0…",
+          "vector_rank": null,
+          "bm25_rank": null
+        }
+      ]
+    },
+    {
+      "id": "a04",
+      "type": "keyword",
+      "question": "代码里的 `corpus_tokens` 是怎么构造的？",
+      "gold_file": "检索算法.md",
+      "gold_span": "corpus_tokens = [jieba.lcut(text) for text in corpus_texts]",
+      "hit": false,
+      "final_rank": null,
+      "gold_vector_rank": null,
+      "gold_bm25_rank": null,
+      "sources": [
+        "随手记.md",
+        "随手记.md",
+        "随手记.md"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "current_chunk = [f\"## {text}\"] current_length = len(text) el…",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 2,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "'finish_reason': 'stop', 'logprobs': None} id='lc_run--01a05…",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 3,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "if current_chunk != '<table>' + table_head: current_chunk +=…",
+          "vector_rank": null,
+          "bm25_rank": null
+        }
+      ]
+    },
+    {
+      "id": "a05",
+      "type": "keyword",
+      "question": "RRF 公式里的 `rank_i(d)` 从哪个数开始计数？",
+      "gold_file": "检索算法.md",
+      "gold_span": "rank 从 1 开始计数",
+      "hit": true,
+      "final_rank": 3,
+      "gold_vector_rank": null,
+      "gold_bm25_rank": null,
+      "sources": [
+        "检索算法.md",
+        "随手记.md",
+        "检索算法.md"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "检索算法.md",
+          "hit": false,
+          "preview": "### 6.2 k 的作用 k 加在分母里，作用是压平头部差异。 k = 0 时，第 1 名得 1 分，第 2 名得 0…",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 2,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "![image\\.png](图片和附件/image%2050.png) ![image\\.png](图片和附件/imag…",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 3,
+          "source": "检索算法.md",
+          "hit": true,
+          "preview": "### 5.1 融合方式一：分数加权 给两路检索各算一个分数，按权重相加，比如 0.5 : 0.5。 最大的坑是分数不可…",
+          "vector_rank": null,
+          "bm25_rank": null
+        }
+      ]
+    },
+    {
+      "id": "a06",
+      "type": "keyword",
+      "question": "`EnsembleRetriever` 内部用什么办法缓解两路分数不可比？",
+      "gold_file": "检索算法.md",
+      "gold_span": "LangChain 的 `EnsembleRetriever` 内部做了归一化来缓解这个问题",
+      "hit": true,
+      "final_rank": 1,
+      "gold_vector_rank": null,
+      "gold_bm25_rank": null,
+      "sources": [
+        "检索算法.md",
+        "随手记.md",
+        "随手记.md"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "检索算法.md",
+          "hit": true,
+          "preview": "### 5.1 融合方式一：分数加权 给两路检索各算一个分数，按权重相加，比如 0.5 : 0.5。 最大的坑是分数不可…",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 2,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "```Python # 混合检索 #EnsembleRetriever是Langchain集合多个检索器的检索器。 # …",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 3,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "retriever_doc = ensembleRetriever.invoke(question) print(\"--…",
+          "vector_rank": null,
+          "bm25_rank": null
+        }
+      ]
+    },
+    {
+      "id": "a07",
+      "type": "keyword",
+      "question": "`BM25Okapi` 接收的语料变量叫什么？",
+      "gold_file": "检索算法.md",
+      "gold_span": "bm25 = BM25Okapi(corpus_tokens)",
+      "hit": false,
+      "final_rank": null,
+      "gold_vector_rank": null,
+      "gold_bm25_rank": null,
+      "sources": [
+        "检索算法.md",
+        "检索算法.md",
+        "检索算法.md"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "检索算法.md",
+          "hit": false,
+          "preview": "其中 f(qi,D) 是词 qi 在文档 D 里的出现次数，|D| 是文档长度，avgdl 是语料平均文档长度，k1 和…",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 2,
+          "source": "检索算法.md",
+          "hit": false,
+          "preview": "打分公式：`score = TF * IDF`，把所有查询词的分相加。 直觉：一个词在本文档里反复出现，说明它重要；但它…",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 3,
+          "source": "检索算法.md",
+          "hit": false,
+          "preview": "三个工程约束： 1. BM25 索引不落盘。语料只有几十 KB，启动时用 jieba 切一遍，几百毫秒，放在内存里和 g…",
+          "vector_rank": null,
+          "bm25_rank": null
+        }
+      ]
+    },
+    {
+      "id": "a08",
+      "type": "keyword",
+      "question": "`EphemeralClient()` 创建的是什么客户端？",
+      "gold_file": "Chroma与向量库.md",
+      "gold_span": "`EphemeralClient()` 创建的是内存客户端",
+      "hit": true,
+      "final_rank": 1,
+      "gold_vector_rank": null,
+      "gold_bm25_rank": null,
+      "sources": [
+        "Chroma与向量库.md",
+        "随手记.md",
+        "Chroma与向量库.md"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "Chroma与向量库.md",
+          "hit": true,
+          "preview": "## 二、Chroma 的核心概念 ### 2.1 Client `PersistentClient(path=\"./c…",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 2,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "```",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 3,
+          "source": "Chroma与向量库.md",
+          "hit": false,
+          "preview": "``` len(embeddings.embed_query(\"测试\")) ``` ## 八、本项目的实际配置 | 项 …",
+          "vector_rank": null,
+          "bm25_rank": null
+        }
+      ]
+    },
+    {
+      "id": "a09",
+      "type": "keyword",
+      "question": "`notes_v1`、`notes_v2`、`code_docs` 这组名字用来说明什么？",
+      "gold_file": "Chroma与向量库.md",
+      "gold_span": "比如 `notes_v1`、`notes_v2`、`code_docs`，用来隔离不同来源或不同版本的数据",
+      "hit": true,
+      "final_rank": 3,
+      "gold_vector_rank": null,
+      "gold_bm25_rank": null,
+      "sources": [
+        "Chroma与向量库.md",
+        "Chroma与向量库.md",
+        "Chroma与向量库.md"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "Chroma与向量库.md",
+          "hit": false,
+          "preview": "## 九、常见坑清单 1. 空文件夹不等于空库，判断依据是 `collection.count()`。 2. 重复用 `…",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 2,
+          "source": "Chroma与向量库.md",
+          "hit": false,
+          "preview": "### 2.3 一条记录的四个字段 | 字段 | 说明 | |---|---| | id | 唯一标识，重复会覆盖同一行…",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 3,
+          "source": "Chroma与向量库.md",
+          "hit": true,
+          "preview": "## 二、Chroma 的核心概念 ### 2.1 Client `PersistentClient(path=\"./c…",
+          "vector_rank": null,
+          "bm25_rank": null
+        }
+      ]
+    },
+    {
+      "id": "a10",
+      "type": "keyword",
+      "question": "metadata 里的 `chunk_index` 表示什么？",
+      "gold_file": "Chroma与向量库.md",
+      "gold_span": "`chunk_index`（第几块）",
+      "hit": false,
+      "final_rank": null,
+      "gold_vector_rank": null,
+      "gold_bm25_rank": null,
+      "sources": [
+        "随手记.md",
+        "随手记.md",
+        "随手记.md"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "} text_chunks = self._split_into_chunks(content_data, chunk_…",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 2,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "'chunk_type': 'table', 'page_idx': item.get('page_idx', 0), …",
+          "vector_rank": null,
+          "bm25_rank": null
+        },
+        {
+          "rank": 3,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "```Python def chunk_and_embed(self, content_files, chunk_siz…",
+          "vector_rank": null,
+          "bm25_rank": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,276 @@
+{
+  "mode": "hybrid",
+  "k": 3,
+  "corpus_chunks": 130,
+  "created_at": "2026-12-01T01:28:19",
+  "total_hit": 3,
+  "total": 6,
+  "by_type": {
+    "keyword": {
+      "hit": 3,
+      "total": 6
+    },
+    "semantic": {
+      "hit": 0,
+      "total": 0
+    },
+    "both": {
+      "hit": 0,
+      "total": 0
+    }
+  },
+  "results": [
+    {
+      "id": "a01",
+      "type": "keyword",
+      "question": "原文中的 `reference_answer` 是什么？",
+      "gold_file": "RAG评估.md",
+      "gold_span": "| 参考答案 | reference_answer | 人工标注的正确答案 | Context Recall 等指标必需 |",
+      "hit": true,
+      "final_rank": 1,
+      "gold_vector_rank": 9,
+      "gold_bm25_rank": 1,
+      "sources": [
+        "RAG评估.md",
+        "随手记.md",
+        "RAG评估.md"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "RAG评估.md",
+          "hit": true,
+          "preview": "从求职角度说，“我做了个 RAG”谁都会讲，“我怎么证明我的检索比原来好”能讲清楚的人很少。评测是 AI 应用开发岗的高…",
+          "vector_rank": 9,
+          "bm25_rank": 1
+        },
+        {
+          "rank": 2,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "这些评估衡量系统根据检索到的文档提供的上下文有效地生成响应的能力。 根据您提供的图片文字内容，提取如下： RAG 应用的…",
+          "vector_rank": 8,
+          "bm25_rank": 5
+        },
+        {
+          "rank": 3,
+          "source": "RAG评估.md",
+          "hit": false,
+          "preview": "第二阶段：再优化生成。目标是 Faithfulness 和 Answer Relevancy 上升，手段是提示词、上下文…",
+          "vector_rank": 11,
+          "bm25_rank": 3
+        }
+      ]
+    },
+    {
+      "id": "a02",
+      "type": "keyword",
+      "question": "原文中的 `gold_file` 和 `gold_span` 如何替代完整参考答案？",
+      "gold_file": "RAG评估.md",
+      "gold_span": "本项目用 `gold_file` + `gold_span` 代替完整参考答案",
+      "hit": false,
+      "final_rank": null,
+      "gold_vector_rank": 9,
+      "gold_bm25_rank": 2,
+      "sources": [
+        "RAG评估.md",
+        "RAG评估.md",
+        "RAG评估.md"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "RAG评估.md",
+          "hit": false,
+          "preview": "`gold_file` 写文件名，`gold_span` 写一段能唯一指向答案的**短**原文片段。 三条硬要求： 1.…",
+          "vector_rank": 1,
+          "bm25_rank": 3
+        },
+        {
+          "rank": 2,
+          "source": "RAG评估.md",
+          "hit": false,
+          "preview": "第二阶段：再优化生成。目标是 Faithfulness 和 Answer Relevancy 上升，手段是提示词、上下文…",
+          "vector_rank": 3,
+          "bm25_rank": 1
+        },
+        {
+          "rank": 3,
+          "source": "RAG评估.md",
+          "hit": false,
+          "preview": "### 7.2 三类题必须分层 | 类型 | 特征 | 主要考验 | 例子 | |---|---|---|---| | …",
+          "vector_rank": 2,
+          "bm25_rank": 5
+        }
+      ]
+    },
+    {
+      "id": "a03",
+      "type": "keyword",
+      "question": "公式 `F1 = 2 * P * R / (P + R)` 采用哪种平均？",
+      "gold_file": "RAG评估.md",
+      "gold_span": "F1 = 2 * P * R / (P + R)",
+      "hit": false,
+      "final_rank": null,
+      "gold_vector_rank": null,
+      "gold_bm25_rank": 1,
+      "sources": [
+        "随手记.md",
+        "检索算法.md",
+        "检索算法.md"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "![image\\.png](图片和附件/image%2050.png) ![image\\.png](图片和附件/imag…",
+          "vector_rank": 2,
+          "bm25_rank": 6
+        },
+        {
+          "rank": 2,
+          "source": "检索算法.md",
+          "hit": false,
+          "preview": "### 5.1 融合方式一：分数加权 给两路检索各算一个分数，按权重相加，比如 0.5 : 0.5。 最大的坑是分数不可…",
+          "vector_rank": 1,
+          "bm25_rank": 14
+        },
+        {
+          "rank": 3,
+          "source": "检索算法.md",
+          "hit": false,
+          "preview": "打分公式：`score = TF * IDF`，把所有查询词的分相加。 直觉：一个词在本文档里反复出现，说明它重要；但它…",
+          "vector_rank": 16,
+          "bm25_rank": 2
+        }
+      ]
+    },
+    {
+      "id": "a04",
+      "type": "keyword",
+      "question": "代码里的 `corpus_tokens` 是怎么构造的？",
+      "gold_file": "检索算法.md",
+      "gold_span": "corpus_tokens = [jieba.lcut(text) for text in corpus_texts]",
+      "hit": false,
+      "final_rank": null,
+      "gold_vector_rank": null,
+      "gold_bm25_rank": 1,
+      "sources": [
+        "随手记.md",
+        "Chroma与向量库.md",
+        "随手记.md"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "这是一个列表推导式，可以理解为“循环生成新列表”的简写。 - `enumerate(docs)`：把 `docs` 列表…",
+          "vector_rank": 4,
+          "bm25_rank": 6
+        },
+        {
+          "rank": 2,
+          "source": "Chroma与向量库.md",
+          "hit": false,
+          "preview": "### 2.3 一条记录的四个字段 | 字段 | 说明 | |---|---| | id | 唯一标识，重复会覆盖同一行…",
+          "vector_rank": 13,
+          "bm25_rank": 5
+        },
+        {
+          "rank": 3,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "```Python ''首先TextSplitters可以用作文档转换器，将文档分割成更小的块， 然后Embedding…",
+          "vector_rank": 20,
+          "bm25_rank": 4
+        }
+      ]
+    },
+    {
+      "id": "a07",
+      "type": "keyword",
+      "question": "`BM25Okapi` 接收的语料变量叫什么？",
+      "gold_file": "检索算法.md",
+      "gold_span": "bm25 = BM25Okapi(corpus_tokens)",
+      "hit": true,
+      "final_rank": 1,
+      "gold_vector_rank": 5,
+      "gold_bm25_rank": 4,
+      "sources": [
+        "检索算法.md",
+        "检索算法.md",
+        "检索算法.md"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "检索算法.md",
+          "hit": true,
+          "preview": "### 3.4 中文必须分词 `rank_bm25` 库不认中文，它按空格切词。中文句子没有空格，整句会被当成一个 to…",
+          "vector_rank": 5,
+          "bm25_rank": 4
+        },
+        {
+          "rank": 2,
+          "source": "检索算法.md",
+          "hit": false,
+          "preview": "其中 f(qi,D) 是词 qi 在文档 D 里的出现次数，|D| 是文档长度，avgdl 是语料平均文档长度，k1 和…",
+          "vector_rank": 1,
+          "bm25_rank": 12
+        },
+        {
+          "rank": 3,
+          "source": "检索算法.md",
+          "hit": false,
+          "preview": "### 7.3 两阶段检索 标准工业做法是两阶段： 1. 召回阶段用 Bi-Encoder 和 BM25 快速从全量语料…",
+          "vector_rank": 7,
+          "bm25_rank": 15
+        }
+      ]
+    },
+    {
+      "id": "a10",
+      "type": "keyword",
+      "question": "metadata 里的 `chunk_index` 表示什么？",
+      "gold_file": "Chroma与向量库.md",
+      "gold_span": "`chunk_index`（第几块）",
+      "hit": true,
+      "final_rank": 2,
+      "gold_vector_rank": 7,
+      "gold_bm25_rank": 1,
+      "sources": [
+        "随手记.md",
+        "Chroma与向量库.md",
+        "随手记.md"
+      ],
+      "retrieved": [
+        {
+          "rank": 1,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "'chunk_type': 'table', 'page_idx': item.get('page_idx', 0), …",
+          "vector_rank": 2,
+          "bm25_rank": 5
+        },
+        {
+          "rank": 2,
+          "source": "Chroma与向量库.md",
+          "hit": true,
+          "preview": "### 2.3 一条记录的四个字段 | 字段 | 说明 | |---|---| | id | 唯一标识，重复会覆盖同一行…",
+          "vector_rank": 7,
+          "bm25_rank": 1
+        },
+        {
+          "rank": 3,
+          "source": "随手记.md",
+          "hit": false,
+          "preview": "} text_chunks = self._split_into_chunks(content_data, chunk_…",
+          "vector_rank": 1,
+          "bm25_rank": 9
+        }
+      ]
+    }
+  ]
+}

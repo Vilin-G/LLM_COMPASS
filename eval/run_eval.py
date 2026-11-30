@@ -25,8 +25,8 @@ import app  # noqa: E402
 import jieba  # noqa: E402
 
 
-def load_questions():
-    path = ROOT / "eval" / "questions.json"
+def load_questions(path="eval/questions.json"):
+    path = ROOT / path
     return json.loads(path.read_text(encoding="utf-8"))
 
 
@@ -43,11 +43,13 @@ def preview(text, limit=60):
 def pick_retriever(vector_store, split_docs, bm25, k, mode="auto"):
     """auto: 有 retrieve_documents 就用混合，否则纯向量。"""
 
-    def vector_retriever(q):
+    def vector_retriever(q, rank_trace=None):
         return vector_store.similarity_search(q, k=k)
 
-    def hybrid_retriever(q):
-        return app.retrieve_documents(q, split_docs, bm25, vector_store, k=k)
+    def hybrid_retriever(q, rank_trace=None):
+        return app.retrieve_documents(
+            q, split_docs, bm25, vector_store, k=k, rank_trace=rank_trace
+        )
 
     if mode == "vector":
         return "vector", vector_retriever
@@ -76,11 +78,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--k", type=int, default=4)
     parser.add_argument("--mode", choices=["auto", "vector", "hybrid"], default="auto")
+    parser.add_argument("--questions", default="eval/questions.json")
     parser.add_argument("--out", default=None)
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args()
 
-    questions = load_questions()
+    questions = load_questions(args.questions)
     embeddings = app.build_embeddings()
     split_docs = app.load_and_split()
     vector_store = app.get_vector_store(split_docs, embeddings)
@@ -94,19 +97,17 @@ def main():
     for item in questions:
         question = item["question"]
         span = item["gold_span"]
-        docs = retrieve(question)
+        rank_trace = {} if mode == "hybrid" else None
+        docs = retrieve(question, rank_trace=rank_trace)
         final_rank = rank_in(docs, span)
         hit = final_rank is not None
         sources = [doc.metadata.get("source") for doc in docs]
 
-        vector_rank = None
-        bm25_rank = None
-        if not args.quiet and mode == "hybrid":
-            vector_rank = rank_in(vector_store.similarity_search(question, k=20), span)
-            scores = bm25.get_scores(jieba.lcut(question))
-            order = scores.argsort()[::-1]
-            bm25_docs = [split_docs[i] for i in order if scores[i] > 0][:20]
-            bm25_rank = rank_in(bm25_docs, span)
+        gold_vector_rank = None
+        gold_bm25_rank = None
+        if mode == "hybrid":
+            gold_vector_rank = rank_in(rank_trace["vector_docs"], span)
+            gold_bm25_rank = rank_in(rank_trace["bm25_docs"], span)
 
         retrieved = [
             {
@@ -114,6 +115,16 @@ def main():
                 "source": doc.metadata.get("source"),
                 "hit": span in doc.page_content,
                 "preview": preview(doc.page_content),
+                "vector_rank": (
+                    rank_trace["vector_rank"].get(doc.page_content)
+                    if rank_trace is not None
+                    else None
+                ),
+                "bm25_rank": (
+                    rank_trace["bm25_rank"].get(doc.page_content)
+                    if rank_trace is not None
+                    else None
+                ),
             }
             for i, doc in enumerate(docs)
         ]
@@ -127,8 +138,8 @@ def main():
                 "gold_span": span,
                 "hit": hit,
                 "final_rank": final_rank,
-                "vector_rank": vector_rank,
-                "bm25_rank": bm25_rank,
+                "gold_vector_rank": gold_vector_rank,
+                "gold_bm25_rank": gold_bm25_rank,
                 "sources": sources,
                 "retrieved": retrieved,
             }
@@ -142,7 +153,10 @@ def main():
         print(f"  问题: {question}")
         print(f"  期望: {item['gold_file']} :: {span}")
         if mode == "hybrid":
-            print(f"  名次: 向量 {vector_rank} | BM25 {bm25_rank} | 最终 {final_rank}")
+            print(
+                f"  gold名次: 向量 {gold_vector_rank} | "
+                f"BM25 {gold_bm25_rank} | 最终 {final_rank}"
+            )
         else:
             print(f"  名次: 向量 {final_rank}")
         for row in retrieved:

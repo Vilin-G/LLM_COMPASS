@@ -1,0 +1,44 @@
+[
+  {
+    "id": "a01",
+    "question": "原文中的 `reference_answer` 是什么？",
+    "gold_file": "RAG评估.md",
+    "gold_span": "| 参考答案 | reference_answer | 人工标注的正确答案 | Context Recall 等指标必需 |",
+    "type": "keyword"
+  },
+  {
+    "id": "a02",
+    "question": "原文中的 `gold_file` 和 `gold_span` 如何替代完整参考答案？",
+    "gold_file": "RAG评估.md",
+    "gold_span": "本项目用 `gold_file` + `gold_span` 代替完整参考答案",
+    "type": "keyword"
+  },
+  {
+    "id": "a03",
+    "question": "公式 `F1 = 2 * P * R / (P + R)` 采用哪种平均？",
+    "gold_file": "RAG评估.md",
+    "gold_span": "F1 = 2 * P * R / (P + R)",
+    "type": "keyword"
+  },
+  {
+    "id": "a04",
+    "question": "代码里的 `corpus_tokens` 是怎么构造的？",
+    "gold_file": "检索算法.md",
+    "gold_span": "corpus_tokens = [jieba.lcut(text) for text in corpus_texts]",
+    "type": "keyword"
+  },
+  {
+    "id": "a07",
+    "question": "`BM25Okapi` 接收的语料变量叫什么？",
+    "gold_file": "检索算法.md",
+    "gold_span": "bm25 = BM25Okapi(corpus_tokens)",
+    "type": "keyword"
+  },
+  {
+    "id": "a10",
+    "question": "metadata 里的 `chunk_index` 表示什么？",
+    "gold_file": "Chroma与向量库.md",
+    "gold_span": "`chunk_index`（第几块）",
+    "type": "keyword"
+  }
+]
