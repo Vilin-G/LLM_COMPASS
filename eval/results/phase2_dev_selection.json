@@ -1,6 +1,6 @@
 {
   "schema_version": "llm-compass-phase2-dev-selection-v1",
-  "generated_at_utc": "2026-12-30T13:59:56+00:00",
+  "generated_at_utc": "2026-12-30T14:05:59+00:00",
   "dataset_version": "phase2-frozen-v1-dev1",
   "dataset_sha256": "95a90b188dab1a36043f8a6ac8e9ba5770536d0b0b0070c2a1d1735493917250",
   "config_path": "eval/experiments/fusion_search_space.json",
@@ -43,7 +43,7 @@
           "mrr_at_3": 0.5069444444444444,
           "ndcg_at_3": 0.5798545114583418,
           "ndcg_at_4": 0.5977993680447332,
-          "latency_mean_ms": 13.611437500000001
+          "latency_mean_ms": 13.7545
         },
         "keyword_metrics": {
           "count": 8,
@@ -71,7 +71,7 @@
           "mrr_at_3": 0.5069444444444444,
           "ndcg_at_3": 0.5798545114583418,
           "ndcg_at_4": 0.5977993680447332,
-          "latency_mean_ms": 13.872704166666667
+          "latency_mean_ms": 13.716116666666666
         },
         "keyword_metrics": {
           "count": 8,
@@ -99,7 +99,7 @@
           "mrr_at_3": 0.5277777777777778,
           "ndcg_at_3": 0.6061432511904858,
           "ndcg_at_4": 0.6240881077768773,
-          "latency_mean_ms": 14.457329166666668
+          "latency_mean_ms": 13.849316666666667
         },
         "keyword_metrics": {
           "count": 8,
@@ -127,7 +127,7 @@
           "mrr_at_3": 0.5277777777777778,
           "ndcg_at_3": 0.6061432511904858,
           "ndcg_at_4": 0.6061432511904858,
-          "latency_mean_ms": 14.049379166666666
+          "latency_mean_ms": 14.025116666666667
         },
         "keyword_metrics": {
           "count": 8,
@@ -155,7 +155,7 @@
           "mrr_at_3": 0.5277777777777778,
           "ndcg_at_3": 0.6061432511904858,
           "ndcg_at_4": 0.6240881077768773,
-          "latency_mean_ms": 14.20855
+          "latency_mean_ms": 14.472975
         },
         "keyword_metrics": {
           "count": 8,
@@ -183,7 +183,7 @@
           "mrr_at_3": 0.5277777777777778,
           "ndcg_at_3": 0.6061432511904858,
           "ndcg_at_4": 0.6061432511904858,
-          "latency_mean_ms": 14.281866666666666
+          "latency_mean_ms": 14.117970833333333
         },
         "keyword_metrics": {
           "count": 8,
@@ -212,7 +212,7 @@
           "mrr_at_3": 0.6736111111111112,
           "ndcg_at_3": 0.7365986575892965,
           "ndcg_at_4": 0.7365986575892965,
-          "latency_mean_ms": 24.195204166666667
+          "latency_mean_ms": 23.607975
         },
         "keyword_metrics": {
           "count": 8,
@@ -241,7 +241,7 @@
           "mrr_at_3": 0.6736111111111112,
           "ndcg_at_3": 0.7365986575892965,
           "ndcg_at_4": 0.7365986575892965,
-          "latency_mean_ms": 32.58416666666667
+          "latency_mean_ms": 32.6101625
         },
         "keyword_metrics": {
           "count": 8,
@@ -270,7 +270,7 @@
           "mrr_at_3": 0.6736111111111112,
           "ndcg_at_3": 0.7365986575892965,
           "ndcg_at_4": 0.7365986575892965,
-          "latency_mean_ms": 23.678645833333334
+          "latency_mean_ms": 24.139691666666664
         },
         "keyword_metrics": {
           "count": 8,
@@ -299,7 +299,7 @@
           "mrr_at_3": 0.6736111111111112,
           "ndcg_at_3": 0.7365986575892965,
           "ndcg_at_4": 0.7365986575892965,
-          "latency_mean_ms": 32.49132083333333
+          "latency_mean_ms": 32.9938875
         },
         "keyword_metrics": {
           "count": 8,
@@ -328,7 +328,7 @@
           "mrr_at_3": 0.6736111111111112,
           "ndcg_at_3": 0.7365986575892965,
           "ndcg_at_4": 0.7365986575892965,
-          "latency_mean_ms": 24.494649999999996
+          "latency_mean_ms": 23.962195833333336
         },
         "keyword_metrics": {
           "count": 8,
@@ -357,7 +357,7 @@
           "mrr_at_3": 0.6736111111111112,
           "ndcg_at_3": 0.7365986575892965,
           "ndcg_at_4": 0.7365986575892965,
-          "latency_mean_ms": 32.9631125
+          "latency_mean_ms": 33.05954583333334
         },
         "keyword_metrics": {
           "count": 8,
@@ -386,7 +386,7 @@
           "mrr_at_3": 0.6736111111111112,
           "ndcg_at_3": 0.7365986575892965,
           "ndcg_at_4": 0.7365986575892965,
-          "latency_mean_ms": 24.743129166666666
+          "latency_mean_ms": 23.974662499999997
         },
         "keyword_metrics": {
           "count": 8,
@@ -415,7 +415,7 @@
           "mrr_at_3": 0.6736111111111112,
           "ndcg_at_3": 0.7365986575892965,
           "ndcg_at_4": 0.7365986575892965,
-          "latency_mean_ms": 33.6997875
+          "latency_mean_ms": 32.98135
         },
         "keyword_metrics": {
           "count": 8,
@@ -435,7 +435,7 @@
       "mrr_at_3": 0.611111111111111,
       "ndcg_at_3": 0.668643251190486,
       "ndcg_at_4": 0.6865881077768772,
-      "latency_mean_ms": 0.675125
+      "latency_mean_ms": 0.6835375
     },
     "beats_bm25": false,
     "recommendation": "keep_bm25_no_config_satisfied_keyword_constraint"
@@ -456,8 +456,8 @@
         "ndcg_at_4": 0.2371890027173462,
         "evidence_recall_at_3": 0.3333333333333333,
         "evidence_recall_at_4": 0.375,
-        "latency_mean_ms": 1.4749583333333334,
-        "latency_p95_ms": 1.68084,
+        "latency_mean_ms": 1.6138208333333335,
+        "latency_p95_ms": 2.26257,
         "failed_ids_hit_at_3": [
           "d02",
           "d04",
@@ -509,8 +509,8 @@
           "ndcg_at_4": 0.25,
           "evidence_recall_at_3": 0.25,
           "evidence_recall_at_4": 0.25,
-          "latency_mean_ms": 1.5125625,
-          "latency_p95_ms": 1.6944299999999999,
+          "latency_mean_ms": 1.9811625,
+          "latency_p95_ms": 2.426635,
           "failed_ids_hit_at_3": [
             "d02",
             "d04",
@@ -540,8 +540,8 @@
           "ndcg_at_4": 0.24133456975917414,
           "evidence_recall_at_3": 0.25,
           "evidence_recall_at_4": 0.375,
-          "latency_mean_ms": 1.5430625,
-          "latency_p95_ms": 1.67676,
+          "latency_mean_ms": 1.4914125,
+          "latency_p95_ms": 1.639325,
           "failed_ids_hit_at_3": [
             "d09",
             "d10",
@@ -570,8 +570,8 @@
           "ndcg_at_4": 0.22023243839286438,
           "evidence_recall_at_3": 0.5,
           "evidence_recall_at_4": 0.5,
-          "latency_mean_ms": 1.36925,
-          "latency_p95_ms": 1.574855,
+          "latency_mean_ms": 1.3688875,
+          "latency_p95_ms": 1.4250850000000002,
           "failed_ids_hit_at_3": [
             "d18",
             "d20",
@@ -619,8 +619,8 @@
         "ndcg_at_4": 0.3949214411102106,
         "evidence_recall_at_3": 0.625,
         "evidence_recall_at_4": 0.6666666666666666,
-        "latency_mean_ms": 13.218554166666665,
-        "latency_p95_ms": 15.375089999999995,
+        "latency_mean_ms": 12.777612499999998,
+        "latency_p95_ms": 14.324779999999997,
         "failed_ids_hit_at_3": [
           "d01",
           "d05",
@@ -662,8 +662,8 @@
           "ndcg_at_4": 0.4077324383928644,
           "evidence_recall_at_3": 0.5,
           "evidence_recall_at_4": 0.5,
-          "latency_mean_ms": 12.999712500000001,
-          "latency_p95_ms": 18.717874999999996,
+          "latency_mean_ms": 11.951225,
+          "latency_p95_ms": 13.888919999999999,
           "failed_ids_hit_at_3": [
             "d01",
             "d05",
@@ -689,8 +689,8 @@
           "ndcg_at_4": 0.644331095982161,
           "evidence_recall_at_3": 0.875,
           "evidence_recall_at_4": 0.875,
-          "latency_mean_ms": 13.2477,
-          "latency_p95_ms": 13.49779,
+          "latency_mean_ms": 13.1837375,
+          "latency_p95_ms": 13.412645,
           "failed_ids_hit_at_3": [
             "d09"
           ],
@@ -710,8 +710,8 @@
           "ndcg_at_4": 0.13270078895560633,
           "evidence_recall_at_3": 0.5,
           "evidence_recall_at_4": 0.625,
-          "latency_mean_ms": 13.408249999999999,
-          "latency_p95_ms": 14.929089999999999,
+          "latency_mean_ms": 13.197875,
+          "latency_p95_ms": 14.397864999999998,
           "failed_ids_hit_at_3": [
             "d18",
             "d19",
@@ -762,8 +762,8 @@
         "ndcg_at_4": 0.6865881077768772,
         "evidence_recall_at_3": 0.8541666666666666,
         "evidence_recall_at_4": 0.9166666666666666,
-        "latency_mean_ms": 0.675125,
-        "latency_p95_ms": 0.9067199999999997,
+        "latency_mean_ms": 0.6835375,
+        "latency_p95_ms": 0.9035849999999997,
         "failed_ids_hit_at_3": [
           "d16",
           "d18",
@@ -789,8 +789,8 @@
           "ndcg_at_4": 0.9538662191964322,
           "evidence_recall_at_3": 1.0,
           "evidence_recall_at_4": 1.0,
-          "latency_mean_ms": 0.55755,
-          "latency_p95_ms": 0.80302,
+          "latency_mean_ms": 0.5573,
+          "latency_p95_ms": 0.7536499999999999,
           "failed_ids_hit_at_3": [],
           "failed_ids_hit_at_4": []
         },
@@ -806,8 +806,8 @@
           "ndcg_at_4": 0.7279332273484707,
           "evidence_recall_at_3": 0.875,
           "evidence_recall_at_4": 1.0,
-          "latency_mean_ms": 0.7548250000000001,
-          "latency_p95_ms": 0.8908799999999999,
+          "latency_mean_ms": 0.7664875,
+          "latency_p95_ms": 0.87469,
           "failed_ids_hit_at_3": [
             "d16"
           ],
@@ -825,8 +825,8 @@
           "ndcg_at_4": 0.37796487678572877,
           "evidence_recall_at_3": 0.6875,
           "evidence_recall_at_4": 0.75,
-          "latency_mean_ms": 0.713,
-          "latency_p95_ms": 0.9171699999999999,
+          "latency_mean_ms": 0.726825,
+          "latency_p95_ms": 0.92706,
           "failed_ids_hit_at_3": [
             "d18",
             "d22",
@@ -870,8 +870,8 @@
         "ndcg_at_4": 0.3548334118335031,
         "evidence_recall_at_3": 0.4583333333333333,
         "evidence_recall_at_4": 0.5208333333333334,
-        "latency_mean_ms": 2.6409625,
-        "latency_p95_ms": 3.2578299999999993,
+        "latency_mean_ms": 2.5551749999999998,
+        "latency_p95_ms": 3.0189549999999996,
         "failed_ids_hit_at_3": [
           "d02",
           "d04",
@@ -916,8 +916,8 @@
           "ndcg_at_4": 0.3913662191964322,
           "evidence_recall_at_3": 0.5,
           "evidence_recall_at_4": 0.5,
-          "latency_mean_ms": 2.4966,
-          "latency_p95_ms": 2.884985,
+          "latency_mean_ms": 2.3045625,
+          "latency_p95_ms": 2.493125,
           "failed_ids_hit_at_3": [
             "d02",
             "d04",
@@ -943,8 +943,8 @@
           "ndcg_at_4": 0.38270078895560633,
           "evidence_recall_at_3": 0.375,
           "evidence_recall_at_4": 0.5,
-          "latency_mean_ms": 2.7103,
-          "latency_p95_ms": 3.10529,
+          "latency_mean_ms": 2.5663125,
+          "latency_p95_ms": 2.76306,
           "failed_ids_hit_at_3": [
             "d09",
             "d10",
@@ -971,8 +971,8 @@
           "ndcg_at_4": 0.2904332273484707,
           "evidence_recall_at_3": 0.5,
           "evidence_recall_at_4": 0.5625,
-          "latency_mean_ms": 2.7159874999999998,
-          "latency_p95_ms": 3.1881249999999994,
+          "latency_mean_ms": 2.79465,
+          "latency_p95_ms": 3.1059849999999996,
           "failed_ids_hit_at_3": [
             "d18",
             "d20",
@@ -1019,8 +1019,8 @@
         "ndcg_at_4": 0.731143251190486,
         "evidence_recall_at_3": 0.9375,
         "evidence_recall_at_4": 0.9583333333333334,
-        "latency_mean_ms": 16.596133333333334,
-        "latency_p95_ms": 20.192829999999997,
+        "latency_mean_ms": 16.09295416666667,
+        "latency_p95_ms": 19.16809,
         "failed_ids_hit_at_3": [
           "d18",
           "d24"
@@ -1043,8 +1043,8 @@
           "ndcg_at_4": 0.8913662191964322,
           "evidence_recall_at_3": 1.0,
           "evidence_recall_at_4": 1.0,
-          "latency_mean_ms": 17.2565,
-          "latency_p95_ms": 19.96367,
+          "latency_mean_ms": 16.7079375,
+          "latency_p95_ms": 19.299585,
           "failed_ids_hit_at_3": [],
           "failed_ids_hit_at_4": []
         },
@@ -1060,8 +1060,8 @@
           "ndcg_at_4": 0.8615986575892965,
           "evidence_recall_at_3": 1.0,
           "evidence_recall_at_4": 1.0,
-          "latency_mean_ms": 16.265275,
-          "latency_p95_ms": 17.897465,
+          "latency_mean_ms": 16.226675,
+          "latency_p95_ms": 18.085485,
           "failed_ids_hit_at_3": [],
           "failed_ids_hit_at_4": []
         },
@@ -1077,8 +1077,8 @@
           "ndcg_at_4": 0.44046487678572877,
           "evidence_recall_at_3": 0.8125,
           "evidence_recall_at_4": 0.875,
-          "latency_mean_ms": 16.266625,
-          "latency_p95_ms": 21.070124999999997,
+          "latency_mean_ms": 15.34425,
+          "latency_p95_ms": 16.985725,
           "failed_ids_hit_at_3": [
             "d18",
             "d24"
@@ -1120,8 +1120,8 @@
         "ndcg_at_4": 0.6061432511904858,
         "evidence_recall_at_3": 0.8958333333333334,
         "evidence_recall_at_4": 0.9166666666666666,
-        "latency_mean_ms": 13.801520833333333,
-        "latency_p95_ms": 15.778654999999999,
+        "latency_mean_ms": 13.690087499999999,
+        "latency_p95_ms": 15.532335000000002,
         "failed_ids_hit_at_3": [
           "d18",
           "d20",
@@ -1148,8 +1148,8 @@
           "ndcg_at_4": 0.7663662191964322,
           "evidence_recall_at_3": 1.0,
           "evidence_recall_at_4": 1.0,
-          "latency_mean_ms": 12.5422625,
-          "latency_p95_ms": 13.863980000000002,
+          "latency_mean_ms": 12.0106375,
+          "latency_p95_ms": 13.365974999999999,
           "failed_ids_hit_at_3": [],
           "failed_ids_hit_at_4": []
         },
@@ -1165,8 +1165,8 @@
           "ndcg_at_4": 0.769331095982161,
           "evidence_recall_at_3": 1.0,
           "evidence_recall_at_4": 1.0,
-          "latency_mean_ms": 14.438812500000001,
-          "latency_p95_ms": 15.197605,
+          "latency_mean_ms": 14.2799625,
+          "latency_p95_ms": 15.223775,
           "failed_ids_hit_at_3": [],
           "failed_ids_hit_at_4": []
         },
@@ -1182,8 +1182,8 @@
           "ndcg_at_4": 0.2827324383928644,
           "evidence_recall_at_3": 0.6875,
           "evidence_recall_at_4": 0.75,
-          "latency_mean_ms": 14.4234875,
-          "latency_p95_ms": 16.130125,
+          "latency_mean_ms": 14.7796625,
+          "latency_p95_ms": 16.770345,
           "failed_ids_hit_at_3": [
             "d18",
             "d20",
@@ -1229,8 +1229,8 @@
         "ndcg_at_4": 0.7365986575892965,
         "evidence_recall_at_3": 0.9583333333333334,
         "evidence_recall_at_4": 0.9583333333333334,
-        "latency_mean_ms": 32.4713,
-        "latency_p95_ms": 35.944630000000004,
+        "latency_mean_ms": 32.10104583333334,
+        "latency_p95_ms": 35.797,
         "failed_ids_hit_at_3": [
           "d18",
           "d24"
@@ -1253,8 +1253,8 @@
           "ndcg_at_4": 0.8913662191964322,
           "evidence_recall_at_3": 1.0,
           "evidence_recall_at_4": 1.0,
-          "latency_mean_ms": 30.4551125,
-          "latency_p95_ms": 33.645455,
+          "latency_mean_ms": 30.36485,
+          "latency_p95_ms": 33.572239999999994,
           "failed_ids_hit_at_3": [],
           "failed_ids_hit_at_4": []
         },
@@ -1270,8 +1270,8 @@
           "ndcg_at_4": 0.8615986575892965,
           "evidence_recall_at_3": 1.0,
           "evidence_recall_at_4": 1.0,
-          "latency_mean_ms": 33.9302125,
-          "latency_p95_ms": 36.21011,
+          "latency_mean_ms": 32.9371125,
+          "latency_p95_ms": 36.52491,
           "failed_ids_hit_at_3": [],
           "failed_ids_hit_at_4": []
         },
@@ -1287,8 +1287,8 @@
           "ndcg_at_4": 0.456831095982161,
           "evidence_recall_at_3": 0.875,
           "evidence_recall_at_4": 0.875,
-          "latency_mean_ms": 33.028575,
-          "latency_p95_ms": 34.976515000000006,
+          "latency_mean_ms": 33.001174999999996,
+          "latency_p95_ms": 34.909315,
           "failed_ids_hit_at_3": [
             "d18",
             "d24"

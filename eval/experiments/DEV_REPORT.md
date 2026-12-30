@@ -1,7 +1,7 @@
 # LLM Compass 阶段二第二部分：Dev 实验报告（真实语义 Embedding、错例归因、融合参数）
 
-- 生成时间（UTC）：`2026-12-30T13:59:56+00:00`
-- 代码 commit（运行时）：`e3237bde4598cdf25177b5bb9ccc78af374191c2`
+- 生成时间（UTC）：`2026-12-30T14:05:59+00:00`
+- 代码 commit（运行时）：`0ef123398beb30c752ae56886eb9595a768b6477`
 - 数据版本：`phase2-frozen-v1-dev1`（dataset_sha256 `95a90b188dab1a36043f8a6ac8e9ba5770536d0b0b0070c2a1d1735493917250`）
 - 数据范围：**仅 `split=dev` 共 32 题**；frozen 32 题未参与调参/模型选择/参数选择（只在方案冻结后做一次最终验收）。
 - dev 审核状态：{'machine_reviewed': 32}（worker 生成+自动校验，**不是 owner 人工审核**，不进入 frozen 指标）。
@@ -15,7 +15,7 @@
 - 查询指令：`为这个句子生成表示以用于检索相关文章：`；文档指令：`''`；归一化：True；设备：cpu。
 - 依赖版本：{'sentence-transformers': '6.3.0', 'torch': '2.16.0', 'transformers': '5.27.1', 'tokenizers': '0.23.3', 'huggingface-hub': '2.8.0', 'safetensors': '0.8.0', 'numpy': '2.6.0', 'scikit-learn': '1.10.0', 'scipy': '1.18.1'}
 - 模型缓存策略：模型权重缓存于用户缓存目录（~/.cache/huggingface 或 SEMANTIC_CACHE_DIR），不提交到工作树；运行实验不依赖工作树内权重。
-- 语义后端运行时准备耗时（加载模型+建索引）：12679.5 ms；hash 离线后端准备耗时：1021.0 ms。
+- 语义后端运行时准备耗时（加载模型+建索引）：12453.5 ms；hash 离线后端准备耗时：957.6 ms。
 
 ## 2. Dev 题集构成（自建独立开发集，非 frozen）
 
@@ -27,13 +27,13 @@
 
 | 配置 | 后端/模式 | 参数 | n | Hit@3 | Hit@4 | MRR@3 | nDCG@3 | nDCG@4 | 延迟均值 ms |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `hash_vector` | offline/vector | candidate_k=20 | 24 | 7/24 | 8/24 | 0.1944 | 0.2192 | 0.2372 | 1.47 |
-| `semantic_vector` | semantic/vector | candidate_k=20 | 24 | 12/24 | 13/24 | 0.3333 | 0.3770 | 0.3949 | 13.22 |
+| `hash_vector` | offline/vector | candidate_k=20 | 24 | 7/24 | 8/24 | 0.1944 | 0.2192 | 0.2372 | 1.61 |
+| `semantic_vector` | semantic/vector | candidate_k=20 | 24 | 12/24 | 13/24 | 0.3333 | 0.3770 | 0.3949 | 12.78 |
 | `bm25` | none/bm25 | candidate_k=20 | 24 | 20/24 | 21/24 | 0.6111 | 0.6686 | 0.6866 | 0.68 |
-| `hash_hybrid_default` | offline/hybrid | candidate_k=20, rrf_k=60 | 24 | 10/24 | 12/24 | 0.2847 | 0.3189 | 0.3548 | 2.64 |
-| `hash_hybrid_rerank_default` | offline/hybrid+rerank | candidate_k=20, rrf_k=60, rerank_input_k=20 | 24 | 22/24 | 22/24 | 0.6667 | 0.7311 | 0.7311 | 16.60 |
-| `semantic_hybrid_default` | semantic/hybrid | candidate_k=20, rrf_k=60 | 24 | 20/24 | 20/24 | 0.5278 | 0.6061 | 0.6061 | 13.80 |
-| `semantic_hybrid_rerank_default` | semantic/hybrid+rerank | candidate_k=20, rrf_k=60, rerank_input_k=20 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 32.47 |
+| `hash_hybrid_default` | offline/hybrid | candidate_k=20, rrf_k=60 | 24 | 10/24 | 12/24 | 0.2847 | 0.3189 | 0.3548 | 2.56 |
+| `hash_hybrid_rerank_default` | offline/hybrid+rerank | candidate_k=20, rrf_k=60, rerank_input_k=20 | 24 | 22/24 | 22/24 | 0.6667 | 0.7311 | 0.7311 | 16.09 |
+| `semantic_hybrid_default` | semantic/hybrid | candidate_k=20, rrf_k=60 | 24 | 20/24 | 20/24 | 0.5278 | 0.6061 | 0.6061 | 13.69 |
+| `semantic_hybrid_rerank_default` | semantic/hybrid+rerank | candidate_k=20, rrf_k=60, rerank_input_k=20 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 32.10 |
 
 ### 3.1 分题型（answerable n=8/8/8）与 partial 支持证据
 
@@ -89,20 +89,20 @@
 
 | 配置 | 后端/模式 | 参数 | n | Hit@3 | Hit@4 | MRR@3 | nDCG@3 | nDCG@4 | 延迟均值 ms |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `semantic_hybrid_ck10_rrf10` | semantic/hybrid | candidate_k=10, rrf_k=10 | 24 | 19/24 | 20/24 | 0.5069 | 0.5799 | 0.5978 | 13.61 |
-| `semantic_hybrid_ck10_rrf60` | semantic/hybrid | candidate_k=10, rrf_k=60 | 24 | 19/24 | 20/24 | 0.5069 | 0.5799 | 0.5978 | 13.87 |
-| `semantic_hybrid_ck20_rrf10` | semantic/hybrid | candidate_k=20, rrf_k=10 | 24 | 20/24 | 21/24 | 0.5278 | 0.6061 | 0.6241 | 14.46 |
-| `semantic_hybrid_ck20_rrf60` | semantic/hybrid | candidate_k=20, rrf_k=60 | 24 | 20/24 | 20/24 | 0.5278 | 0.6061 | 0.6061 | 14.05 |
-| `semantic_hybrid_ck30_rrf10` | semantic/hybrid | candidate_k=30, rrf_k=10 | 24 | 20/24 | 21/24 | 0.5278 | 0.6061 | 0.6241 | 14.21 |
-| `semantic_hybrid_ck30_rrf60` | semantic/hybrid | candidate_k=30, rrf_k=60 | 24 | 20/24 | 20/24 | 0.5278 | 0.6061 | 0.6061 | 14.28 |
-| `semantic_hybrid_rerank_ck20_rrf10_rin10` | semantic/hybrid+rerank | candidate_k=20, rrf_k=10, rerank_input_k=10 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 24.20 |
-| `semantic_hybrid_rerank_ck20_rrf10_rin20` | semantic/hybrid+rerank | candidate_k=20, rrf_k=10, rerank_input_k=20 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 32.58 |
-| `semantic_hybrid_rerank_ck20_rrf60_rin10` | semantic/hybrid+rerank | candidate_k=20, rrf_k=60, rerank_input_k=10 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 23.68 |
-| `semantic_hybrid_rerank_ck20_rrf60_rin20` | semantic/hybrid+rerank | candidate_k=20, rrf_k=60, rerank_input_k=20 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 32.49 |
-| `semantic_hybrid_rerank_ck30_rrf10_rin10` | semantic/hybrid+rerank | candidate_k=30, rrf_k=10, rerank_input_k=10 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 24.49 |
-| `semantic_hybrid_rerank_ck30_rrf10_rin20` | semantic/hybrid+rerank | candidate_k=30, rrf_k=10, rerank_input_k=20 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 32.96 |
-| `semantic_hybrid_rerank_ck30_rrf60_rin10` | semantic/hybrid+rerank | candidate_k=30, rrf_k=60, rerank_input_k=10 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 24.74 |
-| `semantic_hybrid_rerank_ck30_rrf60_rin20` | semantic/hybrid+rerank | candidate_k=30, rrf_k=60, rerank_input_k=20 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 33.70 |
+| `semantic_hybrid_ck10_rrf10` | semantic/hybrid | candidate_k=10, rrf_k=10 | 24 | 19/24 | 20/24 | 0.5069 | 0.5799 | 0.5978 | 13.75 |
+| `semantic_hybrid_ck10_rrf60` | semantic/hybrid | candidate_k=10, rrf_k=60 | 24 | 19/24 | 20/24 | 0.5069 | 0.5799 | 0.5978 | 13.72 |
+| `semantic_hybrid_ck20_rrf10` | semantic/hybrid | candidate_k=20, rrf_k=10 | 24 | 20/24 | 21/24 | 0.5278 | 0.6061 | 0.6241 | 13.85 |
+| `semantic_hybrid_ck20_rrf60` | semantic/hybrid | candidate_k=20, rrf_k=60 | 24 | 20/24 | 20/24 | 0.5278 | 0.6061 | 0.6061 | 14.03 |
+| `semantic_hybrid_ck30_rrf10` | semantic/hybrid | candidate_k=30, rrf_k=10 | 24 | 20/24 | 21/24 | 0.5278 | 0.6061 | 0.6241 | 14.47 |
+| `semantic_hybrid_ck30_rrf60` | semantic/hybrid | candidate_k=30, rrf_k=60 | 24 | 20/24 | 20/24 | 0.5278 | 0.6061 | 0.6061 | 14.12 |
+| `semantic_hybrid_rerank_ck20_rrf10_rin10` | semantic/hybrid+rerank | candidate_k=20, rrf_k=10, rerank_input_k=10 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 23.61 |
+| `semantic_hybrid_rerank_ck20_rrf10_rin20` | semantic/hybrid+rerank | candidate_k=20, rrf_k=10, rerank_input_k=20 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 32.61 |
+| `semantic_hybrid_rerank_ck20_rrf60_rin10` | semantic/hybrid+rerank | candidate_k=20, rrf_k=60, rerank_input_k=10 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 24.14 |
+| `semantic_hybrid_rerank_ck20_rrf60_rin20` | semantic/hybrid+rerank | candidate_k=20, rrf_k=60, rerank_input_k=20 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 32.99 |
+| `semantic_hybrid_rerank_ck30_rrf10_rin10` | semantic/hybrid+rerank | candidate_k=30, rrf_k=10, rerank_input_k=10 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 23.96 |
+| `semantic_hybrid_rerank_ck30_rrf10_rin20` | semantic/hybrid+rerank | candidate_k=30, rrf_k=10, rerank_input_k=20 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 33.06 |
+| `semantic_hybrid_rerank_ck30_rrf60_rin10` | semantic/hybrid+rerank | candidate_k=30, rrf_k=60, rerank_input_k=10 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 23.97 |
+| `semantic_hybrid_rerank_ck30_rrf60_rin20` | semantic/hybrid+rerank | candidate_k=30, rrf_k=60, rerank_input_k=20 | 24 | 22/24 | 22/24 | 0.6736 | 0.7366 | 0.7366 | 32.98 |
 
 ### 4.1 关键词硬约束与选择规则
 
@@ -113,20 +113,20 @@
 
 | 配置 | 模式/参数 | 满足关键词约束 | keyword Hit@3 | keyword nDCG@3 | answerable nDCG@3 | answerable Hit@3 | answerable MRR@3 | 延迟均值 ms | 约束失败原因 |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
-| `semantic_hybrid_ck10_rrf10` | hybrid candidate_k=10, rrf_k=10 | 否 | 8/8 | 0.7500 | 0.5799 | 19/24 | 0.5069 | 13.61 | keyword nDCG@3 0.7500 < 下限 0.9339 (BM25=0.9539) |
-| `semantic_hybrid_ck10_rrf60` | hybrid candidate_k=10, rrf_k=60 | 否 | 8/8 | 0.7500 | 0.5799 | 19/24 | 0.5069 | 13.87 | keyword nDCG@3 0.7500 < 下限 0.9339 (BM25=0.9539) |
-| `semantic_hybrid_ck20_rrf10` | hybrid candidate_k=20, rrf_k=10 | 否 | 8/8 | 0.7664 | 0.6061 | 20/24 | 0.5278 | 14.46 | keyword nDCG@3 0.7664 < 下限 0.9339 (BM25=0.9539) |
-| `semantic_hybrid_ck20_rrf60` | hybrid candidate_k=20, rrf_k=60 | 否 | 8/8 | 0.7664 | 0.6061 | 20/24 | 0.5278 | 14.05 | keyword nDCG@3 0.7664 < 下限 0.9339 (BM25=0.9539) |
-| `semantic_hybrid_ck30_rrf10` | hybrid candidate_k=30, rrf_k=10 | 否 | 8/8 | 0.7664 | 0.6061 | 20/24 | 0.5278 | 14.21 | keyword nDCG@3 0.7664 < 下限 0.9339 (BM25=0.9539) |
-| `semantic_hybrid_ck30_rrf60` | hybrid candidate_k=30, rrf_k=60 | 否 | 8/8 | 0.7664 | 0.6061 | 20/24 | 0.5278 | 14.28 | keyword nDCG@3 0.7664 < 下限 0.9339 (BM25=0.9539) |
-| `semantic_hybrid_rerank_ck20_rrf10_rin10` | hybrid+rerank candidate_k=20, rrf_k=10, rerank_input_k=10 | 否 | 8/8 | 0.8914 | 0.7366 | 22/24 | 0.6736 | 24.20 | keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539) |
-| `semantic_hybrid_rerank_ck20_rrf10_rin20` | hybrid+rerank candidate_k=20, rrf_k=10, rerank_input_k=20 | 否 | 8/8 | 0.8914 | 0.7366 | 22/24 | 0.6736 | 32.58 | keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539) |
-| `semantic_hybrid_rerank_ck20_rrf60_rin10` | hybrid+rerank candidate_k=20, rrf_k=60, rerank_input_k=10 | 否 | 8/8 | 0.8914 | 0.7366 | 22/24 | 0.6736 | 23.68 | keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539) |
-| `semantic_hybrid_rerank_ck20_rrf60_rin20` | hybrid+rerank candidate_k=20, rrf_k=60, rerank_input_k=20 | 否 | 8/8 | 0.8914 | 0.7366 | 22/24 | 0.6736 | 32.49 | keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539) |
-| `semantic_hybrid_rerank_ck30_rrf10_rin10` | hybrid+rerank candidate_k=30, rrf_k=10, rerank_input_k=10 | 否 | 8/8 | 0.8914 | 0.7366 | 22/24 | 0.6736 | 24.49 | keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539) |
-| `semantic_hybrid_rerank_ck30_rrf10_rin20` | hybrid+rerank candidate_k=30, rrf_k=10, rerank_input_k=20 | 否 | 8/8 | 0.8914 | 0.7366 | 22/24 | 0.6736 | 32.96 | keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539) |
-| `semantic_hybrid_rerank_ck30_rrf60_rin10` | hybrid+rerank candidate_k=30, rrf_k=60, rerank_input_k=10 | 否 | 8/8 | 0.8914 | 0.7366 | 22/24 | 0.6736 | 24.74 | keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539) |
-| `semantic_hybrid_rerank_ck30_rrf60_rin20` | hybrid+rerank candidate_k=30, rrf_k=60, rerank_input_k=20 | 否 | 8/8 | 0.8914 | 0.7366 | 22/24 | 0.6736 | 33.70 | keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539) |
+| `semantic_hybrid_ck10_rrf10` | hybrid candidate_k=10, rrf_k=10 | 否 | 8/8 | 0.7500 | 0.5799 | 19/24 | 0.5069 | 13.75 | keyword nDCG@3 0.7500 < 下限 0.9339 (BM25=0.9539) |
+| `semantic_hybrid_ck10_rrf60` | hybrid candidate_k=10, rrf_k=60 | 否 | 8/8 | 0.7500 | 0.5799 | 19/24 | 0.5069 | 13.72 | keyword nDCG@3 0.7500 < 下限 0.9339 (BM25=0.9539) |
+| `semantic_hybrid_ck20_rrf10` | hybrid candidate_k=20, rrf_k=10 | 否 | 8/8 | 0.7664 | 0.6061 | 20/24 | 0.5278 | 13.85 | keyword nDCG@3 0.7664 < 下限 0.9339 (BM25=0.9539) |
+| `semantic_hybrid_ck20_rrf60` | hybrid candidate_k=20, rrf_k=60 | 否 | 8/8 | 0.7664 | 0.6061 | 20/24 | 0.5278 | 14.03 | keyword nDCG@3 0.7664 < 下限 0.9339 (BM25=0.9539) |
+| `semantic_hybrid_ck30_rrf10` | hybrid candidate_k=30, rrf_k=10 | 否 | 8/8 | 0.7664 | 0.6061 | 20/24 | 0.5278 | 14.47 | keyword nDCG@3 0.7664 < 下限 0.9339 (BM25=0.9539) |
+| `semantic_hybrid_ck30_rrf60` | hybrid candidate_k=30, rrf_k=60 | 否 | 8/8 | 0.7664 | 0.6061 | 20/24 | 0.5278 | 14.12 | keyword nDCG@3 0.7664 < 下限 0.9339 (BM25=0.9539) |
+| `semantic_hybrid_rerank_ck20_rrf10_rin10` | hybrid+rerank candidate_k=20, rrf_k=10, rerank_input_k=10 | 否 | 8/8 | 0.8914 | 0.7366 | 22/24 | 0.6736 | 23.61 | keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539) |
+| `semantic_hybrid_rerank_ck20_rrf10_rin20` | hybrid+rerank candidate_k=20, rrf_k=10, rerank_input_k=20 | 否 | 8/8 | 0.8914 | 0.7366 | 22/24 | 0.6736 | 32.61 | keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539) |
+| `semantic_hybrid_rerank_ck20_rrf60_rin10` | hybrid+rerank candidate_k=20, rrf_k=60, rerank_input_k=10 | 否 | 8/8 | 0.8914 | 0.7366 | 22/24 | 0.6736 | 24.14 | keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539) |
+| `semantic_hybrid_rerank_ck20_rrf60_rin20` | hybrid+rerank candidate_k=20, rrf_k=60, rerank_input_k=20 | 否 | 8/8 | 0.8914 | 0.7366 | 22/24 | 0.6736 | 32.99 | keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539) |
+| `semantic_hybrid_rerank_ck30_rrf10_rin10` | hybrid+rerank candidate_k=30, rrf_k=10, rerank_input_k=10 | 否 | 8/8 | 0.8914 | 0.7366 | 22/24 | 0.6736 | 23.96 | keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539) |
+| `semantic_hybrid_rerank_ck30_rrf10_rin20` | hybrid+rerank candidate_k=30, rrf_k=10, rerank_input_k=20 | 否 | 8/8 | 0.8914 | 0.7366 | 22/24 | 0.6736 | 33.06 | keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539) |
+| `semantic_hybrid_rerank_ck30_rrf60_rin10` | hybrid+rerank candidate_k=30, rrf_k=60, rerank_input_k=10 | 否 | 8/8 | 0.8914 | 0.7366 | 22/24 | 0.6736 | 23.97 | keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539) |
+| `semantic_hybrid_rerank_ck30_rrf60_rin20` | hybrid+rerank candidate_k=30, rrf_k=60, rerank_input_k=20 | 否 | 8/8 | 0.8914 | 0.7366 | 22/24 | 0.6736 | 32.98 | keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539) |
 
 ## 5. 结论（以 dev 实测为准，不强行下结论）
 
