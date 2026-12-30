@@ -89,6 +89,7 @@ class AskResponse(BaseModel):
     evidence_coverage: float | None = None
     evidence_gaps: list[str] = Field(default_factory=list)
     fact_judgments: list[dict[str, Any]] = Field(default_factory=list)
+    partial_generation: dict[str, Any] | None = None
 
 
 def create_app(service: RAGService | None = None) -> FastAPI:

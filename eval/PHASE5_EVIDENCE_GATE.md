@@ -208,7 +208,7 @@ top_k=3），逐事实判定为“标注 gold 证据是否在 top-3 命中”的
 | p01（answerable） | false_refusal | grade=no，coverage=0 | **检索失败**：语义 top-3 未召回含 k1 数值的 chunk（证据1 为“用默认值，不调”的工程约束段）；模型对两条事实均判 missing 与实际证据相符，无背景冒充支持。离线 hash 检索中本题覆盖，语义后端此次漏召——后端差异如实记录。 |
 | p03（answerable） | answered | yes，coverage=1.0 | 模型 3 条事实全 supported 且引用准确；judge correct/supported，引用精确率/gold 覆盖 1.0。 |
 | p07（answerable） | answered | yes，coverage=1.0 | 模型细拆为 6 条事实（标注 2 条）全部 supported，粒度差异未影响结论；judge correct/supported。 |
-| p13（partial） | appropriate_partial | partial，coverage=0.5 | 门判定 2/2 与标注一致（决定性 supported、Elasticsearch 默认值 missing），缺口已声明；**生成缺陷**：答案在声明缺口的同句中仍给出“Elasticsearch 中 k1 默认值是 1.5”（把通用默认值迁移归属），judge 判 partially_correct / mostly_supported / appropriate_partial。是“声明缺口但数值泄露”，不是沉默编造，但不合“只答有据部分”的严格口径，须如实计为生成层瑕疵（gate 层无错）。 |
+| p13（partial） | appropriate_partial（旧口径，已修正见下） | partial，coverage=0.5 | 门判定 2/2 与标注一致（决定性 supported、Elasticsearch 默认值 missing），缺口已声明；**生成缺陷**：答案在声明缺口的同句中仍给出“Elasticsearch 中 k1 默认值是 1.5”（把通用默认值迁移归属），judge 判 partially_correct / mostly_supported / appropriate_partial。是“声明缺口但数值泄露”，不是沉默编造，但不合“只答有据部分”的严格口径，须如实计为生成层瑕疵（gate 层无错）。**验收修正后严格口径复评：旧“恰当部分回答 1”不成立**——修复（含输出校验）重跑 p13 时模型两次生成仍泄露（自由生成与一次约束修复均检出 `gap_sentence_contains_number:1.5`），最终确定性模板降级，行为记 `partial_template_fallback`（judge 对模板：faithfulness=supported），不再冒充自由生成恰当。详见第 7.1 节。 |
 | p23（unanswerable） | correct_refusal | no，coverage=0 | 两条事实 missing 判定正确，明确拒答。 |
 
 冒烟小结（n=5，方向性而非率值结论）：
@@ -217,7 +217,8 @@ top_k=3），逐事实判定为“标注 gold 证据是否在 top-3 命中”的
   代码硬校验未触发降级（模型引用均真实）；拆解粒度可变（p07 的 6 条）不影响三态结论。
 - partial 改善的**两种口径不可混用**：离线规则模拟（n=30，partial 标签恰当率 9/10，
   余 1 为检索未召回）证明决策规则本身；真实冒烟（partial n=1）证明真实模型判定能进入
-  partial 且 judge 认 appropriate_partial，但生成层仍有缺口声明下的数值泄露。
+  partial，但生成层有缺口声明下的数值泄露，旧 judge appropriate_partial 表述已在
+  第 7.1 节验收修正中撤回（严格口径记模板降级）。
   与第四阶段二元门 partial 0/8（frozen）/0/1（dev 冒烟）相比，门禁层（“答不答、答哪部分”）
   已改善；已答内容有据率在真实口径下受生成泄露限制（judge mostly_supported），
   不能由离线 1.0 外推。扩大真实样本与修复生成提示后复测留待后续阶段，本阶段不据此调参。
@@ -233,6 +234,45 @@ $env:EVIDENCE_GATE_MODE="gap_aware"
 .\.venv\Scripts\python.exe eval\run_real_eval.py --dataset eval/questions_phase5_dev.json --split dev --smoke `
   --out eval/results/phase5_dev_smoke_real_eval.json --report eval/PHASE5_DEV_SMOKE_REPORT.md
 ```
+
+### 7.1 验收修正：p13 生成泄露的输出侧校验与模板降级（dev 冒烟复验）
+
+针对 p13“门判对、生成在缺口声明泄露无依据数值”（迁移归属 1.5）的根因做聚焦修正
+（不改三态规则/阈值/模式选择，不碰旧 frozen，不建最终验收）：
+
+1. **结构化 partial 输入**（`build_partial_answer_prompt`）：生成输入只含已判 supported
+   的事实（逐条带来源）、其对应证据片段与缺失项标签；明确禁止在缺口声明中补入任何
+   数值、解释或背景推测。整段未过滤 context 不再进入 partial 生成。
+2. **输出侧证据支持检查**（`verify_partial_answer`，确定性）：缺口声明句中出现数值
+   （问题原文已有数字除外）即违规；非缺口句数值必须见于有据文本或问题原文；
+   有缺口必须含声明句。保守取舍：与缺口同句的合法数字也会被拦截（误伤走修复/模板，
+   漏检放行泄露的代价更高）。
+3. **有界单次约束修复**：检出违规后以违规清单重提示一次；仍违规则**确定性模板降级**
+   （`build_template_partial_answer`：只列有据事实 + 剥离数值后的缺失项 + 来源，
+   不调用模型）。生成方式经 `partial_generation`（`llm_verified` / `llm_repaired` /
+   `template_fallback`）对用户与评测留痕；行为分类把模板降级记
+   `partial_template_fallback` 单独计数，不冒充自由生成 `appropriate_partial`。
+   完整回答与拒答路径未改（测试断言其 `partial_generation=None` 且行为不变）。
+
+极小真实复验（原 dev 的 p13 单题，`--ids p13`；结果
+`eval/results/phase5_p13_fix_smoke.json`、`eval/PHASE5_P13_FIX_REPORT.md`）：
+
+- 自由生成与一次约束修复**两次均检出** `gap_sentence_contains_number:1.5`（模型顽固
+  地把通用默认值 1.5 归属给 Elasticsearch，修复重提示未纠正）→ 模板降级触发；
+- 模板答案无 1.5、含决定性事实与缺失项声明；judge 对模板：correctness=partially_correct、
+  **faithfulness=supported**（较修复前 mostly_supported 提升）、行为记
+  `partial_template_fallback`。引用精确率/gold 覆盖 1.0/1.0。系统错误 0、重试 0；
+- token：chat 4 calls / 3,452 tokens（旧跑法 3 calls / 2,407，增量 +1,045/+43%：
+  一次修复调用 + 结构化提示更长；judge 1,370）；ask 延迟 7,140ms。
+- **结论修正**：此前真实冒烟“恰当部分回答 1”在严格有据口径下**不成立**——旧结论依赖
+  judge 对泄露答案的宽容（mostly_supported）；修复后如实记为模板降级成功
+  （fail-closed 生效、生成自由度被诚实收窄）。离线口径（规则层 9/10）不受影响；
+  真实口径的 partial“成功”自此分为自由生成通过（`llm_verified/repaired` 且 judge 恰当）
+  与模板降级两种，不得混计。单次修复在真实 p13 上成功率 0/1，模板是当前可靠防线；
+  扩大真实样本验证修复成功率留待后续阶段（本修正为 dev 冒烟口径，不是预登记新搜索）。
+
+复现：`tests/test_evidence_gate.py` 中 p13 回归组（verify 单元、修复/模板服务集成、
+API 输出、行为分类）+ 上述真实单题命令（`--ids p13`，需密钥，有界调用）。
 
 ## 8. 测试与复现
 
@@ -257,7 +297,7 @@ py -3.12 -m venv .venv
 
 - 新增测试：`tests/test_evidence_gate.py`（解析/规则/降级/fail-closed/服务与 API 集成）、
   `tests/test_phase5_dev.py`（题集治理、隔离、预登记、离线结果与基线 sha 不变）。
-- 全量结果（本工作树 Python 3.12 venv，含 semantic 依赖）：**248 passed, 3 skipped**
+- 全量结果（本工作树 Python 3.12 venv，含 semantic 依赖）：**261 passed, 3 skipped**（含验收修正新增 13 项）
   （3 skipped 为 Docker 集成、真实 API、真实语义模型的显式开关测试，与基线一致）；
   `compileall` 通过、`pip check` 无损坏、题集校验与 `audit_questions.py --check` 通过；
   离线 `run_eval` / `run_governance_eval` 复现指标与既有基线一致（legacy 四路 Hit@3

@@ -143,6 +143,32 @@ def test_phase5_real_smoke_results_recorded():
     assert "DASHSCOPE_API_KEY=" not in text
 
 
+def test_phase5_p13_fix_smoke_template_fallback_not_passed_as_appropriate():
+    """验收修正复验（dev 单题 p13）：两次泄露被拦截，模板降级诚实计数。"""
+
+    fix_path = ROOT / "eval" / "results" / "phase5_p13_fix_smoke.json"
+    payload = json.loads(fix_path.read_text(encoding="utf-8"))
+    assert payload["status"] == "completed"
+    assert [row["id"] for row in payload["rows"]] == ["p13"]
+    row = payload["rows"][0]
+    assert row["behavior"] == "partial_template_fallback"
+    generation = row["evidence_gate"]["partial_generation"]
+    assert generation["mode"] == "template_fallback"
+    assert generation["attempts"] == 2
+    assert any(
+        v.startswith("gap_sentence_contains_number")
+        for v in generation["violations"]
+    )
+    # 模板答案：无依据数值不得出现；judge 对模板的忠实度为 supported。
+    assert "1.5" not in row["answer"]
+    assert row["judge"]["faithfulness"] == "supported"
+    summary = payload["summary"]
+    assert summary["partial"]["partial_template_fallback"] == 1
+    assert summary["partial"]["appropriate_partial"] == 0
+    assert summary["system_errors"]["count"] == 0
+    assert summary["usage_and_latency"]["chat"]["total_tokens"] > 0
+
+
 def test_phase5_review_checklist_exists_with_line_refs():
     review = ROOT / "eval" / "audit" / "PHASE5_DEV_REVIEW.md"
     text = review.read_text(encoding="utf-8")

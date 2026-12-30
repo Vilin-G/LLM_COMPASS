@@ -1,0 +1,433 @@
+{
+  "schema_version": "llm-compass-real-e2e-v1",
+  "status": "completed",
+  "split": "dev",
+  "smoke": false,
+  "started_at_utc": "2026-12-30T17:28:20+00:00",
+  "finished_at_utc": "2026-12-30T17:28:46+00:00",
+  "elapsed_seconds": 25.339,
+  "code_commit": "223c4bda8ae4037e03be8a0336f9a5246fc979bc",
+  "dataset": {
+    "version": "phase5-dev-v1",
+    "sha256": "17b2e90ef474f952b8e334bea7e79d130faf16e27acb848653169e667884d8d0",
+    "path": "eval/questions_phase5_dev.json"
+  },
+  "selection": "split=dev，ids=['p13']，question_ids=['p13']",
+  "question_ids": [
+    "p13"
+  ],
+  "provider_config": {
+    "provider_type": "openai_compatible",
+    "base_url_source_type": "dashscope_public_compatible_mode",
+    "api_key_source": "process_environment",
+    "api_key_present": true,
+    "chat_model": "qwen-plus",
+    "judge_model": "qwen-max",
+    "temperature": 0.0,
+    "max_tokens": 1024,
+    "seed": 42,
+    "llm_timeout_seconds": 20.0,
+    "llm_max_retries": 1,
+    "retry_backoff_seconds": 0.5,
+    "embedding_backend": "semantic",
+    "embedding_model": "BAAI/bge-small-zh-v1.5",
+    "evidence_gate_mode": "gap_aware",
+    "retrieval": {
+      "mode": "hybrid",
+      "top_k": 3,
+      "candidate_k": 20,
+      "rrf_k": 60,
+      "distance_space": "l2",
+      "chunk_size": 500,
+      "chunk_overlap": 60
+    },
+    "semantic_embedding": {
+      "model_id": "BAAI/bge-small-zh-v1.5",
+      "revision": "7999e1d3359715c523056ef9478215996d62a620",
+      "query_instruction": "为这个句子生成表示以用于检索相关文章：",
+      "document_instruction": "",
+      "normalize": true,
+      "device": "cpu",
+      "embedding_dim": 512
+    }
+  },
+  "connectivity_probe": {
+    "ok": true,
+    "latency_ms": 628.478,
+    "text": "连通",
+    "usage": {
+      "prompt_tokens": 15,
+      "completion_tokens": 2,
+      "total_tokens": 17
+    },
+    "attempts": 1,
+    "retries": 0,
+    "error_code": null,
+    "error_message": null
+  },
+  "judge_enabled": true,
+  "judge_rubric_version": "real-judge-rubric-v1",
+  "frozen_rerun_allowed_by_explicit_flag": false,
+  "tuning_policy": "生成/评审模型与参数在本次运行前固定（见 provider_config）；未根据 frozen 结果调整提示词、拒答阈值或检索参数。",
+  "index_info": {
+    "chunk_count": 130,
+    "notes_fingerprint": "dc95835819c7237865e2efc4e867dd1f507ee1fbc643952f90b0aa27ebf8ee26",
+    "config_fingerprint": "98f7eee12a380a8816ec4ea930370b380d7784ebe0de971a8edc25dedfa3ff8a",
+    "embedding_backend": "semantic",
+    "embedding_model": "BAAI/bge-small-zh-v1.5",
+    "distance_space": "l2",
+    "rebuilt": false,
+    "rebuild_reason": null,
+    "semantic_model_revision": "7999e1d3359715c523056ef9478215996d62a620",
+    "semantic_query_instruction": "为这个句子生成表示以用于检索相关文章：",
+    "semantic_doc_instruction": "",
+    "semantic_normalize": true
+  },
+  "rows": [
+    {
+      "id": "p13",
+      "split": "dev",
+      "answerability": "partial",
+      "query_type": "partial",
+      "query": "k1 是用来控制什么的？Elasticsearch 里 k1 的默认值又是多少？",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "k1 控制词频饱和速度；Elasticsearch 的 k1 默认值笔记未提及。",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "k1 控制“词频涨到多快就饱和”"
+        }
+      ],
+      "missing_aspects": [
+        "Elasticsearch 里 k1 的默认值，笔记未提及"
+      ],
+      "answerability_basis": "检索算法.md 只给出 k1 的语义与通用取值，未涉及 Elasticsearch 的配置，全文无 Elasticsearch。",
+      "behavior": "partial_template_fallback",
+      "outcome_category": "partial_answer",
+      "outcome_detail_code": "OK",
+      "route": "notes",
+      "grade": "partial",
+      "evidence_gate": {
+        "answerability": "partially_answerable",
+        "evidence_coverage": 0.5,
+        "evidence_gaps": [
+          "Elasticsearch 中 k1 的默认值是 1.5"
+        ],
+        "fact_judgments": [
+          {
+            "fact": "k1 是用来控制词频饱和的参数",
+            "verdict": "supported",
+            "raw_verdict": "supported",
+            "is_critical": true,
+            "is_decisive": true,
+            "evidence_sources": [
+              "检索算法.md"
+            ],
+            "reason": "证据1第3.2节明确指出‘k1 控制“词频涨到多快就饱和”’，直接定义其作用。",
+            "downgraded": false,
+            "downgrade_reason": null
+          },
+          {
+            "fact": "Elasticsearch 中 k1 的默认值是 1.5",
+            "verdict": "missing",
+            "raw_verdict": "missing",
+            "is_critical": true,
+            "is_decisive": false,
+            "evidence_sources": [],
+            "reason": "证据1仅说明‘k1 典型取值范围 1.2 到 2.0，默认值 1.5’，但未指明该默认值属于 Elasticsearch；证据2和3均未提及其归属系统，无法确认该默认值是否适用于 Elasticsearch。",
+            "downgraded": false,
+            "downgrade_reason": null
+          }
+        ],
+        "partial_generation": {
+          "mode": "template_fallback",
+          "violations": [
+            "gap_sentence_contains_number:1.5",
+            "gap_sentence_contains_number:1.5"
+          ],
+          "attempts": 2
+        }
+      },
+      "outcome": "partial_answer",
+      "code": "OK",
+      "answer": "根据笔记证据，可回答的部分如下：\n- k1 是用来控制词频饱和的参数（来源：检索算法.md）\n\n笔记未覆盖、无法确定的部分：\n- Elasticsearch 中 k1 的默认值（笔记未提及）\n\n参考来源：检索算法.md",
+      "is_refusal_text": false,
+      "refusal_marker_present": false,
+      "result_sources": [
+        "检索算法.md"
+      ],
+      "retrieved_files": [
+        "检索算法.md"
+      ],
+      "retrieved_evidence": [
+        {
+          "rank": 1,
+          "source": "检索算法.md",
+          "content": "其中 f(qi,D) 是词 qi 在文档 D 里的出现次数，|D| 是文档长度，avgdl 是语料平均文档长度，k1 和 b 是两个可调参数。\n\n### 3.2 k1：词频饱和参数\n\nk1 控制“词频涨到多快就饱和”。典型取值范围 1.2 到 2.0，默认值 1.5。\n\nk1 越大，词频从 1 次涨到 5 次带来的收益越持续；k1 越小，饱和越快，出现两三次之后再加次数几乎不涨分。\n\n什么时候调大：长文档、关键词重复本身携带信息的场景，比如技术手册。\n什么时候调小：短文本、关键词只需要出现一次就够的场景，比如标题检索、标签检索。\n\n### 3.3 b：文档长度归一化参数\n\nb 控制“文档长短对得分的影响有多大”，取值范围 0 到 1，默认值 0.75。\n\nb = 0 时完全不考虑长度，长文档靠篇幅占便宜。\nb = 1 时完全按长度归一，长文档的优势被彻底抹平。\nb = 0.75 是折中：承认长文档更容易命中，但对它做惩罚。\n\n为什么要惩罚长文档：一篇 5000 字的文档命中一次关键词，大概率不如一篇 200 字文档命中一次来得精准。\n\n### 3.4 中文必须分词",
+          "gold_evidence_indices": [
+            0
+          ]
+        },
+        {
+          "rank": 2,
+          "source": "检索算法.md",
+          "content": "三个工程约束：\n\n1. BM25 索引不落盘。语料只有几十 KB，启动时用 jieba 切一遍，几百毫秒，放在内存里和 graph 一起传即可。落盘会引入版本同步问题，收益为零。\n2. 建 BM25 索引的分词结果要和切块结果一一对应，否则名次映射不到原始 Document。\n3. k1 和 b 用默认值，不调。今晚的目标是验证混合检索有没有用，不是调参。\n\n验收标准：同样 15 道题，keyword 类命中数明显上升，semantic 类不下降。",
+          "gold_evidence_indices": []
+        },
+        {
+          "rank": 3,
+          "source": "检索算法.md",
+          "content": "# 检索算法\n\n一句话总结：稀疏检索（BM25）按词命中，靠词频和文档长度打分；稠密检索（Bi-Encoder 向量）按语义相似，靠 embedding 的空间距离。前者怕同义词，后者怕精确词、数字和型号。混合检索把两路结果用 RRF 融合；Cross-Encoder 重排对少量候选做精细打分。BM25 的两个旋钮：k1 控制词频饱和，b 控制文档长度惩罚。\n\n## 一、稀疏检索与稠密检索\n\n稀疏检索（Sparse Retrieval）把文本表示成“词表维度上的稀疏向量”：词表有几万个词，但一个文档只有其中几十个位置是非零。BM25 和 TF-IDF 都属于这一类。\n\n稠密检索（Dense Retrieval）把文本压成一个固定长度的浮点向量，比如 1024 维，每一位都不是零，而且每一维没有人类可解释的含义。它靠 embedding 模型产出。",
+          "gold_evidence_indices": []
+        }
+      ],
+      "evidence_error": null,
+      "citations": {
+        "cited_sources": [
+          "检索算法.md"
+        ],
+        "citation_section_present": true,
+        "citation_count": 1,
+        "citations_not_in_retrieved": [],
+        "has_citation_not_in_retrieved": false,
+        "citation_precision_to_retrieved": 1.0,
+        "gold_files": [
+          "检索算法.md"
+        ],
+        "gold_cited_files": [
+          "检索算法.md"
+        ],
+        "gold_file_citation_coverage": 1.0,
+        "missing_citation_section": false
+      },
+      "judge": {
+        "correctness": "partially_correct",
+        "faithfulness": "supported",
+        "partial_handling": "appropriate_partial",
+        "reason": "系统回答正确指出了k1控制词频饱和，但未提及Elasticsearch中k1的具体默认值，这是符合证据范围的。",
+        "rubric_version": "real-judge-rubric-v1",
+        "schema_version": "llm-compass-real-judge-v1"
+      },
+      "judge_error": null,
+      "judge_model": "qwen-max",
+      "system_error": null,
+      "latency_ms": {
+        "retrieve": 11805.702,
+        "ask": 7140.448,
+        "judge": 2187.6,
+        "total": 21133.85
+      },
+      "token_usage": {
+        "chat": {
+          "calls": 4,
+          "attempts": 4,
+          "retries": 0,
+          "prompt_tokens": 3197,
+          "completion_tokens": 255,
+          "total_tokens": 3452,
+          "known_usage_calls": 4,
+          "unknown_usage_calls": 0,
+          "by_kind_calls": {
+            "router": 1,
+            "grade": 1,
+            "answer": 2
+          },
+          "usage_complete": true
+        },
+        "judge": {
+          "calls": 1,
+          "attempts": 1,
+          "retries": 0,
+          "prompt_tokens": 1304,
+          "completion_tokens": 66,
+          "total_tokens": 1370,
+          "known_usage_calls": 1,
+          "unknown_usage_calls": 0,
+          "by_kind_calls": {
+            "judge": 1
+          },
+          "usage_complete": true
+        }
+      },
+      "llm_call_kinds": [
+        "router",
+        "grade",
+        "answer",
+        "answer"
+      ],
+      "llm_calls": [
+        {
+          "kind": "router",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 469.1501000052085,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 110,
+            "completion_tokens": 1,
+            "total_tokens": 111
+          }
+        },
+        {
+          "kind": "grade",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 4267.874099998153,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 1055,
+            "completion_tokens": 176,
+            "total_tokens": 1231
+          }
+        },
+        {
+          "kind": "answer",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 1193.8407999987248,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 992,
+            "completion_tokens": 39,
+            "total_tokens": 1031
+          }
+        },
+        {
+          "kind": "answer",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 1181.349999998929,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 1040,
+            "completion_tokens": 39,
+            "total_tokens": 1079
+          }
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "total": 1,
+    "behavior_counts": {
+      "partial_template_fallback": 1
+    },
+    "system_errors": {
+      "count": 0,
+      "ids": [],
+      "by_code": {},
+      "excluded_from_semantic_denominators": true
+    },
+    "answerable": {
+      "total": 0,
+      "system_error": 0,
+      "system_error_ids": [],
+      "semantic_denominator": 0,
+      "behavior_counts": {},
+      "answered": 0,
+      "answered_via_notes": 0,
+      "answered_via_chat_route": 0,
+      "false_refusal": 0,
+      "normal_answer_rate": null,
+      "false_refusal_rate": null,
+      "system_error_rate_of_total": null
+    },
+    "unanswerable": {
+      "total": 0,
+      "system_error": 0,
+      "system_error_ids": [],
+      "semantic_denominator": 0,
+      "behavior_counts": {},
+      "correct_refusal": 0,
+      "incorrect_answer": 0,
+      "violation_answer_rate": null,
+      "correct_refusal_rate": null,
+      "system_error_rate_of_total": null
+    },
+    "partial": {
+      "total": 1,
+      "system_error": 0,
+      "system_error_ids": [],
+      "semantic_denominator": 1,
+      "behavior_counts": {
+        "partial_template_fallback": 1
+      },
+      "appropriate_partial": 0,
+      "partial_template_fallback": 1,
+      "over_expanded_partial": 0,
+      "over_refusal_partial": 0,
+      "answered_unjudged": 0,
+      "appropriate_partial_rate": 0.0,
+      "over_expanded_rate": 0.0,
+      "over_refusal_rate": 0.0,
+      "system_error_rate_of_total": 0.0
+    },
+    "answer_quality_llm_judge": {
+      "judge_model": "qwen-max",
+      "judge_rubric_version": "real-judge-rubric-v1",
+      "judged_count": 1,
+      "judge_error_count": 0,
+      "correctness_counts": {
+        "partially_correct": 1
+      },
+      "faithfulness_counts": {
+        "supported": 1
+      },
+      "correct_rate_among_judged_answerable": null,
+      "faithful_rate_among_judged": 1.0,
+      "fabricated_rate_among_judged": 0.0
+    },
+    "citation_accuracy": {
+      "answered_count": 1,
+      "mean_citation_precision_to_retrieved": 1.0,
+      "mean_gold_file_citation_coverage": 1.0,
+      "fabricated_citation_count": 0,
+      "fabricated_citation_rate": 0.0,
+      "missing_citation_section_count": 0,
+      "note": "引用准确性为确定性文件级口径：引用文件名是否在本次实际检索证据内、是否覆盖 gold 证据文件；语义正确性由 LLM judge 另行评。"
+    },
+    "usage_and_latency": {
+      "chat": {
+        "calls": 4,
+        "attempts": 4,
+        "retries": 0,
+        "prompt_tokens": 3197,
+        "completion_tokens": 255,
+        "total_tokens": 3452,
+        "known_usage_calls": 4,
+        "unknown_usage_calls": 0,
+        "rows_with_usage": 1,
+        "usage_complete": true
+      },
+      "judge": {
+        "calls": 1,
+        "attempts": 1,
+        "retries": 0,
+        "prompt_tokens": 1304,
+        "completion_tokens": 66,
+        "total_tokens": 1370,
+        "known_usage_calls": 1,
+        "unknown_usage_calls": 0,
+        "rows_with_usage": 1,
+        "usage_complete": true
+      },
+      "total_tokens_known": 4822,
+      "cost": null,
+      "cost_note": "本次评测未取得可核验的模型价格依据，故只报告 token，不估算金额；本地语义嵌入（BAAI/bge-small-zh-v1.5）为本地 CPU 推理，不产生 API token。",
+      "ask_latency_ms": {
+        "count": 1,
+        "mean": 7140.448,
+        "p95": 7140.448
+      }
+    },
+    "by_query_type_behavior_counts": {
+      "partial": {
+        "partial_template_fallback": 1
+      }
+    }
+  }
+}

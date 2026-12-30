@@ -133,8 +133,13 @@ def select_questions(
     split: str,
     smoke: bool = False,
     limit: int | None = None,
+    ids: Sequence[str] | None = None,
 ) -> list[dict[str, Any]]:
     selected = [dict(item) for item in questions if item.get("split") == split]
+    if ids:
+        wanted = {str(qid) for qid in ids}
+        selected = [item for item in selected if str(item.get("id", "")) in wanted]
+        return selected
     if smoke:
         selected = select_smoke_subset(selected)
     if limit is not None and limit > 0:
@@ -345,6 +350,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--split", choices=["dev", "frozen"], default="dev")
     parser.add_argument("--smoke", action="store_true", help="小规模冒烟：每个 (answerability, query_type) 取首题")
     parser.add_argument("--limit", type=int, default=None, help="本次最多评的题数（按数据集顺序）")
+    parser.add_argument("--ids", default=None, help="只评指定的题号（逗号分隔，如 p13）；优先于 --smoke/--limit")
     parser.add_argument("--backend", choices=["semantic", "offline", "provider"], default="semantic")
     parser.add_argument("--chat-model", default=None, help=f"生成模型（默认环境 CHAT_MODEL 或 {DEFAULT_CHAT_MODEL}）")
     parser.add_argument("--judge-model", default=DEFAULT_JUDGE_MODEL, help=f"judge 模型（默认 {DEFAULT_JUDGE_MODEL}）")
@@ -454,8 +460,17 @@ def main(argv: list[str] | None = None) -> int:
             print(str(exc), file=sys.stderr)
             return 2
 
+    selected_ids = (
+        [part.strip() for part in str(args.ids).split(",") if part.strip()]
+        if getattr(args, "ids", None)
+        else None
+    )
     selected = select_questions(
-        questions_all, split=args.split, smoke=args.smoke, limit=args.limit
+        questions_all,
+        split=args.split,
+        smoke=args.smoke,
+        limit=args.limit,
+        ids=selected_ids,
     )
     if not selected:
         print(f"split={args.split} 没有可评题目。", file=sys.stderr)
@@ -479,8 +494,9 @@ def main(argv: list[str] | None = None) -> int:
 
     selection_desc = (
         f"split={args.split}"
-        + ("，smoke 分层子集" if args.smoke else "")
-        + (f"，limit={args.limit}" if args.limit else "")
+        + (f"，ids={selected_ids}" if selected_ids else "")
+        + ("，smoke 分层子集" if args.smoke and not selected_ids else "")
+        + (f"，limit={args.limit}" if args.limit and not selected_ids else "")
         + f"，question_ids={[q.get('id') for q in selected]}"
     )
     payload: dict[str, Any] = {

@@ -87,6 +87,9 @@ ANSWERED_BEHAVIORS = frozenset(
         "answered_unjudged",
         "appropriate_partial",
         "over_expanded_partial",
+        # 验收修正：partial 模板 fail-closed 降级是诚实受限成功，单独计数，
+        # 不冒充自由生成的 appropriate_partial，但仍属实质回答（计入引用/质量口径）。
+        "partial_template_fallback",
     }
 )
 
@@ -328,6 +331,7 @@ def classify_behavior(
     is_refusal_text: bool,
     route: str | None,
     judge: Mapping[str, Any] | None,
+    partial_fallback: bool = False,
 ) -> str:
     """把一次端到端结果映射为评测行为类别（系统故障已在上游分开）。"""
 
@@ -343,6 +347,10 @@ def classify_behavior(
     if answerability == "partial":
         if refused:
             return "over_refusal_partial"
+        if partial_fallback:
+            # 输出校验失败后的确定性模板降级：受限成功单独计数，
+            # 不得仅凭 judge 的 mostly_supported/appropriate 表述冒充自由生成成功。
+            return "partial_template_fallback"
         if judge is None:
             return "answered_unjudged"
         partial_handling = str(judge.get("partial_handling", ""))
@@ -519,6 +527,9 @@ def summarize_real_rows(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     partial.update(
         {
             "appropriate_partial": int(partial_counts.get("appropriate_partial", 0)),
+            "partial_template_fallback": int(
+                partial_counts.get("partial_template_fallback", 0)
+            ),
             "over_expanded_partial": int(partial_counts.get("over_expanded_partial", 0)),
             "over_refusal_partial": int(partial_counts.get("over_refusal_partial", 0)),
             "answered_unjudged": int(partial_counts.get("answered_unjudged", 0)),
@@ -832,6 +843,7 @@ def run_real_evaluation(
             gate_coverage: float | None = None
             gate_gaps: list[str] = []
             gate_facts: list[Any] = []
+            gate_partial_generation: dict[str, Any] | None = None
             if result_payload is not None:
                 answer = str(result_payload.get("answer", ""))
                 outcome = str(result_payload.get("outcome", ""))
@@ -849,6 +861,10 @@ def run_real_evaluation(
                 gate_coverage = float(coverage_value) if coverage_value is not None else None
                 gate_gaps = [str(g) for g in (result_payload.get("evidence_gaps") or [])]
                 gate_facts = list(result_payload.get("fact_judgments") or [])
+                partial_gen_value = result_payload.get("partial_generation")
+                gate_partial_generation = (
+                    dict(partial_gen_value) if isinstance(partial_gen_value, Mapping) else None
+                )
             answer = str(redact_secrets(answer, secrets) or "")
 
             classification_row: dict[str, Any] = {
@@ -914,6 +930,9 @@ def run_real_evaluation(
                 is_refusal_text=bool(refusal_flags["is_refusal_text"]),
                 route=route,
                 judge=judge_result,
+                partial_fallback=bool(
+                    (gate_partial_generation or {}).get("mode") == "template_fallback"
+                ),
             )
             citations = citation_metrics(
                 answer=answer,
@@ -948,6 +967,7 @@ def run_real_evaluation(
                         "evidence_coverage": gate_coverage,
                         "evidence_gaps": gate_gaps,
                         "fact_judgments": gate_facts,
+                        "partial_generation": gate_partial_generation,
                     },
                     "outcome": outcome or None,
                     "code": code or None,

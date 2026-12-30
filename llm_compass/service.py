@@ -10,7 +10,7 @@ from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeoutError
 from contextvars import copy_context
 from dataclasses import asdict, dataclass, field
-from typing import Any, TypedDict
+from typing import Any, Sequence, TypedDict
 
 from langchain_core.documents import Document
 from langgraph.graph import END, START, StateGraph
@@ -21,6 +21,8 @@ from .evidence_gate import (
     assess_evidence,
     build_grade_prompt,
     build_partial_answer_prompt,
+    build_template_partial_answer,
+    verify_partial_answer,
 )
 from .indexing import IndexInfo, IndexManager, load_and_split
 from .metrics import MetricsRegistry
@@ -55,6 +57,7 @@ class RAGState(TypedDict, total=False):
     answerability: str
     evidence_coverage: float | None
     evidence_gaps: list[str]
+    partial_generation: dict[str, Any]
 
 
 @dataclass(frozen=True)
@@ -72,6 +75,10 @@ class AskResult:
     evidence_coverage: float | None = None
     evidence_gaps: list[str] = field(default_factory=list)
     fact_judgments: list[dict[str, Any]] = field(default_factory=list)
+    # partial 生成方式留痕（验收修正）：llm_verified / llm_repaired /
+    # template_fallback；非 partial 路由为 None。模板降级是诚实的 fail-closed，
+    # 不得冒充自由生成成功（评测行为分类据此区别计数）。
+    partial_generation: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -341,8 +348,10 @@ class RAGService:
             }
 
         def partial_answer_node(state: RAGState) -> dict[str, Any]:
-            # 部分回答：只答有据部分并声明缺口；sources 收窄为 supported 事实
-            # 实际引用的来源（无明细时回退到全部检索来源）。
+            # 部分回答（验收修正）：生成输入只含已判 supported 的事实、其证据片段
+            # 与缺失项标签；生成后做输出侧证据支持检查，违规时至多一次有界约束
+            # 修复，仍违规则确定性模板降级（fail-closed，不再自由生成）。
+            # sources 收窄为 supported 事实实际引用的来源（无明细回退全部检索来源）。
             context = state.get("context", "")
             if not context.strip():
                 return {
@@ -351,22 +360,87 @@ class RAGService:
                     "outcome": "no_answer",
                     "sources": [],
                 }
-            gaps = list(state.get("evidence_gaps") or [])
-            answer = self._invoke_llm(
-                build_partial_answer_prompt(state["question"], context, gaps)
-            )
-            supported: list[str] = []
             assessment = state.get("assessment") or {}
-            for judgment in assessment.get("fact_judgments") or []:
-                if judgment.get("verdict") == "supported":
-                    for source in judgment.get("evidence_sources") or []:
-                        if source not in supported:
-                            supported.append(str(source))
+            judgments = list(assessment.get("fact_judgments") or [])
+            supported_facts = [
+                judgment for judgment in judgments if judgment.get("verdict") == "supported"
+            ]
+            gaps = list(state.get("evidence_gaps") or [])
+            supported_sources: list[str] = []
+            for judgment in supported_facts:
+                for source in judgment.get("evidence_sources") or []:
+                    if str(source) not in supported_sources:
+                        supported_sources.append(str(source))
+            all_blocks = list(state.get("evidence_blocks") or [])
+            supported_blocks = [
+                block
+                for block in all_blocks
+                if str(block.get("source", "")) in supported_sources
+            ] or all_blocks
+            supported_text = "\n".join(
+                [str(fact.get("fact", "")) for fact in supported_facts]
+                + [str(block.get("content", "")) for block in supported_blocks]
+            )
+            question_text = str(state.get("question", ""))
+
+            def _prompt(retry_violations: Sequence[str] = ()) -> str:
+                return build_partial_answer_prompt(
+                    question_text,
+                    supported_facts=supported_facts,
+                    gaps=gaps,
+                    evidence_blocks=supported_blocks,
+                    retry_violations=retry_violations,
+                )
+
+            generation_info: dict[str, Any] = {
+                "mode": "llm_verified",
+                "violations": [],
+                "attempts": 0,
+            }
+            answer = self._invoke_llm(_prompt())
+            generation_info["attempts"] += 1
+            violations = verify_partial_answer(
+                answer,
+                question=question_text,
+                supported_text=supported_text,
+                gaps=gaps,
+            )
+            if violations:
+                logger.warning(
+                    "partial answer verification failed violations=%s; retrying once",
+                    violations,
+                )
+                repaired = self._invoke_llm(_prompt(violations))
+                generation_info["attempts"] += 1
+                repaired_violations = verify_partial_answer(
+                    repaired,
+                    question=question_text,
+                    supported_text=supported_text,
+                    gaps=gaps,
+                )
+                if not repaired_violations:
+                    answer = repaired
+                    generation_info["mode"] = "llm_repaired"
+                    generation_info["violations"] = violations
+                else:
+                    logger.warning(
+                        "partial answer still violates %s; falling back to deterministic template",
+                        repaired_violations,
+                    )
+                    answer = build_template_partial_answer(
+                        supported_facts,
+                        gaps,
+                        supported_sources
+                        or [str(s) for s in (state.get("sources") or [])],
+                    )
+                    generation_info["mode"] = "template_fallback"
+                    generation_info["violations"] = violations + repaired_violations
             return {
                 "answer": answer,
                 "code": "OK",
                 "outcome": "partial_answer",
-                "sources": supported or list(state.get("sources") or []),
+                "sources": supported_sources or list(state.get("sources") or []),
+                "partial_generation": generation_info,
             }
 
         def no_answer_node(state: RAGState) -> dict[str, Any]:
@@ -653,6 +727,11 @@ class RAGService:
             ),
             fact_judgments=(
                 list(assessment.get("fact_judgments") or []) if route == "notes" else []
+            ),
+            partial_generation=(
+                dict(state.get("partial_generation") or {})
+                if route == "notes" and state.get("partial_generation")
+                else None
             ),
         )
         logger.info(

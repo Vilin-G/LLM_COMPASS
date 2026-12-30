@@ -1,8 +1,8 @@
 # 第五阶段三态证据门离线对照评测（phase5 dev）
 
 - 状态：`completed`（离线确定性规则模拟，非真实模型评测）
-- 运行时间（UTC）：2026-12-30T17:14:55+00:00；耗时 1.391 秒
-- 代码 commit：`d4d06dfa9dbb6f35560e7d0b58d23aac72e4c736`
+- 运行时间（UTC）：2026-12-30T17:29:55+00:00；耗时 1.482 秒
+- 代码 commit：`223c4bda8ae4037e03be8a0336f9a5246fc979bc`
 - 数据版本：`phase5-dev-v1`（eval/questions_phase5_dev.json）；本次题目 30 题
 - 检索：离线 `hash-embed-v1` hybrid（top_k=3 candidate_k=20 rrf_k=60），逐事实判定为检索证据与 gold 证据的确定性对照（不调用 LLM）
 - 预登记：`eval/experiments/phase5_gate_search_space.json`（候选/指标/选择规则在运行前登记）

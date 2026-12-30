@@ -252,7 +252,9 @@ function showKindBadge(data) {
   } else if (data.outcome === "partial_answer") {
     const cov = (typeof data.evidence_coverage === "number")
       ? "（证据覆盖 " + Math.round(data.evidence_coverage * 100) + "%）" : "";
-    box.innerHTML += '<span class="badge refuse">部分回答' + cov + '：仅回答有据部分</span>';
+    const templated = data.partial_generation && data.partial_generation.mode === "template_fallback"
+      ? "（自由生成未通过证据校验，已按有据事实模板生成）" : "";
+    box.innerHTML += '<span class="badge refuse">部分回答' + cov + '：仅回答有据部分' + templated + '</span>';
     if (Array.isArray(data.evidence_gaps) && data.evidence_gaps.length) {
       box.innerHTML += '<div style="margin-top:6px;font-size:13px;color:var(--ink-2)">'
         + "笔记未覆盖/无法确定：" + data.evidence_gaps.map(escapeHtml).join("；") + "</div>";

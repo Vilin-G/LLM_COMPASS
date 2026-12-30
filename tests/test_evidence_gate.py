@@ -10,7 +10,14 @@ from fastapi.testclient import TestClient
 import api as api_module
 from llm_compass.config import Settings, validate_provider_fields
 from llm_compass.errors import CompassError
-from llm_compass.evidence_gate import assess_evidence, decide_grade, FactJudgment
+from llm_compass.evidence_gate import (
+    assess_evidence,
+    build_template_partial_answer,
+    decide_grade,
+    FactJudgment,
+    verify_partial_answer,
+)
+from llm_compass.real_eval import classify_behavior, summarize_real_rows
 from tests.helpers import FakeLLM, close_service, make_service, open_service
 
 SOURCES = ["alpha.md", "beta.md", "gamma.md"]
@@ -268,7 +275,11 @@ DECISIVE_MISSING_JSON = _facts_json(
 
 
 def test_service_partial_answer_flow(sample_settings):
-    llm = FakeLLM(route="notes", grade=PARTIAL_GRADE_JSON, answer="有据部分回答。\n\n参考来源：alpha.md")
+    llm = FakeLLM(
+        route="notes",
+        grade=PARTIAL_GRADE_JSON,
+        answer_sequence=["有据部分回答。\n其余部分笔记未提及，无法确定。\n\n参考来源：alpha.md"],
+    )
     with open_service(sample_settings, llm=llm) as service:
         result = service.ask("部分问题？")
     assert result.grade == "partial"
@@ -373,3 +384,254 @@ def test_web_page_renders_partial_answer():
     )
     assert "partial_answer" in html
     assert "证据覆盖" in html
+    assert "template_fallback" in html
+
+
+# ---------------------------------------------------------------------------
+# 验收修正：partial 输出侧校验 / 有界修复 / 模板降级（p13 型泄露回归）
+# ---------------------------------------------------------------------------
+
+P13_QUESTION = "k1 是用来控制什么的？Elasticsearch 里 k1 的默认值又是多少？"
+P13_SUPPORTED_TEXT = "k1 控制“词频涨到多快就饱和”。典型取值范围 1.2 到 2.0，默认值 1.5。"
+P13_GAPS = ["Elasticsearch 中 k1 的默认值是 1.5"]
+P13_LEAKY_ANSWER = (
+    "k1 是用来控制“词频饱和”的参数，即词频增长时得分贡献何时趋于饱和。\n\n"
+    "Elasticsearch 中 k1 的默认值是 1.5 —— 该数值在知识内容中未被提及，"
+    "属于已知缺口，笔记未覆盖、无法确定。\n\n"
+    "参考来源：检索算法.md"
+)
+P13_CLEAN_ANSWER = (
+    "k1 用来控制词频饱和的速度：k1 越大收益越持续，越小饱和越快。\n"
+    "Elasticsearch 中 k1 的默认值笔记未提及，无法确定。\n\n"
+    "参考来源：检索算法.md"
+)
+
+
+def test_verify_partial_flags_number_in_gap_declaration():
+    """p13 型泄露：缺口声明同句出现无依据数值（迁移归属 1.5）必须拦截。"""
+
+    violations = verify_partial_answer(
+        P13_LEAKY_ANSWER,
+        question=P13_QUESTION,
+        supported_text=P13_SUPPORTED_TEXT,
+        gaps=P13_GAPS,
+    )
+    assert any(v.startswith("gap_sentence_contains_number") for v in violations)
+    assert "1.5" in violations[0]
+
+
+def test_verify_partial_accepts_clean_gap_declaration():
+    violations = verify_partial_answer(
+        P13_CLEAN_ANSWER,
+        question=P13_QUESTION,
+        supported_text=P13_SUPPORTED_TEXT,
+        gaps=P13_GAPS,
+    )
+    assert violations == []
+
+
+def test_verify_partial_flags_fabricated_number_in_supported_part():
+    answer = "k1 的默认值是 9.9。\nElasticsearch 的默认值笔记未提及。\n参考来源：检索算法.md"
+    violations = verify_partial_answer(
+        answer,
+        question=P13_QUESTION,
+        supported_text=P13_SUPPORTED_TEXT,
+        gaps=P13_GAPS,
+    )
+    assert any(v.startswith("unsupported_number") for v in violations)
+
+
+def test_verify_partial_allows_number_present_in_supported_evidence():
+    answer = "k1 的默认值是 1.5。\nElasticsearch 的默认值笔记未提及，无法确定。"
+    violations = verify_partial_answer(
+        answer,
+        question=P13_QUESTION,
+        supported_text=P13_SUPPORTED_TEXT,
+        gaps=P13_GAPS,
+    )
+    assert violations == []
+
+
+def test_verify_partial_requires_gap_declaration():
+    answer = "k1 用来控制词频饱和的速度。"
+    violations = verify_partial_answer(
+        answer,
+        question=P13_QUESTION,
+        supported_text=P13_SUPPORTED_TEXT,
+        gaps=P13_GAPS,
+    )
+    assert "gap_not_declared" in violations
+
+
+def test_template_partial_strips_numbers_from_gap_labels():
+    template = build_template_partial_answer(
+        [
+            {
+                "fact": "k1 用来控制词频饱和的速度",
+                "evidence_sources": ["检索算法.md"],
+            }
+        ],
+        P13_GAPS,
+        ["检索算法.md"],
+    )
+    assert "1.5" not in template
+    assert "k1 用来控制词频饱和的速度" in template
+    assert "Elasticsearch 中 k1 的默认值" in template
+    assert "笔记未提及" in template
+    assert "参考来源：检索算法.md" in template
+
+
+P13_GRADE_JSON = _facts_json(
+    [
+        _fact("k1 是用来控制词频饱和的参数", "supported", decisive=True, evidence=["证据1"]),
+        _fact("Elasticsearch 中 k1 的默认值是 1.5", "missing"),
+    ]
+)
+
+
+def test_service_partial_noncompliant_then_repaired(sample_settings):
+    llm = FakeLLM(
+        route="notes",
+        grade=P13_GRADE_JSON,
+        answer_sequence=[P13_LEAKY_ANSWER, P13_CLEAN_ANSWER],
+    )
+    with open_service(sample_settings, llm=llm) as service:
+        result = service.ask(P13_QUESTION)
+    assert result.outcome == "partial_answer"
+    assert result.answer == P13_CLEAN_ANSWER
+    assert result.partial_generation is not None
+    assert result.partial_generation["mode"] == "llm_repaired"
+    assert result.partial_generation["attempts"] == 2
+    assert any(
+        v.startswith("gap_sentence_contains_number")
+        for v in result.partial_generation["violations"]
+    )
+    assert llm.kinds == ["router", "grade", "answer", "answer"]
+
+
+def test_service_partial_persistent_leak_falls_back_to_template(sample_settings):
+    llm = FakeLLM(
+        route="notes",
+        grade=P13_GRADE_JSON,
+        answer_sequence=[P13_LEAKY_ANSWER, P13_LEAKY_ANSWER],
+    )
+    with open_service(sample_settings, llm=llm) as service:
+        result = service.ask(P13_QUESTION)
+    assert result.outcome == "partial_answer"
+    assert result.code == "OK"
+    assert result.partial_generation is not None
+    assert result.partial_generation["mode"] == "template_fallback"
+    assert result.partial_generation["attempts"] == 2
+    # 模板只剩有据事实与剥离数值后的缺失项：无依据的 1.5 不得出现。
+    assert "1.5" not in result.answer
+    assert "k1 是用来控制词频饱和的参数" in result.answer
+    assert "Elasticsearch 中 k1 的默认值" in result.answer
+    assert result.sources
+
+
+def test_service_partial_clean_first_try_is_verified(sample_settings):
+    llm = FakeLLM(route="notes", grade=P13_GRADE_JSON, answer_sequence=[P13_CLEAN_ANSWER])
+    with open_service(sample_settings, llm=llm) as service:
+        result = service.ask(P13_QUESTION)
+    assert result.partial_generation["mode"] == "llm_verified"
+    assert result.partial_generation["attempts"] == 1
+    assert result.partial_generation["violations"] == []
+
+
+def test_service_full_and_refusal_paths_unaffected_by_partial_verification(sample_settings):
+    with open_service(
+        sample_settings, llm=FakeLLM(route="notes", grade=FULL_GRADE_JSON)
+    ) as service:
+        full = service.ask("完整问题？")
+    assert full.outcome == "answered"
+    assert full.partial_generation is None
+
+    with open_service(
+        sample_settings, llm=FakeLLM(route="notes", grade=DECISIVE_MISSING_JSON)
+    ) as service:
+        refused = service.ask("问题？")
+    assert refused.outcome == "no_answer"
+    assert refused.partial_generation is None
+
+
+def test_api_partial_template_fallback_is_explicit(sample_settings):
+    service = make_service(
+        sample_settings,
+        llm=FakeLLM(
+            route="notes",
+            grade=P13_GRADE_JSON,
+            answer_sequence=[P13_LEAKY_ANSWER, P13_LEAKY_ANSWER],
+        ),
+    )
+    try:
+        app = api_module.create_app(service=service)
+        with TestClient(app) as client:
+            response = client.post("/ask", json={"question": P13_QUESTION})
+            assert response.status_code == 200
+            data = response.json()
+            assert data["outcome"] == "partial_answer"
+            assert data["partial_generation"]["mode"] == "template_fallback"
+            assert "1.5" not in data["answer"]
+            assert "DASHSCOPE" not in str(data)
+    finally:
+        close_service(service)
+
+
+def _minimal_real_row(qid: str, behavior: str, *, judge: dict | None = None) -> dict:
+    return {
+        "id": qid,
+        "answerability": "partial",
+        "query_type": "partial",
+        "behavior": behavior,
+        "judge": judge,
+        "judge_error": None,
+        "judge_model": "qwen-max" if judge else "",
+        "system_error": None,
+        "citations": {},
+        "latency_ms": {"ask": 100.0},
+        "token_usage": {
+            "chat": {
+                "calls": 1,
+                "attempts": 1,
+                "retries": 0,
+                "prompt_tokens": 1,
+                "completion_tokens": 1,
+                "total_tokens": 2,
+                "known_usage_calls": 1,
+                "unknown_usage_calls": 0,
+            }
+        },
+    }
+
+
+def test_classify_behavior_template_fallback_not_passed_as_appropriate():
+    judge_ok = {
+        "correctness": "partially_correct",
+        "faithfulness": "mostly_supported",
+        "partial_handling": "appropriate_partial",
+    }
+    # 同一 judge 表述下，模板降级必须单独计数，不得冒充自由生成恰当部分回答。
+    with_fallback = classify_behavior(
+        answerability="partial",
+        outcome_category="partial_answer",
+        is_refusal_text=False,
+        route="notes",
+        judge=judge_ok,
+        partial_fallback=True,
+    )
+    assert with_fallback == "partial_template_fallback"
+    without = classify_behavior(
+        answerability="partial",
+        outcome_category="partial_answer",
+        is_refusal_text=False,
+        route="notes",
+        judge=judge_ok,
+        partial_fallback=False,
+    )
+    assert without == "appropriate_partial"
+
+    summary = summarize_real_rows([_minimal_real_row("p13", "partial_template_fallback")])
+    assert summary["partial"]["partial_template_fallback"] == 1
+    assert summary["partial"]["appropriate_partial"] == 0
+    # 模板降级计入语义分母（非系统错误、非拒答）。
+    assert summary["partial"]["semantic_denominator"] == 1

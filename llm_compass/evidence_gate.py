@@ -467,29 +467,194 @@ def build_grade_prompt(question: str, evidence_blocks: Sequence[Mapping[str, Any
                 """
 
 
-def build_partial_answer_prompt(
-    question: str, context: str, gaps: Sequence[str]
-) -> str:
-    """部分回答提示：只答有据部分，明确声明缺口，不补全推测。"""
+# ---------------------------------------------------------------------------
+# 部分回答（partial）生成：结构化输入 + 输出侧校验 + 确定性模板降级
+#
+# 验收修正背景（第五阶段真实冒烟 p13）：门级判定正确（决定性事实 supported、
+# Elasticsearch 默认值 missing），但生成在声明缺口的同一句中写出
+# “Elasticsearch 中 k1 的默认值是 1.5”——把通用证据中的数值迁移归属到缺失项。
+# 结论：仅门级判定不能保证生成严格限于有据事实集，必须加输出侧校验与 fail-closed
+# 降级：校验失败时做至多一次有界约束修复，仍失败则确定性模板列出
+# “有据事实 + 缺失项”，诚实收窄生成自由度，不冒充自由生成成功。
+# ---------------------------------------------------------------------------
 
-    gap_text = "；".join(str(gap) for gap in gaps) if gaps else "部分问题所需信息"
+# 独立数值（不含标识符内数字，如参数名 k1 中的 1 不是数值主张）。
+_NUMBER_RE = re.compile(
+    r"(?<![0-9A-Za-z.])(?:\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)(?![0-9A-Za-z.])"
+)
+# 缺口声明句的识别标记：出现这些词的句子被视为“缺口声明句”，
+# 其中不得出现任何数值（问题原文中已有的数字除外）——缺口声明不需要数值，
+# 这是可确定性执行且无合法误伤口径的 fail-closed 规则（见 verify_partial_answer）。
+_GAP_MARKERS = (
+    "未提及",
+    "未被提及",
+    "未覆盖",
+    "无法确定",
+    "无法确认",
+    "没有提及",
+    "未记录",
+    "笔记未",
+    "不确定",
+    "无法回答",
+    "没有相关内容",
+    "未找到",
+)
+_SENTENCE_SPLIT_RE = re.compile(r"[。！？\n]+")
+
+
+def _normalized_numbers(text: str) -> list[str]:
+    return [token.replace(",", "") for token in _NUMBER_RE.findall(str(text or ""))]
+
+
+def _strip_numbers(text: str) -> str:
+    """模板降级时去掉缺失项标签中的数值（标签本身可能已被模型写入无据数值）。"""
+
+    stripped = _NUMBER_RE.sub("", str(text or ""))
+    stripped = re.sub(r"\s+", " ", stripped).strip(" 是为=：:，、；")
+    return stripped or str(text or "").strip()
+
+
+def build_partial_answer_prompt(
+    question: str,
+    *,
+    supported_facts: Sequence[Mapping[str, Any]],
+    gaps: Sequence[str],
+    evidence_blocks: Sequence[Mapping[str, Any]],
+    retry_violations: Sequence[str] = (),
+) -> str:
+    """结构化部分回答提示：只给有据事实、对应证据片段与缺失项标签。
+
+    与旧提示（整段未过滤 context）的区别：生成输入严格限于三态门已判
+    supported 的事实及其证据来源片段；缺失项只以标签形式出现，且明确禁止
+    在缺口声明中补入任何数值、解释或背景推测。仍保留
+    “请根据下面的内容或者知识”标记以保持调用分类兼容。
+    """
+
+    fact_lines: list[str] = []
+    for fact in supported_facts:
+        sources = "、".join(str(s) for s in (fact.get("evidence_sources") or []))
+        label = f"（来源：{sources}）" if sources else ""
+        fact_lines.append(f"- {str(fact.get('fact', '')).strip()}{label}")
+    block_lines: list[str] = []
+    for block in evidence_blocks:
+        source = str(block.get("source", "")).strip()
+        content = str(block.get("content", "")).strip()
+        if content:
+            block_lines.append(f"【证据·{source}】\n{content}")
+    gap_lines = [f"- {str(gap).strip()}" for gap in gaps if str(gap).strip()]
+    retry_text = ""
+    if retry_violations:
+        joined = "；".join(str(v) for v in retry_violations)
+        retry_text = (
+            "\n                    上一次回答存在以下问题，必须修正后重新输出："
+            f"{joined}。缺口声明只能复述缺失项名称并声明笔记未覆盖，"
+            "禁止出现任何数字、数值解释或背景推测。\n"
+        )
     return f"""
                     你是知识库问答助手。下面的检索证据只能回答问题的一部分，请根据下面的内容或者知识，
-                    只认真回答有直接证据支持的那部分内容，并在回答中明确指出下列缺失/不确定的内容，
-                    说明笔记未覆盖、无法确定，不得把未知内容补成推测或常识性补充。
+                    只认真回答已判有据的事实部分：
+                    【有据事实】（只能围绕下列事实作答，不得引入下列事实之外的结论）
+                    {chr(10).join(fact_lines) if fact_lines else "（无）"}
+
+                    【证据片段】（仅供核对上述有据事实；片段中与有据事实无关的数值不得归属于缺失项）
+                    {chr(10).join(block_lines) if block_lines else "（无）"}
+
+                    【缺失项】（笔记未覆盖、无法确定的部分：只能复述名称并声明笔记未覆盖，
+                    禁止给出该缺失项的任何数值、解释、背景信息或推测性补充）
+                    {chr(10).join(gap_lines) if gap_lines else "（无）"}
+                    {retry_text}
                     回答结束时单独列出“参考来源”，只写你实际引用的文件名。
                     如果你实际能回答的部分也没有可靠根据，请直接回答“笔记里没有相关内容”，且不要输出参考来源。
                     绝对不准捏造内容。
 
-                    已知缺口（必须在回答中声明）：
-                    {gap_text}
-
-                    知识内容：
-                    {context}
-
                     问题：
                     {question}
                     """
+
+
+def verify_partial_answer(
+    answer: str,
+    *,
+    question: str,
+    supported_text: str,
+    gaps: Sequence[str],
+) -> list[str]:
+    """输出侧证据支持检查；返回违规列表（空列表表示通过）。
+
+    规则（fail-closed，确定性执行）：
+    - 缺口声明句（见 _GAP_MARKERS）中不得出现数值，问题原文已有的数字除外
+      ——堵住“声明缺口同时给出无依据数值/迁移归属”的 p13 型泄露；
+    - 非缺口句中的数值必须出现在有据文本（supported 事实 + 其证据片段）
+      或问题原文中，否则为无依据数值；
+    - 存在缺口时答案必须含至少一句缺口声明。
+    已知取舍：合法但与缺口同句的数字也会被拦截并触发修复/模板——
+    这是刻意的保守方向，漏检（放行泄露）代价高于误伤（降级模板）。
+    """
+
+    text = str(answer or "")
+    if not text.strip():
+        return ["empty_answer"]
+    question_numbers = set(_normalized_numbers(question))
+    allowed_numbers = question_numbers | set(_normalized_numbers(supported_text))
+    violations: list[str] = []
+    gap_declared = False
+    segments = [seg.strip() for seg in _SENTENCE_SPLIT_RE.split(text) if seg.strip()]
+    for segment in segments:
+        numbers = _normalized_numbers(segment)
+        if not numbers:
+            if any(marker in segment for marker in _GAP_MARKERS):
+                gap_declared = True
+            continue
+        if any(marker in segment for marker in _GAP_MARKERS):
+            gap_declared = True
+            bad = [n for n in numbers if n not in question_numbers]
+            if bad:
+                violations.append(f"gap_sentence_contains_number:{','.join(bad)}")
+        else:
+            bad = [n for n in numbers if n not in allowed_numbers]
+            if bad:
+                violations.append(f"unsupported_number:{','.join(bad)}")
+    if gaps and not gap_declared:
+        violations.append("gap_not_declared")
+    # 去重保序。
+    seen: set[str] = set()
+    unique: list[str] = []
+    for violation in violations:
+        if violation not in seen:
+            seen.add(violation)
+            unique.append(violation)
+    return unique
+
+
+def build_template_partial_answer(
+    supported_facts: Sequence[Mapping[str, Any]],
+    gaps: Sequence[str],
+    sources: Sequence[str],
+) -> str:
+    """确定性模板部分回答（fail-closed 降级）：只列有据事实与缺失项。
+
+    生成自由度在此被诚实收窄：不调用模型、不引入新主张；缺失项标签中的
+    数值被剥离（标签文本可能来自模型判定、本身可能含无据数值）。
+    """
+
+    lines = ["根据笔记证据，可回答的部分如下："]
+    for fact in supported_facts:
+        text = str(fact.get("fact", "")).strip()
+        if not text:
+            continue
+        fact_sources = "、".join(str(s) for s in (fact.get("evidence_sources") or []))
+        lines.append(f"- {text}" + (f"（来源：{fact_sources}）" if fact_sources else ""))
+    lines.append("")
+    lines.append("笔记未覆盖、无法确定的部分：")
+    for gap in gaps:
+        label = _strip_numbers(str(gap))
+        if label:
+            lines.append(f"- {label}（笔记未提及）")
+    source_list = [str(s) for s in sources if str(s)]
+    if source_list:
+        lines.append("")
+        lines.append("参考来源：" + "、".join(source_list))
+    return "\n".join(lines)
 
 
 __all__ = [
@@ -503,5 +668,7 @@ __all__ = [
     "assess_evidence",
     "build_grade_prompt",
     "build_partial_answer_prompt",
+    "build_template_partial_answer",
     "decide_grade",
+    "verify_partial_answer",
 ]

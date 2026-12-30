@@ -40,6 +40,7 @@ class FakeLLM:
         error: BaseException | None = None,
         error_on: str | None = None,
         error_sequence: list[BaseException | None] | None = None,
+        answer_sequence: list[str] | None = None,
     ) -> None:
         self.route = route
         self.grade = grade
@@ -48,6 +49,8 @@ class FakeLLM:
         self.error = error
         self.error_on = error_on
         self.error_sequence = list(error_sequence) if error_sequence is not None else None
+        # 验收修正：partial 校验修复/模板降级需要逐次返回不同回答。
+        self.answer_sequence = list(answer_sequence) if answer_sequence is not None else None
         self.calls: list[str] = []
         self.kinds: list[str] = []
 
@@ -79,6 +82,8 @@ class FakeLLM:
             return self.direct_answer
         if kind == "grade":
             return self.grade
+        if self.answer_sequence:
+            return self.answer_sequence.pop(0)
         return self.answer
 
 

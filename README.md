@@ -19,7 +19,7 @@ LLM Compass 是一个基于个人学习笔记的检索增强生成（RAG）问�
 - **可复现检索评测**：60 题真实笔记评测集，支持向量、BM25、向量+BM25+RRF 与 `hybrid+rerank` 四组；输出 Hit@3、Hit@4、MRR、nDCG、延迟均值/p95 和 Markdown 报告。
 - **真实语义 Embedding 与 dev 实验**：可选本地 CPU 语义后端（`BAAI/bge-small-zh-v1.5` @ `7999e1d3359715c523056ef9478215996d62a620`，MIT，512 维，查询指令/归一化/依赖固定）；独立 dev 32 题（`machine_reviewed`，非人工审核）只用于开发迭代；支持逐题候选来源/排名/融合前后位置/延迟/归因，按预登记有限空间做融合参数实验。
 - **frozen 一次性验收**：frozen 32 题只做一次静态检索最终验收，重复运行被脚本 guard 拒绝；生成式拒答/部分回答未运行真实生成模型时明确标为“未评测”，不伪造。
-- **三态证据门（第五阶段）**：`grade` 门由二元 yes/no 扩展为逐事实判定的 yes/partial/no——模型逐条判定必要事实（supported/missing/conflict、是否关键/决定性、证据引用），代码硬校验直接证据真实性后按确定性规则决策（选中 `gap_aware`：决定性事实缺失即拒答，即使覆盖率达标；部分回答只答有据部分并声明缺口）。`POST /ask` 附加返回 `answerability`、`evidence_coverage`、`evidence_gaps`、`fact_judgments`（旧字段不变）；模式由 `EVIDENCE_GATE_MODE` 控制（`gap_aware` 默认，`threshold_0.4/0.5/0.6`/`legacy` 为对照）。独立 phase5 dev（`phase5-dev-v1`，machine_reviewed，30 题逐事实标注）离线对照：gap_aware 30/30 与理想一致，固定 0.5 为 29/30、0.6 与二元为 21/30；真实模型冒烟（dev 分层 5 题）已运行：正常回答 2、恰当部分回答 1、正确拒答 1，p01 误拒经归因为语义检索未召回（含数值 chunk 未进 top-3）而非判定错误，p13 生成层出现缺口声明下的数值泄露瑕疵；独立验收留待 owner 确认后另行冻结，详见 `eval/PHASE5_EVIDENCE_GATE.md`。
+- **三态证据门（第五阶段）**：`grade` 门由二元 yes/no 扩展为逐事实判定的 yes/partial/no——模型逐条判定必要事实（supported/missing/conflict、是否关键/决定性、证据引用），代码硬校验直接证据真实性后按确定性规则决策（选中 `gap_aware`：决定性事实缺失即拒答，即使覆盖率达标；部分回答只答有据部分并声明缺口）。`POST /ask` 附加返回 `answerability`、`evidence_coverage`、`evidence_gaps`、`fact_judgments`（旧字段不变）；模式由 `EVIDENCE_GATE_MODE` 控制（`gap_aware` 默认，`threshold_0.4/0.5/0.6`/`legacy` 为对照）。独立 phase5 dev（`phase5-dev-v1`，machine_reviewed，30 题逐事实标注）离线对照：gap_aware 30/30 与理想一致，固定 0.5 为 29/30、0.6 与二元为 21/30；真实模型冒烟（dev 分层 5 题）已运行：正常回答 2、正确拒答 1，p01 误拒经归因为语义检索未召回（含数值 chunk 未进 top-3）而非判定错误；p13 生成层缺口声明数值泄露已做验收修正——partial 生成改为结构化输入 + 输出侧证据校验 + 单次有界修复/确定性模板降级，真实单题复验两次泄露均被拦截、模板答案 judge faithfulness=supported，行为诚实记 `partial_template_fallback`（旧“恰当部分回答 1”在严格口径下撤回）；独立验收留待 owner 确认后另行冻结，详见 `eval/PHASE5_EVIDENCE_GATE.md` 第 7.1 节。
 - **测试与 CI**：pytest 覆盖核心检索/图流程、API 正常与异常、配置校验、超时重试边界、空库/无结果/证据不足、索引配置变化；GitHub Actions 执行编译检查、pytest 与离线评测复现检查。
 
 ## 界面
@@ -641,7 +641,7 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 
 - **新 dev（不碰旧基线）**：独立 `phase5-dev-v1` 30 题（answerable 12 / partial 10 / unanswerable 8），逐事实标注 `necessary_facts`，全部 `machine_reviewed`（非人工审核），与 legacy/dev/frozen 隔离；既有治理题集未改动（`dataset_sha256` 与冻结记录一致），frozen 零触碰。owner 抽检对照见 `eval/audit/PHASE5_DEV_REVIEW.md`。
 - **预登记对照**（`eval/experiments/phase5_gate_search_space.json`，运行前登记）：legacy 二元、纯覆盖率 0.4/0.5/0.6 与 `gap_aware`（必要事实+关键缺口）五候选，离线确定性模拟（hash 嵌入 hybrid top-3，逐事实判定为检索证据对 gold 的确定性对照，不调用 LLM）。结果：gap_aware 与理想 grade 一致 30/30，0.4/0.5 为 29/30（漏 p22 类低覆盖但决定性有据的部分回答），0.6 与 legacy 为 21/30（partial 全过度拒答）；answerable 规则误拒与 unanswerable 违规均为 0，另 3 题不一致来自检索失败（p06/p09/p19 决定性事实未召回）单独归因。**不宣称 0.5 最优**：固定阈值有“覆盖率达标但缺决定性结论仍放行”的结构盲区（规则层测试证明，本次检索分布未实例化），且数值含义随事实拆解粒度漂移。
-- **真实模型冒烟已运行（dev 分层 5 题）**：正常回答 2（judge correct/supported）、恰当部分回答 1（p13，门判定 2/2 正确但生成在缺口声明中泄露迁移数值，judge mostly_supported）、正确拒答 1、误拒 1（p01 语义检索未召回含数值 chunk，判定与证据相符）；生成 11,195 tokens / judge 5,548 tokens，无系统错误。未新建独立验收集、未复用旧 frozen 再评，停在 dev；离线（规则，n=30）与真实（判定+生成，n=5）口径不可混用，详见主报告第 7 节。
+- **真实模型冒烟已运行（dev 分层 5 题 + p13 修复单题复验）**：正常回答 2（judge correct/supported）、正确拒答 1、误拒 1（p01 语义检索未召回含数值 chunk，判定与证据相符）；p13 门判定 2/2 正确但生成两次泄露无依据数值（缺口声明句含迁移数值 1.5），输出校验拦截、约束修复未果后确定性模板降级（judge faithfulness=supported，行为记 `partial_template_fallback`，不冒充自由生成恰当；修复增量 chat +1,045 tokens）。未新建独立验收集、未复用旧 frozen 再评，停在 dev；离线（规则，n=30）与真实（判定+生成）口径不可混用，详见主报告第 7/7.1 节。
 
 ## 已知限制与后续计划
 
