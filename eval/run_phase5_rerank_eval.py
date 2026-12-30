@@ -126,10 +126,19 @@ def _rss_bytes() -> int | None:
 
         counters = PROCESS_MEMORY_COUNTERS()
         counters.cb = ctypes.sizeof(PROCESS_MEMORY_COUNTERS)
+        # GetCurrentProcess 在 kernel32，GetProcessMemoryInfo 在 psapi。
         kernel32 = ctypes.windll.kernel32  # type: ignore[attr-defined]
+        kernel32.GetCurrentProcess.restype = ctypes.c_void_p
         handle = kernel32.GetCurrentProcess()
-        ok = kernel32.GetProcessMemoryInfo(
-            handle, ctypes.byref(counters), ctypes.sizeof(counters)
+        get_memory_info = ctypes.windll.psapi.GetProcessMemoryInfo  # type: ignore[attr-defined]
+        get_memory_info.argtypes = [
+            ctypes.c_void_p,
+            ctypes.POINTER(PROCESS_MEMORY_COUNTERS),
+            ctypes.c_ulong,
+        ]
+        get_memory_info.restype = ctypes.c_int
+        ok = get_memory_info(
+            ctypes.c_void_p(handle), ctypes.byref(counters), ctypes.sizeof(counters)
         )
         if ok:
             return int(counters.WorkingSetSize)
@@ -415,10 +424,15 @@ def render_report(payload: Mapping[str, Any]) -> str:
         f"- 主指标（answerable n={prim['count']}）：主候选 Hit@3 {prim['hit_at_3']}、nDCG@3 {prim['ndcg_at_3']:.4f}；"
         f"无重排 hybrid Hit@3 {ref['hit_at_3']}、nDCG@3 {ref['ndcg_at_3']:.4f}。"
     )
+    rss_suffix = (
+        f"加载前后 RSS 差约 {perf['rss_delta_cross_load_bytes'] / 1048576:.0f} MiB（粗测，见第 3 节）。"
+        if perf["rss_delta_cross_load_bytes"] is not None
+        else "加载前后 RSS 未测得（见第 3 节）。"
+    )
     lines.append(
         f"- 质量×延迟：Cross-Encoder 加载 {perf['cross_load_ms']:.1f} ms（一次性，已缓存时不含下载）；"
         f"纯重排（{perf['rerank_only']['pairs_per_query']} 句对/题）mean {perf['rerank_only']['mean_ms']:.1f} ms / p50 {perf['rerank_only']['p50_ms']:.1f} ms / p95 {perf['rerank_only']['p95_ms']:.1f} ms；"
-        f"加载前后 RSS 差 {perf['rss_delta_cross_load_bytes']} bytes（粗测，见第 3 节）。"
+        + rss_suffix
     )
     lines.append(
         "- 生产默认仍为 `RERANK_BACKEND=none`（除非上面守门通过且终审决定启用，见 README 的最终建议）；"
@@ -552,6 +566,23 @@ def render_report(payload: Mapping[str, Any]) -> str:
         )
     else:
         lines.append("主候选相对无重排 hybrid 没有新增 Hit@4 受损题（`harmed_hit_at_4` 为空）；改善/名次变化见上表。")
+    harmed_vs_lexical = comparisons["cross_k20_vs_lexical_rerank"]["harmed_cases_review"]
+    if harmed_vs_lexical:
+        lines.append("主候选相对 lexical 重排新增 Hit@4 受损题逐题审查（词面重排能救回、Cross-Encoder 未救回的题）：")
+        lines.append("")
+        lines.append("| 题号 | 题型 | lexical rank | 主候选 rank | 主候选重排前证据名次 | 主候选归因 | 问题 |")
+        lines.append("| --- | --- | ---: | ---: | --- | --- | --- |")
+        for case in harmed_vs_lexical:
+            attribution = case.get("candidate_attribution") or {}
+            lines.append(
+                f"| {case['id']} | {case['query_type']} | {case['reference_rank']} | {case['candidate_rank']} | {case.get('candidate_pre_rerank_evidence_ranks')} | {attribution.get('category')} | {str(case.get('query') or '')[:60]} |"
+            )
+        lines.append("")
+        lines.append(
+            "- 审查口径：这类题的证据已在融合候选池内（重排前名次见表），lexical 靠词面覆盖把全部 gold 证据提进 top-k，"
+            "Cross-Encoder 未能对该题的细粒度相关性给出同样排序；若归因为 `rerank_misranking` 则是重排本身的误排，"
+            "若重排前已掉出 top-4 则还叠加融合排名问题。启用与否必须结合这类题判断，不能只看平均 nDCG。"
+        )
     lines.append("")
     lines.append("## 7. 质量 × 延迟成本（本机单线程口径）")
     lines.append("")
@@ -570,12 +601,12 @@ def render_report(payload: Mapping[str, Any]) -> str:
             f"- answerable 分母 {secondary['answerable_count']}（keyword/paraphrase/multi_hop 各 {secondary['query_type_counts']}）；下表与主 dev 同配置同口径，仅作稳健性对照，**不参与第 1 节守门/选择**。"
         )
         lines.append("")
-        lines.append("| 配置 | Hit@3 | Hit@4 | nDCG@3 | nDCG@4 |")
-        lines.append("| --- | ---: | ---: | ---: | ---: |")
+        lines.append("| 配置 | Hit@3 | Hit@4 | nDCG@3 | nDCG@4 | answerable 延迟 mean ms |")
+        lines.append("| --- | ---: | ---: | ---: | ---: | ---: |")
         for cid, summary in secondary["summaries"].items():
             ans = summary["answerable"]
             lines.append(
-                f"| `{cid}` | {ans['hit_at_3']}/{ans['count']} | {ans['hit_at_4']}/{ans['count']} | {ans['ndcg_at_3']:.4f} | {ans['ndcg_at_4']:.4f} |"
+                f"| `{cid}` | {ans['hit_at_3']}/{ans['count']} | {ans['hit_at_4']}/{ans['count']} | {ans['ndcg_at_3']:.4f} | {ans['ndcg_at_4']:.4f} | {ans['latency_mean_ms']:.1f} |"
             )
         comp = secondary["comparisons"]["cross_k20_vs_hybrid_no_rerank"]
         lines.append("")
@@ -585,7 +616,7 @@ def render_report(payload: Mapping[str, Any]) -> str:
     lines.append("")
     lines.append("## 9. 边界与复现")
     lines.append("")
-    lines.append("- 本报告只评静态检索（Hit/MRR/nDCG/evidence recall/归因/延迟），未运行真实生成问答；未做 1–2 题真实 provider smoke（端到端链路由注入式 CrossEncoder 替身的回归测试覆盖，见第 10 节），不构造人工冻结集，不复用旧 frozen 再评。")
+    lines.append("- 本报告只评静态检索（Hit/MRR/nDCG/evidence recall/归因/延迟），未运行真实生成问答；未做 1–2 题真实 provider smoke（端到端链路由注入式 CrossEncoder 替身的回归测试覆盖：`tests/test_cross_encoder.py`），不构造人工冻结集，不复用旧 frozen 再评。")
     lines.append("- 索引指纹：rerank_* 不进入 `index_config()`（有回归测试锁定），切换重排策略不重建向量索引；离线建索引分数/名次与融合结果（重排前）不受重排模型影响。")
     lines.append("- 复现命令（本机已缓存权重时）：")
     lines.append("")
