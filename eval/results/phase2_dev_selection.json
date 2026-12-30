@@ -1,0 +1,1320 @@
+{
+  "schema_version": "llm-compass-phase2-dev-selection-v1",
+  "generated_at_utc": "2026-12-30T13:59:56+00:00",
+  "dataset_version": "phase2-frozen-v1-dev1",
+  "dataset_sha256": "95a90b188dab1a36043f8a6ac8e9ba5770536d0b0b0070c2a1d1735493917250",
+  "config_path": "eval/experiments/fusion_search_space.json",
+  "config_version": "phase2-dev-fusion-space-v1",
+  "selection": {
+    "constraint": {
+      "keyword_hit3_floor": 8.0,
+      "keyword_ndcg3_floor": 0.8913662191964322,
+      "keyword_hit3_tolerance": 0.0,
+      "keyword_ndcg3_tolerance": 0.02,
+      "bm25_keyword": {
+        "hit_at_3": 8,
+        "ndcg_at_3": 0.9538662191964322
+      }
+    },
+    "primary_metric": "answerable nDCG@3",
+    "tie_breakers": [
+      "answerable Hit@3",
+      "answerable MRR@3",
+      "latency_mean_ms",
+      "config_id"
+    ],
+    "evaluated": [
+      {
+        "config_id": "semantic_hybrid_ck10_rrf10",
+        "backend": "semantic",
+        "mode": "hybrid",
+        "params": {
+          "candidate_k": 10,
+          "rrf_k": 10
+        },
+        "keyword_constraint_satisfied": false,
+        "constraint_failures": [
+          "keyword nDCG@3 0.7500 < 下限 0.9339 (BM25=0.9539)"
+        ],
+        "answerable_metrics": {
+          "count": 24,
+          "hit_at_3": 19,
+          "hit_at_4": 20,
+          "mrr_at_3": 0.5069444444444444,
+          "ndcg_at_3": 0.5798545114583418,
+          "ndcg_at_4": 0.5977993680447332,
+          "latency_mean_ms": 13.611437500000001
+        },
+        "keyword_metrics": {
+          "count": 8,
+          "hit_at_3": 8,
+          "ndcg_at_3": 0.75,
+          "mrr_at_3": 0.6666666666666666
+        }
+      },
+      {
+        "config_id": "semantic_hybrid_ck10_rrf60",
+        "backend": "semantic",
+        "mode": "hybrid",
+        "params": {
+          "candidate_k": 10,
+          "rrf_k": 60
+        },
+        "keyword_constraint_satisfied": false,
+        "constraint_failures": [
+          "keyword nDCG@3 0.7500 < 下限 0.9339 (BM25=0.9539)"
+        ],
+        "answerable_metrics": {
+          "count": 24,
+          "hit_at_3": 19,
+          "hit_at_4": 20,
+          "mrr_at_3": 0.5069444444444444,
+          "ndcg_at_3": 0.5798545114583418,
+          "ndcg_at_4": 0.5977993680447332,
+          "latency_mean_ms": 13.872704166666667
+        },
+        "keyword_metrics": {
+          "count": 8,
+          "hit_at_3": 8,
+          "ndcg_at_3": 0.75,
+          "mrr_at_3": 0.6666666666666666
+        }
+      },
+      {
+        "config_id": "semantic_hybrid_ck20_rrf10",
+        "backend": "semantic",
+        "mode": "hybrid",
+        "params": {
+          "candidate_k": 20,
+          "rrf_k": 10
+        },
+        "keyword_constraint_satisfied": false,
+        "constraint_failures": [
+          "keyword nDCG@3 0.7664 < 下限 0.9339 (BM25=0.9539)"
+        ],
+        "answerable_metrics": {
+          "count": 24,
+          "hit_at_3": 20,
+          "hit_at_4": 21,
+          "mrr_at_3": 0.5277777777777778,
+          "ndcg_at_3": 0.6061432511904858,
+          "ndcg_at_4": 0.6240881077768773,
+          "latency_mean_ms": 14.457329166666668
+        },
+        "keyword_metrics": {
+          "count": 8,
+          "hit_at_3": 8,
+          "ndcg_at_3": 0.7663662191964322,
+          "mrr_at_3": 0.6875
+        }
+      },
+      {
+        "config_id": "semantic_hybrid_ck20_rrf60",
+        "backend": "semantic",
+        "mode": "hybrid",
+        "params": {
+          "candidate_k": 20,
+          "rrf_k": 60
+        },
+        "keyword_constraint_satisfied": false,
+        "constraint_failures": [
+          "keyword nDCG@3 0.7664 < 下限 0.9339 (BM25=0.9539)"
+        ],
+        "answerable_metrics": {
+          "count": 24,
+          "hit_at_3": 20,
+          "hit_at_4": 20,
+          "mrr_at_3": 0.5277777777777778,
+          "ndcg_at_3": 0.6061432511904858,
+          "ndcg_at_4": 0.6061432511904858,
+          "latency_mean_ms": 14.049379166666666
+        },
+        "keyword_metrics": {
+          "count": 8,
+          "hit_at_3": 8,
+          "ndcg_at_3": 0.7663662191964322,
+          "mrr_at_3": 0.6875
+        }
+      },
+      {
+        "config_id": "semantic_hybrid_ck30_rrf10",
+        "backend": "semantic",
+        "mode": "hybrid",
+        "params": {
+          "candidate_k": 30,
+          "rrf_k": 10
+        },
+        "keyword_constraint_satisfied": false,
+        "constraint_failures": [
+          "keyword nDCG@3 0.7664 < 下限 0.9339 (BM25=0.9539)"
+        ],
+        "answerable_metrics": {
+          "count": 24,
+          "hit_at_3": 20,
+          "hit_at_4": 21,
+          "mrr_at_3": 0.5277777777777778,
+          "ndcg_at_3": 0.6061432511904858,
+          "ndcg_at_4": 0.6240881077768773,
+          "latency_mean_ms": 14.20855
+        },
+        "keyword_metrics": {
+          "count": 8,
+          "hit_at_3": 8,
+          "ndcg_at_3": 0.7663662191964322,
+          "mrr_at_3": 0.6875
+        }
+      },
+      {
+        "config_id": "semantic_hybrid_ck30_rrf60",
+        "backend": "semantic",
+        "mode": "hybrid",
+        "params": {
+          "candidate_k": 30,
+          "rrf_k": 60
+        },
+        "keyword_constraint_satisfied": false,
+        "constraint_failures": [
+          "keyword nDCG@3 0.7664 < 下限 0.9339 (BM25=0.9539)"
+        ],
+        "answerable_metrics": {
+          "count": 24,
+          "hit_at_3": 20,
+          "hit_at_4": 20,
+          "mrr_at_3": 0.5277777777777778,
+          "ndcg_at_3": 0.6061432511904858,
+          "ndcg_at_4": 0.6061432511904858,
+          "latency_mean_ms": 14.281866666666666
+        },
+        "keyword_metrics": {
+          "count": 8,
+          "hit_at_3": 8,
+          "ndcg_at_3": 0.7663662191964322,
+          "mrr_at_3": 0.6875
+        }
+      },
+      {
+        "config_id": "semantic_hybrid_rerank_ck20_rrf10_rin10",
+        "backend": "semantic",
+        "mode": "hybrid+rerank",
+        "params": {
+          "candidate_k": 20,
+          "rrf_k": 10,
+          "rerank_input_k": 10
+        },
+        "keyword_constraint_satisfied": false,
+        "constraint_failures": [
+          "keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539)"
+        ],
+        "answerable_metrics": {
+          "count": 24,
+          "hit_at_3": 22,
+          "hit_at_4": 22,
+          "mrr_at_3": 0.6736111111111112,
+          "ndcg_at_3": 0.7365986575892965,
+          "ndcg_at_4": 0.7365986575892965,
+          "latency_mean_ms": 24.195204166666667
+        },
+        "keyword_metrics": {
+          "count": 8,
+          "hit_at_3": 8,
+          "ndcg_at_3": 0.8913662191964322,
+          "mrr_at_3": 0.8541666666666666
+        }
+      },
+      {
+        "config_id": "semantic_hybrid_rerank_ck20_rrf10_rin20",
+        "backend": "semantic",
+        "mode": "hybrid+rerank",
+        "params": {
+          "candidate_k": 20,
+          "rrf_k": 10,
+          "rerank_input_k": 20
+        },
+        "keyword_constraint_satisfied": false,
+        "constraint_failures": [
+          "keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539)"
+        ],
+        "answerable_metrics": {
+          "count": 24,
+          "hit_at_3": 22,
+          "hit_at_4": 22,
+          "mrr_at_3": 0.6736111111111112,
+          "ndcg_at_3": 0.7365986575892965,
+          "ndcg_at_4": 0.7365986575892965,
+          "latency_mean_ms": 32.58416666666667
+        },
+        "keyword_metrics": {
+          "count": 8,
+          "hit_at_3": 8,
+          "ndcg_at_3": 0.8913662191964322,
+          "mrr_at_3": 0.8541666666666666
+        }
+      },
+      {
+        "config_id": "semantic_hybrid_rerank_ck20_rrf60_rin10",
+        "backend": "semantic",
+        "mode": "hybrid+rerank",
+        "params": {
+          "candidate_k": 20,
+          "rrf_k": 60,
+          "rerank_input_k": 10
+        },
+        "keyword_constraint_satisfied": false,
+        "constraint_failures": [
+          "keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539)"
+        ],
+        "answerable_metrics": {
+          "count": 24,
+          "hit_at_3": 22,
+          "hit_at_4": 22,
+          "mrr_at_3": 0.6736111111111112,
+          "ndcg_at_3": 0.7365986575892965,
+          "ndcg_at_4": 0.7365986575892965,
+          "latency_mean_ms": 23.678645833333334
+        },
+        "keyword_metrics": {
+          "count": 8,
+          "hit_at_3": 8,
+          "ndcg_at_3": 0.8913662191964322,
+          "mrr_at_3": 0.8541666666666666
+        }
+      },
+      {
+        "config_id": "semantic_hybrid_rerank_ck20_rrf60_rin20",
+        "backend": "semantic",
+        "mode": "hybrid+rerank",
+        "params": {
+          "candidate_k": 20,
+          "rrf_k": 60,
+          "rerank_input_k": 20
+        },
+        "keyword_constraint_satisfied": false,
+        "constraint_failures": [
+          "keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539)"
+        ],
+        "answerable_metrics": {
+          "count": 24,
+          "hit_at_3": 22,
+          "hit_at_4": 22,
+          "mrr_at_3": 0.6736111111111112,
+          "ndcg_at_3": 0.7365986575892965,
+          "ndcg_at_4": 0.7365986575892965,
+          "latency_mean_ms": 32.49132083333333
+        },
+        "keyword_metrics": {
+          "count": 8,
+          "hit_at_3": 8,
+          "ndcg_at_3": 0.8913662191964322,
+          "mrr_at_3": 0.8541666666666666
+        }
+      },
+      {
+        "config_id": "semantic_hybrid_rerank_ck30_rrf10_rin10",
+        "backend": "semantic",
+        "mode": "hybrid+rerank",
+        "params": {
+          "candidate_k": 30,
+          "rrf_k": 10,
+          "rerank_input_k": 10
+        },
+        "keyword_constraint_satisfied": false,
+        "constraint_failures": [
+          "keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539)"
+        ],
+        "answerable_metrics": {
+          "count": 24,
+          "hit_at_3": 22,
+          "hit_at_4": 22,
+          "mrr_at_3": 0.6736111111111112,
+          "ndcg_at_3": 0.7365986575892965,
+          "ndcg_at_4": 0.7365986575892965,
+          "latency_mean_ms": 24.494649999999996
+        },
+        "keyword_metrics": {
+          "count": 8,
+          "hit_at_3": 8,
+          "ndcg_at_3": 0.8913662191964322,
+          "mrr_at_3": 0.8541666666666666
+        }
+      },
+      {
+        "config_id": "semantic_hybrid_rerank_ck30_rrf10_rin20",
+        "backend": "semantic",
+        "mode": "hybrid+rerank",
+        "params": {
+          "candidate_k": 30,
+          "rrf_k": 10,
+          "rerank_input_k": 20
+        },
+        "keyword_constraint_satisfied": false,
+        "constraint_failures": [
+          "keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539)"
+        ],
+        "answerable_metrics": {
+          "count": 24,
+          "hit_at_3": 22,
+          "hit_at_4": 22,
+          "mrr_at_3": 0.6736111111111112,
+          "ndcg_at_3": 0.7365986575892965,
+          "ndcg_at_4": 0.7365986575892965,
+          "latency_mean_ms": 32.9631125
+        },
+        "keyword_metrics": {
+          "count": 8,
+          "hit_at_3": 8,
+          "ndcg_at_3": 0.8913662191964322,
+          "mrr_at_3": 0.8541666666666666
+        }
+      },
+      {
+        "config_id": "semantic_hybrid_rerank_ck30_rrf60_rin10",
+        "backend": "semantic",
+        "mode": "hybrid+rerank",
+        "params": {
+          "candidate_k": 30,
+          "rrf_k": 60,
+          "rerank_input_k": 10
+        },
+        "keyword_constraint_satisfied": false,
+        "constraint_failures": [
+          "keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539)"
+        ],
+        "answerable_metrics": {
+          "count": 24,
+          "hit_at_3": 22,
+          "hit_at_4": 22,
+          "mrr_at_3": 0.6736111111111112,
+          "ndcg_at_3": 0.7365986575892965,
+          "ndcg_at_4": 0.7365986575892965,
+          "latency_mean_ms": 24.743129166666666
+        },
+        "keyword_metrics": {
+          "count": 8,
+          "hit_at_3": 8,
+          "ndcg_at_3": 0.8913662191964322,
+          "mrr_at_3": 0.8541666666666666
+        }
+      },
+      {
+        "config_id": "semantic_hybrid_rerank_ck30_rrf60_rin20",
+        "backend": "semantic",
+        "mode": "hybrid+rerank",
+        "params": {
+          "candidate_k": 30,
+          "rrf_k": 60,
+          "rerank_input_k": 20
+        },
+        "keyword_constraint_satisfied": false,
+        "constraint_failures": [
+          "keyword nDCG@3 0.8914 < 下限 0.9339 (BM25=0.9539)"
+        ],
+        "answerable_metrics": {
+          "count": 24,
+          "hit_at_3": 22,
+          "hit_at_4": 22,
+          "mrr_at_3": 0.6736111111111112,
+          "ndcg_at_3": 0.7365986575892965,
+          "ndcg_at_4": 0.7365986575892965,
+          "latency_mean_ms": 33.6997875
+        },
+        "keyword_metrics": {
+          "count": 8,
+          "hit_at_3": 8,
+          "ndcg_at_3": 0.8913662191964322,
+          "mrr_at_3": 0.8541666666666666
+        }
+      }
+    ],
+    "passing_config_ids": [],
+    "selected": null,
+    "selected_config": null,
+    "bm25_answerable_metrics": {
+      "count": 24,
+      "hit_at_3": 20,
+      "hit_at_4": 21,
+      "mrr_at_3": 0.611111111111111,
+      "ndcg_at_3": 0.668643251190486,
+      "ndcg_at_4": 0.6865881077768772,
+      "latency_mean_ms": 0.675125
+    },
+    "beats_bm25": false,
+    "recommendation": "keep_bm25_no_config_satisfied_keyword_constraint"
+  },
+  "selected_result": null,
+  "baseline_summaries": {
+    "hash_vector": {
+      "cutoff": 4,
+      "answerable": {
+        "count": 24,
+        "hit_at_3": 7,
+        "hit_at_3_rate": 0.2916666666666667,
+        "hit_at_4": 8,
+        "hit_at_4_rate": 0.3333333333333333,
+        "mrr_at_3": 0.19444444444444445,
+        "mrr_at_4": 0.20486111111111113,
+        "ndcg_at_3": 0.2192441461309548,
+        "ndcg_at_4": 0.2371890027173462,
+        "evidence_recall_at_3": 0.3333333333333333,
+        "evidence_recall_at_4": 0.375,
+        "latency_mean_ms": 1.4749583333333334,
+        "latency_p95_ms": 1.68084,
+        "failed_ids_hit_at_3": [
+          "d02",
+          "d04",
+          "d05",
+          "d06",
+          "d07",
+          "d08",
+          "d09",
+          "d10",
+          "d11",
+          "d12",
+          "d15",
+          "d16",
+          "d18",
+          "d20",
+          "d21",
+          "d22",
+          "d24"
+        ],
+        "failed_ids_hit_at_4": [
+          "d02",
+          "d04",
+          "d05",
+          "d06",
+          "d07",
+          "d08",
+          "d09",
+          "d10",
+          "d11",
+          "d12",
+          "d16",
+          "d18",
+          "d20",
+          "d21",
+          "d22",
+          "d24"
+        ]
+      },
+      "by_query_type": {
+        "keyword": {
+          "count": 8,
+          "hit_at_3": 2,
+          "hit_at_3_rate": 0.25,
+          "hit_at_4": 2,
+          "hit_at_4_rate": 0.25,
+          "mrr_at_3": 0.25,
+          "mrr_at_4": 0.25,
+          "ndcg_at_3": 0.25,
+          "ndcg_at_4": 0.25,
+          "evidence_recall_at_3": 0.25,
+          "evidence_recall_at_4": 0.25,
+          "latency_mean_ms": 1.5125625,
+          "latency_p95_ms": 1.6944299999999999,
+          "failed_ids_hit_at_3": [
+            "d02",
+            "d04",
+            "d05",
+            "d06",
+            "d07",
+            "d08"
+          ],
+          "failed_ids_hit_at_4": [
+            "d02",
+            "d04",
+            "d05",
+            "d06",
+            "d07",
+            "d08"
+          ]
+        },
+        "paraphrase": {
+          "count": 8,
+          "hit_at_3": 2,
+          "hit_at_3_rate": 0.25,
+          "hit_at_4": 3,
+          "hit_at_4_rate": 0.375,
+          "mrr_at_3": 0.16666666666666666,
+          "mrr_at_4": 0.19791666666666666,
+          "ndcg_at_3": 0.1875,
+          "ndcg_at_4": 0.24133456975917414,
+          "evidence_recall_at_3": 0.25,
+          "evidence_recall_at_4": 0.375,
+          "latency_mean_ms": 1.5430625,
+          "latency_p95_ms": 1.67676,
+          "failed_ids_hit_at_3": [
+            "d09",
+            "d10",
+            "d11",
+            "d12",
+            "d15",
+            "d16"
+          ],
+          "failed_ids_hit_at_4": [
+            "d09",
+            "d10",
+            "d11",
+            "d12",
+            "d16"
+          ]
+        },
+        "multi_hop": {
+          "count": 8,
+          "hit_at_3": 3,
+          "hit_at_3_rate": 0.375,
+          "hit_at_4": 3,
+          "hit_at_4_rate": 0.375,
+          "mrr_at_3": 0.16666666666666666,
+          "mrr_at_4": 0.16666666666666666,
+          "ndcg_at_3": 0.22023243839286438,
+          "ndcg_at_4": 0.22023243839286438,
+          "evidence_recall_at_3": 0.5,
+          "evidence_recall_at_4": 0.5,
+          "latency_mean_ms": 1.36925,
+          "latency_p95_ms": 1.574855,
+          "failed_ids_hit_at_3": [
+            "d18",
+            "d20",
+            "d21",
+            "d22",
+            "d24"
+          ],
+          "failed_ids_hit_at_4": [
+            "d18",
+            "d20",
+            "d21",
+            "d22",
+            "d24"
+          ]
+        }
+      },
+      "partial": {
+        "count": 4,
+        "supporting_evidence_hit_at_4": 0.5,
+        "supporting_evidence_recall_at_4": 0.5,
+        "note": "partial 不进入 Hit@k；这里只统计已覆盖部分 gold 的支持证据检索"
+      },
+      "unanswerable": {
+        "count": 4,
+        "generative_outcomes_evaluated": false,
+        "refusal_metrics_note": "未运行真实生成模型，生成式拒答/部分回答未评测，不伪造"
+      },
+      "system_errors": {
+        "count": 0,
+        "ids": [],
+        "by_code": {}
+      }
+    },
+    "semantic_vector": {
+      "cutoff": 4,
+      "answerable": {
+        "count": 24,
+        "hit_at_3": 12,
+        "hit_at_3_rate": 0.5,
+        "hit_at_4": 13,
+        "hit_at_4_rate": 0.5416666666666666,
+        "mrr_at_3": 0.3333333333333333,
+        "mrr_at_4": 0.34375,
+        "ndcg_at_3": 0.37697658452381916,
+        "ndcg_at_4": 0.3949214411102106,
+        "evidence_recall_at_3": 0.625,
+        "evidence_recall_at_4": 0.6666666666666666,
+        "latency_mean_ms": 13.218554166666665,
+        "latency_p95_ms": 15.375089999999995,
+        "failed_ids_hit_at_3": [
+          "d01",
+          "d05",
+          "d06",
+          "d08",
+          "d09",
+          "d18",
+          "d19",
+          "d20",
+          "d21",
+          "d22",
+          "d23",
+          "d24"
+        ],
+        "failed_ids_hit_at_4": [
+          "d01",
+          "d05",
+          "d06",
+          "d08",
+          "d09",
+          "d18",
+          "d19",
+          "d20",
+          "d22",
+          "d23",
+          "d24"
+        ]
+      },
+      "by_query_type": {
+        "keyword": {
+          "count": 8,
+          "hit_at_3": 4,
+          "hit_at_3_rate": 0.5,
+          "hit_at_4": 4,
+          "hit_at_4_rate": 0.5,
+          "mrr_at_3": 0.375,
+          "mrr_at_4": 0.375,
+          "ndcg_at_3": 0.4077324383928644,
+          "ndcg_at_4": 0.4077324383928644,
+          "evidence_recall_at_3": 0.5,
+          "evidence_recall_at_4": 0.5,
+          "latency_mean_ms": 12.999712500000001,
+          "latency_p95_ms": 18.717874999999996,
+          "failed_ids_hit_at_3": [
+            "d01",
+            "d05",
+            "d06",
+            "d08"
+          ],
+          "failed_ids_hit_at_4": [
+            "d01",
+            "d05",
+            "d06",
+            "d08"
+          ]
+        },
+        "paraphrase": {
+          "count": 8,
+          "hit_at_3": 7,
+          "hit_at_3_rate": 0.875,
+          "hit_at_4": 7,
+          "hit_at_4_rate": 0.875,
+          "mrr_at_3": 0.5625,
+          "mrr_at_4": 0.5625,
+          "ndcg_at_3": 0.644331095982161,
+          "ndcg_at_4": 0.644331095982161,
+          "evidence_recall_at_3": 0.875,
+          "evidence_recall_at_4": 0.875,
+          "latency_mean_ms": 13.2477,
+          "latency_p95_ms": 13.49779,
+          "failed_ids_hit_at_3": [
+            "d09"
+          ],
+          "failed_ids_hit_at_4": [
+            "d09"
+          ]
+        },
+        "multi_hop": {
+          "count": 8,
+          "hit_at_3": 1,
+          "hit_at_3_rate": 0.125,
+          "hit_at_4": 2,
+          "hit_at_4_rate": 0.25,
+          "mrr_at_3": 0.0625,
+          "mrr_at_4": 0.09375,
+          "ndcg_at_3": 0.07886621919643219,
+          "ndcg_at_4": 0.13270078895560633,
+          "evidence_recall_at_3": 0.5,
+          "evidence_recall_at_4": 0.625,
+          "latency_mean_ms": 13.408249999999999,
+          "latency_p95_ms": 14.929089999999999,
+          "failed_ids_hit_at_3": [
+            "d18",
+            "d19",
+            "d20",
+            "d21",
+            "d22",
+            "d23",
+            "d24"
+          ],
+          "failed_ids_hit_at_4": [
+            "d18",
+            "d19",
+            "d20",
+            "d22",
+            "d23",
+            "d24"
+          ]
+        }
+      },
+      "partial": {
+        "count": 4,
+        "supporting_evidence_hit_at_4": 0.75,
+        "supporting_evidence_recall_at_4": 0.75,
+        "note": "partial 不进入 Hit@k；这里只统计已覆盖部分 gold 的支持证据检索"
+      },
+      "unanswerable": {
+        "count": 4,
+        "generative_outcomes_evaluated": false,
+        "refusal_metrics_note": "未运行真实生成模型，生成式拒答/部分回答未评测，不伪造"
+      },
+      "system_errors": {
+        "count": 0,
+        "ids": [],
+        "by_code": {}
+      }
+    },
+    "bm25": {
+      "cutoff": 4,
+      "answerable": {
+        "count": 24,
+        "hit_at_3": 20,
+        "hit_at_3_rate": 0.8333333333333334,
+        "hit_at_4": 21,
+        "hit_at_4_rate": 0.875,
+        "mrr_at_3": 0.611111111111111,
+        "mrr_at_4": 0.6215277777777778,
+        "ndcg_at_3": 0.668643251190486,
+        "ndcg_at_4": 0.6865881077768772,
+        "evidence_recall_at_3": 0.8541666666666666,
+        "evidence_recall_at_4": 0.9166666666666666,
+        "latency_mean_ms": 0.675125,
+        "latency_p95_ms": 0.9067199999999997,
+        "failed_ids_hit_at_3": [
+          "d16",
+          "d18",
+          "d22",
+          "d24"
+        ],
+        "failed_ids_hit_at_4": [
+          "d18",
+          "d22",
+          "d24"
+        ]
+      },
+      "by_query_type": {
+        "keyword": {
+          "count": 8,
+          "hit_at_3": 8,
+          "hit_at_3_rate": 1.0,
+          "hit_at_4": 8,
+          "hit_at_4_rate": 1.0,
+          "mrr_at_3": 0.9375,
+          "mrr_at_4": 0.9375,
+          "ndcg_at_3": 0.9538662191964322,
+          "ndcg_at_4": 0.9538662191964322,
+          "evidence_recall_at_3": 1.0,
+          "evidence_recall_at_4": 1.0,
+          "latency_mean_ms": 0.55755,
+          "latency_p95_ms": 0.80302,
+          "failed_ids_hit_at_3": [],
+          "failed_ids_hit_at_4": []
+        },
+        "paraphrase": {
+          "count": 8,
+          "hit_at_3": 7,
+          "hit_at_3_rate": 0.875,
+          "hit_at_4": 8,
+          "hit_at_4_rate": 1.0,
+          "mrr_at_3": 0.6041666666666666,
+          "mrr_at_4": 0.6354166666666666,
+          "ndcg_at_3": 0.6740986575892965,
+          "ndcg_at_4": 0.7279332273484707,
+          "evidence_recall_at_3": 0.875,
+          "evidence_recall_at_4": 1.0,
+          "latency_mean_ms": 0.7548250000000001,
+          "latency_p95_ms": 0.8908799999999999,
+          "failed_ids_hit_at_3": [
+            "d16"
+          ],
+          "failed_ids_hit_at_4": []
+        },
+        "multi_hop": {
+          "count": 8,
+          "hit_at_3": 5,
+          "hit_at_3_rate": 0.625,
+          "hit_at_4": 5,
+          "hit_at_4_rate": 0.625,
+          "mrr_at_3": 0.2916666666666667,
+          "mrr_at_4": 0.2916666666666667,
+          "ndcg_at_3": 0.37796487678572877,
+          "ndcg_at_4": 0.37796487678572877,
+          "evidence_recall_at_3": 0.6875,
+          "evidence_recall_at_4": 0.75,
+          "latency_mean_ms": 0.713,
+          "latency_p95_ms": 0.9171699999999999,
+          "failed_ids_hit_at_3": [
+            "d18",
+            "d22",
+            "d24"
+          ],
+          "failed_ids_hit_at_4": [
+            "d18",
+            "d22",
+            "d24"
+          ]
+        }
+      },
+      "partial": {
+        "count": 4,
+        "supporting_evidence_hit_at_4": 1.0,
+        "supporting_evidence_recall_at_4": 1.0,
+        "note": "partial 不进入 Hit@k；这里只统计已覆盖部分 gold 的支持证据检索"
+      },
+      "unanswerable": {
+        "count": 4,
+        "generative_outcomes_evaluated": false,
+        "refusal_metrics_note": "未运行真实生成模型，生成式拒答/部分回答未评测，不伪造"
+      },
+      "system_errors": {
+        "count": 0,
+        "ids": [],
+        "by_code": {}
+      }
+    },
+    "hash_hybrid_default": {
+      "cutoff": 4,
+      "answerable": {
+        "count": 24,
+        "hit_at_3": 10,
+        "hit_at_3_rate": 0.4166666666666667,
+        "hit_at_4": 12,
+        "hit_at_4_rate": 0.5,
+        "mrr_at_3": 0.2847222222222222,
+        "mrr_at_4": 0.3055555555555555,
+        "ndcg_at_3": 0.3189436986607203,
+        "ndcg_at_4": 0.3548334118335031,
+        "evidence_recall_at_3": 0.4583333333333333,
+        "evidence_recall_at_4": 0.5208333333333334,
+        "latency_mean_ms": 2.6409625,
+        "latency_p95_ms": 3.2578299999999993,
+        "failed_ids_hit_at_3": [
+          "d02",
+          "d04",
+          "d06",
+          "d07",
+          "d09",
+          "d10",
+          "d11",
+          "d12",
+          "d16",
+          "d18",
+          "d20",
+          "d21",
+          "d22",
+          "d24"
+        ],
+        "failed_ids_hit_at_4": [
+          "d02",
+          "d04",
+          "d06",
+          "d07",
+          "d09",
+          "d10",
+          "d11",
+          "d12",
+          "d18",
+          "d20",
+          "d22",
+          "d24"
+        ]
+      },
+      "by_query_type": {
+        "keyword": {
+          "count": 8,
+          "hit_at_3": 4,
+          "hit_at_3_rate": 0.5,
+          "hit_at_4": 4,
+          "hit_at_4_rate": 0.5,
+          "mrr_at_3": 0.3541666666666667,
+          "mrr_at_4": 0.3541666666666667,
+          "ndcg_at_3": 0.3913662191964322,
+          "ndcg_at_4": 0.3913662191964322,
+          "evidence_recall_at_3": 0.5,
+          "evidence_recall_at_4": 0.5,
+          "latency_mean_ms": 2.4966,
+          "latency_p95_ms": 2.884985,
+          "failed_ids_hit_at_3": [
+            "d02",
+            "d04",
+            "d06",
+            "d07"
+          ],
+          "failed_ids_hit_at_4": [
+            "d02",
+            "d04",
+            "d06",
+            "d07"
+          ]
+        },
+        "paraphrase": {
+          "count": 8,
+          "hit_at_3": 3,
+          "hit_at_3_rate": 0.375,
+          "hit_at_4": 4,
+          "hit_at_4_rate": 0.5,
+          "mrr_at_3": 0.3125,
+          "mrr_at_4": 0.34375,
+          "ndcg_at_3": 0.3288662191964322,
+          "ndcg_at_4": 0.38270078895560633,
+          "evidence_recall_at_3": 0.375,
+          "evidence_recall_at_4": 0.5,
+          "latency_mean_ms": 2.7103,
+          "latency_p95_ms": 3.10529,
+          "failed_ids_hit_at_3": [
+            "d09",
+            "d10",
+            "d11",
+            "d12",
+            "d16"
+          ],
+          "failed_ids_hit_at_4": [
+            "d09",
+            "d10",
+            "d11",
+            "d12"
+          ]
+        },
+        "multi_hop": {
+          "count": 8,
+          "hit_at_3": 3,
+          "hit_at_3_rate": 0.375,
+          "hit_at_4": 4,
+          "hit_at_4_rate": 0.5,
+          "mrr_at_3": 0.1875,
+          "mrr_at_4": 0.21875,
+          "ndcg_at_3": 0.23659865758929657,
+          "ndcg_at_4": 0.2904332273484707,
+          "evidence_recall_at_3": 0.5,
+          "evidence_recall_at_4": 0.5625,
+          "latency_mean_ms": 2.7159874999999998,
+          "latency_p95_ms": 3.1881249999999994,
+          "failed_ids_hit_at_3": [
+            "d18",
+            "d20",
+            "d21",
+            "d22",
+            "d24"
+          ],
+          "failed_ids_hit_at_4": [
+            "d18",
+            "d20",
+            "d22",
+            "d24"
+          ]
+        }
+      },
+      "partial": {
+        "count": 4,
+        "supporting_evidence_hit_at_4": 0.75,
+        "supporting_evidence_recall_at_4": 0.75,
+        "note": "partial 不进入 Hit@k；这里只统计已覆盖部分 gold 的支持证据检索"
+      },
+      "unanswerable": {
+        "count": 4,
+        "generative_outcomes_evaluated": false,
+        "refusal_metrics_note": "未运行真实生成模型，生成式拒答/部分回答未评测，不伪造"
+      },
+      "system_errors": {
+        "count": 0,
+        "ids": [],
+        "by_code": {}
+      }
+    },
+    "hash_hybrid_rerank_default": {
+      "cutoff": 4,
+      "answerable": {
+        "count": 24,
+        "hit_at_3": 22,
+        "hit_at_3_rate": 0.9166666666666666,
+        "hit_at_4": 22,
+        "hit_at_4_rate": 0.9166666666666666,
+        "mrr_at_3": 0.6666666666666666,
+        "mrr_at_4": 0.6666666666666666,
+        "ndcg_at_3": 0.731143251190486,
+        "ndcg_at_4": 0.731143251190486,
+        "evidence_recall_at_3": 0.9375,
+        "evidence_recall_at_4": 0.9583333333333334,
+        "latency_mean_ms": 16.596133333333334,
+        "latency_p95_ms": 20.192829999999997,
+        "failed_ids_hit_at_3": [
+          "d18",
+          "d24"
+        ],
+        "failed_ids_hit_at_4": [
+          "d18",
+          "d24"
+        ]
+      },
+      "by_query_type": {
+        "keyword": {
+          "count": 8,
+          "hit_at_3": 8,
+          "hit_at_3_rate": 1.0,
+          "hit_at_4": 8,
+          "hit_at_4_rate": 1.0,
+          "mrr_at_3": 0.8541666666666666,
+          "mrr_at_4": 0.8541666666666666,
+          "ndcg_at_3": 0.8913662191964322,
+          "ndcg_at_4": 0.8913662191964322,
+          "evidence_recall_at_3": 1.0,
+          "evidence_recall_at_4": 1.0,
+          "latency_mean_ms": 17.2565,
+          "latency_p95_ms": 19.96367,
+          "failed_ids_hit_at_3": [],
+          "failed_ids_hit_at_4": []
+        },
+        "paraphrase": {
+          "count": 8,
+          "hit_at_3": 8,
+          "hit_at_3_rate": 1.0,
+          "hit_at_4": 8,
+          "hit_at_4_rate": 1.0,
+          "mrr_at_3": 0.8125,
+          "mrr_at_4": 0.8125,
+          "ndcg_at_3": 0.8615986575892965,
+          "ndcg_at_4": 0.8615986575892965,
+          "evidence_recall_at_3": 1.0,
+          "evidence_recall_at_4": 1.0,
+          "latency_mean_ms": 16.265275,
+          "latency_p95_ms": 17.897465,
+          "failed_ids_hit_at_3": [],
+          "failed_ids_hit_at_4": []
+        },
+        "multi_hop": {
+          "count": 8,
+          "hit_at_3": 6,
+          "hit_at_3_rate": 0.75,
+          "hit_at_4": 6,
+          "hit_at_4_rate": 0.75,
+          "mrr_at_3": 0.3333333333333333,
+          "mrr_at_4": 0.3333333333333333,
+          "ndcg_at_3": 0.44046487678572877,
+          "ndcg_at_4": 0.44046487678572877,
+          "evidence_recall_at_3": 0.8125,
+          "evidence_recall_at_4": 0.875,
+          "latency_mean_ms": 16.266625,
+          "latency_p95_ms": 21.070124999999997,
+          "failed_ids_hit_at_3": [
+            "d18",
+            "d24"
+          ],
+          "failed_ids_hit_at_4": [
+            "d18",
+            "d24"
+          ]
+        }
+      },
+      "partial": {
+        "count": 4,
+        "supporting_evidence_hit_at_4": 0.75,
+        "supporting_evidence_recall_at_4": 0.75,
+        "note": "partial 不进入 Hit@k；这里只统计已覆盖部分 gold 的支持证据检索"
+      },
+      "unanswerable": {
+        "count": 4,
+        "generative_outcomes_evaluated": false,
+        "refusal_metrics_note": "未运行真实生成模型，生成式拒答/部分回答未评测，不伪造"
+      },
+      "system_errors": {
+        "count": 0,
+        "ids": [],
+        "by_code": {}
+      }
+    },
+    "semantic_hybrid_default": {
+      "cutoff": 4,
+      "answerable": {
+        "count": 24,
+        "hit_at_3": 20,
+        "hit_at_3_rate": 0.8333333333333334,
+        "hit_at_4": 20,
+        "hit_at_4_rate": 0.8333333333333334,
+        "mrr_at_3": 0.5277777777777778,
+        "mrr_at_4": 0.5277777777777778,
+        "ndcg_at_3": 0.6061432511904858,
+        "ndcg_at_4": 0.6061432511904858,
+        "evidence_recall_at_3": 0.8958333333333334,
+        "evidence_recall_at_4": 0.9166666666666666,
+        "latency_mean_ms": 13.801520833333333,
+        "latency_p95_ms": 15.778654999999999,
+        "failed_ids_hit_at_3": [
+          "d18",
+          "d20",
+          "d22",
+          "d24"
+        ],
+        "failed_ids_hit_at_4": [
+          "d18",
+          "d20",
+          "d22",
+          "d24"
+        ]
+      },
+      "by_query_type": {
+        "keyword": {
+          "count": 8,
+          "hit_at_3": 8,
+          "hit_at_3_rate": 1.0,
+          "hit_at_4": 8,
+          "hit_at_4_rate": 1.0,
+          "mrr_at_3": 0.6875,
+          "mrr_at_4": 0.6875,
+          "ndcg_at_3": 0.7663662191964322,
+          "ndcg_at_4": 0.7663662191964322,
+          "evidence_recall_at_3": 1.0,
+          "evidence_recall_at_4": 1.0,
+          "latency_mean_ms": 12.5422625,
+          "latency_p95_ms": 13.863980000000002,
+          "failed_ids_hit_at_3": [],
+          "failed_ids_hit_at_4": []
+        },
+        "paraphrase": {
+          "count": 8,
+          "hit_at_3": 8,
+          "hit_at_3_rate": 1.0,
+          "hit_at_4": 8,
+          "hit_at_4_rate": 1.0,
+          "mrr_at_3": 0.6875,
+          "mrr_at_4": 0.6875,
+          "ndcg_at_3": 0.769331095982161,
+          "ndcg_at_4": 0.769331095982161,
+          "evidence_recall_at_3": 1.0,
+          "evidence_recall_at_4": 1.0,
+          "latency_mean_ms": 14.438812500000001,
+          "latency_p95_ms": 15.197605,
+          "failed_ids_hit_at_3": [],
+          "failed_ids_hit_at_4": []
+        },
+        "multi_hop": {
+          "count": 8,
+          "hit_at_3": 4,
+          "hit_at_3_rate": 0.5,
+          "hit_at_4": 4,
+          "hit_at_4_rate": 0.5,
+          "mrr_at_3": 0.20833333333333331,
+          "mrr_at_4": 0.20833333333333331,
+          "ndcg_at_3": 0.2827324383928644,
+          "ndcg_at_4": 0.2827324383928644,
+          "evidence_recall_at_3": 0.6875,
+          "evidence_recall_at_4": 0.75,
+          "latency_mean_ms": 14.4234875,
+          "latency_p95_ms": 16.130125,
+          "failed_ids_hit_at_3": [
+            "d18",
+            "d20",
+            "d22",
+            "d24"
+          ],
+          "failed_ids_hit_at_4": [
+            "d18",
+            "d20",
+            "d22",
+            "d24"
+          ]
+        }
+      },
+      "partial": {
+        "count": 4,
+        "supporting_evidence_hit_at_4": 0.75,
+        "supporting_evidence_recall_at_4": 0.75,
+        "note": "partial 不进入 Hit@k；这里只统计已覆盖部分 gold 的支持证据检索"
+      },
+      "unanswerable": {
+        "count": 4,
+        "generative_outcomes_evaluated": false,
+        "refusal_metrics_note": "未运行真实生成模型，生成式拒答/部分回答未评测，不伪造"
+      },
+      "system_errors": {
+        "count": 0,
+        "ids": [],
+        "by_code": {}
+      }
+    },
+    "semantic_hybrid_rerank_default": {
+      "cutoff": 4,
+      "answerable": {
+        "count": 24,
+        "hit_at_3": 22,
+        "hit_at_3_rate": 0.9166666666666666,
+        "hit_at_4": 22,
+        "hit_at_4_rate": 0.9166666666666666,
+        "mrr_at_3": 0.6736111111111112,
+        "mrr_at_4": 0.6736111111111112,
+        "ndcg_at_3": 0.7365986575892965,
+        "ndcg_at_4": 0.7365986575892965,
+        "evidence_recall_at_3": 0.9583333333333334,
+        "evidence_recall_at_4": 0.9583333333333334,
+        "latency_mean_ms": 32.4713,
+        "latency_p95_ms": 35.944630000000004,
+        "failed_ids_hit_at_3": [
+          "d18",
+          "d24"
+        ],
+        "failed_ids_hit_at_4": [
+          "d18",
+          "d24"
+        ]
+      },
+      "by_query_type": {
+        "keyword": {
+          "count": 8,
+          "hit_at_3": 8,
+          "hit_at_3_rate": 1.0,
+          "hit_at_4": 8,
+          "hit_at_4_rate": 1.0,
+          "mrr_at_3": 0.8541666666666666,
+          "mrr_at_4": 0.8541666666666666,
+          "ndcg_at_3": 0.8913662191964322,
+          "ndcg_at_4": 0.8913662191964322,
+          "evidence_recall_at_3": 1.0,
+          "evidence_recall_at_4": 1.0,
+          "latency_mean_ms": 30.4551125,
+          "latency_p95_ms": 33.645455,
+          "failed_ids_hit_at_3": [],
+          "failed_ids_hit_at_4": []
+        },
+        "paraphrase": {
+          "count": 8,
+          "hit_at_3": 8,
+          "hit_at_3_rate": 1.0,
+          "hit_at_4": 8,
+          "hit_at_4_rate": 1.0,
+          "mrr_at_3": 0.8125,
+          "mrr_at_4": 0.8125,
+          "ndcg_at_3": 0.8615986575892965,
+          "ndcg_at_4": 0.8615986575892965,
+          "evidence_recall_at_3": 1.0,
+          "evidence_recall_at_4": 1.0,
+          "latency_mean_ms": 33.9302125,
+          "latency_p95_ms": 36.21011,
+          "failed_ids_hit_at_3": [],
+          "failed_ids_hit_at_4": []
+        },
+        "multi_hop": {
+          "count": 8,
+          "hit_at_3": 6,
+          "hit_at_3_rate": 0.75,
+          "hit_at_4": 6,
+          "hit_at_4_rate": 0.75,
+          "mrr_at_3": 0.3541666666666667,
+          "mrr_at_4": 0.3541666666666667,
+          "ndcg_at_3": 0.456831095982161,
+          "ndcg_at_4": 0.456831095982161,
+          "evidence_recall_at_3": 0.875,
+          "evidence_recall_at_4": 0.875,
+          "latency_mean_ms": 33.028575,
+          "latency_p95_ms": 34.976515000000006,
+          "failed_ids_hit_at_3": [
+            "d18",
+            "d24"
+          ],
+          "failed_ids_hit_at_4": [
+            "d18",
+            "d24"
+          ]
+        }
+      },
+      "partial": {
+        "count": 4,
+        "supporting_evidence_hit_at_4": 0.75,
+        "supporting_evidence_recall_at_4": 0.75,
+        "note": "partial 不进入 Hit@k；这里只统计已覆盖部分 gold 的支持证据检索"
+      },
+      "unanswerable": {
+        "count": 4,
+        "generative_outcomes_evaluated": false,
+        "refusal_metrics_note": "未运行真实生成模型，生成式拒答/部分回答未评测，不伪造"
+      },
+      "system_errors": {
+        "count": 0,
+        "ids": [],
+        "by_code": {}
+      }
+    }
+  }
+}

@@ -7,7 +7,7 @@
 | split | 用途 | 可变性 | 当前内容 |
 | --- | --- | --- | --- |
 | `legacy` | 原 60 题历史基线，用于与第一阶段离线/归档结果对齐 | **不可改写 gold/query**；只读保留 | `q01`–`q60`，60 题 |
-| `dev` | 新增候选题与开发迭代集；检索参数/提示词策略只能在这里试验 | 可迭代；候选需 owner 复核 | **0 题**（32 道候选已全部转入 `frozen`；后续调参需另建开发集） |
+| `dev` | 开发迭代集；检索参数/提示词/融合策略只能在这里试验 | 可迭代；**worker 生成题必须标 `machine_reviewed` 或 `dev_unreviewed`，不得冒充 `human_reviewed`** | **32 题**（`d01`–`d32`，`machine_reviewed`，worker 基于 notes 原文构造+自动校验；非 owner 人工审核） |
 | `frozen` | 最终验收集；只在验收时运行，不参与调参 | **冻结后不可改题、改 gold、改标签** | **32 题**（`c01`–`c32`，`phase2-frozen-v1`，owner `Vilin-G` 于 2026-12-30 整体确认） |
 
 ## 2. 冻结前置条件
@@ -28,11 +28,12 @@
 
 ## 3. 冻结后的使用规则
 
-1. **检索参数只能在 `dev` 调**：chunk_size、chunk_overlap、candidate_k、rrf_k、reranker、prompt、embedding 选型等，不得用 frozen 的结果反复调整。
+1. **检索参数只能在 `dev` 调**：chunk_size、chunk_overlap、candidate_k、rrf_k、reranker、prompt、embedding 选型等，不得用 frozen 的结果反复调整；`eval/run_phase2_experiments.py` 直接拒绝非 dev split。
 2. **`frozen` 只用于最终验收**：冻结后运行一次或有限次正式验收，报告固定版本（commit、dataset_sha256、embedding 后端/模型版本、参数）。
-3. **不得根据 frozen 结果反复改题或调参**：若 frozen 暴露了题目问题，记录为失败并记录原因；需要修改时必须创建新的数据集版本（递增 `dataset_version`），从 `dev` 重新走复核流程，旧 frozen 保留为历史版本，不得在原版本上原地改题后继续声称同一验收结果。
+3. **不得根据 frozen 结果反复改题或调参**：若 frozen 暴露了题目问题，记录为失败并记录原因；需要修改时必须创建新的数据集版本（递增 `dataset_version`），从 `dev` 重新走复核流程，旧 frozen 保留为历史版本，不得在原版本上原地改题后继续声称同一验收结果。`eval/run_frozen_acceptance.py` 的 `status=completed` 记录会拒绝同一 dataset 再次运行（退出码 3）。
 4. **不得把 frozen 与 dev 混合统计**：报告必须分别列出 split 与分母；`legacy` 继续作为历史基线单独展示。
 5. **不可回答/部分可回答的标签不得因检索未命中而改**：必须有基于 notes 原文的内容依据（`answerability_basis` / `absence_terms` / `missing_aspects`）；若检索未命中但 notes 实际有答案，应归为检索失败而不是 unanswerable。
+6. **dev/frozen 隔离检查**：`validate_dev_frozen_isolation` 逐项检查无共享 id、无完全相同 query、无共享 gold (file, span)、跨 split query 近重复 < 0.8、dev 不得为 `human_reviewed` 且不可通过 `can_enter_frozen`；结果写入审计/实验报告，并由 pytest 覆盖。
 
 ## 4. 数据版本与历史兼容
 
@@ -45,9 +46,9 @@
 - frozen 题目数：**32** 条（`c01`–`c32`；`answerable` 16、`partial` 8、`unanswerable` 8；`paraphrase` 8、`multi_hop` 8、`partial` 8、`unanswerable` 8）；
 - owner 复核记录：`review_status=human_reviewed`、`reviewed_by=Vilin-G`、`reviewed_at=2026-12-30`、`review_scope=holistic_32_candidates`；确认依据为 owner 整体确认（“我大致看过了，没什么问题感觉”），**不等于逐题逐字段重审**，**不包括 legacy 60 的逐题重审**；
 - 数据版本：`phase2-frozen-v1`；冻结记录见 `eval/audit/FREEZE_RECORD.md`，正式检索基线见 `eval/audit/STRATIFIED_BASELINE.md` 与 `eval/audit/stratified_baseline.json`；
-- `dev` 当前为空（0 条）：后续参数/提示词策略调优必须另建新的开发集，**不得直接拿 frozen 调参**；
+- `dev` 当前 32 条（`d01`–`d32`，`phase2-frozen-v1-dev1`）：worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验，`review_status=machine_reviewed`、`review_scope=dev_worker_generated`，**不是 owner 人工审核**，不进入 frozen 最终验收；只用于开发迭代与调参（如融合参数实验，见 `eval/experiments/fusion_search_space.json`），**不得直接拿 frozen 调参**；
 - legacy 60 条全部保留为历史基线（`split=legacy`、`review_status=legacy_unreviewed`，未标 `human_reviewed`）；如未来要将 legacy 纳入 frozen，同样需要 owner 人工复核并修改复核状态；
-- 正式 frozen 基线目前是**离线检索静态规则口径**（`hash-embed-v1`），不运行 LLM grade/生成；partial/unanswerable 的生成式拒答指标标为“未评测”，不伪造；系统错误单独统计；
+- 正式 frozen 基线目前是**离线检索静态规则口径**（`hash-embed-v1`），不运行 LLM grade/生成；partial/unanswerable 的生成式拒答指标标为“未评测”，不伪造；系统错误单独统计；第二阶段第二部分的真实语义 Embedding 只在 dev 上选型/调参，并在方案冻结后对 frozen 做**一次**静态检索最终验收（`eval/FROZEN_ACCEPTANCE.md` / `eval/results/phase2_frozen_acceptance.json`），同样不运行生成模型；
 - 除上述 32 条外，不存在其它已人工确认或冻结的题目。
 
 ## 6. 复核操作

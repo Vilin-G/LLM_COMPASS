@@ -6,7 +6,7 @@
 
 LLM Compass 是一个基于个人学习笔记的检索增强生成（RAG）问答应用。它将 `notes/` 目录下的 Markdown 笔记切块并存入 Chroma 知识库；用户提问时，系统先判断问题类型，再检索相关片段并判断证据是否足够，由大模型生成带来源引用的回答。
 
-项目提供命令行和网页两种使用方式，并补齐了第一阶段工程化基线：统一应用服务、可解释的错误分类、外部调用有界超时与有限重试、索引配置版本化与安全重建、pytest 测试、GitHub Actions CI，以及可离线复现的检索对照评测。
+项目提供命令行和网页两种使用方式，并补齐了第一阶段工程化基线：统一应用服务、可解释的错误分类、外部调用有界超时与有限重试、索引配置版本化与安全重建、pytest 测试、GitHub Actions CI，以及可离线复现的检索对照评测。第二阶段进一步完成题集治理（legacy/dev/frozen 隔离、answerability 分母）、独立 dev 32 题、本地 CPU 真实语义 Embedding（BAAI/bge-small-zh-v1.5 固定 revision）接入、dev 检索实验与错例归因、有限融合参数实验，以及 frozen 32 题的一次性最终验收。
 
 ## 功能特性
 
@@ -17,6 +17,8 @@ LLM Compass 是一个基于个人学习笔记的检索增强生成（RAG）问�
 - **统一应用服务**：CLI、FastAPI、Web 前端、评测脚本都复用同一套核心实现，避免逻辑分叉。
 - **错误分类与可靠性**：稳定错误码、HTTP 状态、`request_id`、有限重试、密钥脱敏日志；区分配置、参数、依赖、空库/无结果、证据不足、模型超时/限流与索引读写错误。
 - **可复现检索评测**：60 题真实笔记评测集，支持向量、BM25、向量+BM25+RRF 与 `hybrid+rerank` 四组；输出 Hit@3、Hit@4、MRR、nDCG、延迟均值/p95 和 Markdown 报告。
+- **真实语义 Embedding 与 dev 实验**：可选本地 CPU 语义后端（`BAAI/bge-small-zh-v1.5` @ `7999e1d3359715c523056ef9478215996d62a620`，MIT，512 维，查询指令/归一化/依赖固定）；独立 dev 32 题（`machine_reviewed`，非人工审核）只用于开发迭代；支持逐题候选来源/排名/融合前后位置/延迟/归因，按预登记有限空间做融合参数实验。
+- **frozen 一次性验收**：frozen 32 题只做一次静态检索最终验收，重复运行被脚本 guard 拒绝；生成式拒答/部分回答未运行真实生成模型时明确标为“未评测”，不伪造。
 - **测试与 CI**：pytest 覆盖核心检索/图流程、API 正常与异常、配置校验、超时重试边界、空库/无结果/证据不足、索引配置变化；GitHub Actions 执行编译检查、pytest 与离线评测复现检查。
 
 ## 界面
@@ -42,7 +44,7 @@ LLM Compass 是一个基于个人学习笔记的检索增强生成（RAG）问�
 - 语言与运行时：Python 3.12（`.python-version`、CI 与本地一致）
 - 编排框架：LangChain、LangGraph
 - 检索：Chroma 稠密向量检索、jieba + BM25 稀疏检索、RRF 倒数排名融合、可插拔 rerank 接口（内置本地确定性词面重排示例）
-- 模型服务：OpenAI 兼容接口（聊天模型、嵌入模型）
+- 模型服务：OpenAI 兼容接口（聊天模型、嵌入模型）；本地 CPU 真实语义 Embedding 可选（`sentence-transformers` + `BAAI/bge-small-zh-v1.5`，模型缓存在用户目录，不进工作树）
 - Web 服务：FastAPI + Uvicorn
 - 前端：原生 HTML / CSS / JavaScript
 - 配置管理：python-dotenv + 启动校验
@@ -86,32 +88,42 @@ flowchart TD
 │   ├── errors.py              # 错误码、HTTP 状态、密钥脱敏
 │   ├── providers.py           # Chat/Embedding 客户端、超时与有限重试
 │   ├── offline.py             # 离线确定性哈希嵌入（评测/测试用，不是语义模型）
+│   ├── semantic.py            # 本地真实语义嵌入（固定模型/revision/指令/归一化/超时/错误边界）
 │   ├── indexing.py            # 加载/切块、Chroma 索引版本、状态与安全重建
 │   ├── retrieval.py           # 向量、BM25、RRF、可插拔 rerank 与统一命中定义
 │   ├── service.py             # RAGService 与 LangGraph 图流程
 │   ├── evaluation.py          # 评测集校验、Hit/MRR/nDCG/延迟计算、answerability 分母与拒答/系统错误分离
 │   ├── eval_schema.py         # v3 题集治理 schema、旧格式迁移、gold/chunk/split/frozen 校验
-│   └── audit.py               # 词面/实体重合、近重复、溯源与复核清单
+│   ├── audit.py               # 词面/实体重合、近重复、溯源与复核清单
+│   └── experiments.py         # @3/@4 指标、错例归因、融合选择规则与模式对比
 ├── static/index.html          # 网页聊天界面
 ├── notes/                     # 知识库源文件（Markdown）
 ├── eval/
 │   ├── questions.json         # 60 题分层检索评测集（q01-q30 保留并核对，q31-q60 新增）
-│   ├── questions_governed.json# 治理题集：legacy 60（未重审）+ frozen 32（owner 整体确认）；dev 当前为空
+│   ├── questions_governed.json# 治理题集：legacy 60（未重审）+ frozen 32（owner 整体确认）+ dev 32（machine_reviewed）
 │   ├── audit_questions.py     # 题集审计/逐题数据/owner 复核清单/冻结记录生成（支持 --check）
 │   ├── run_governance_eval.py # 分层四路基线与 frozen 正式验收检索基线（answerability 分母、来源/题型/重合分层）
 │   ├── audit/                 # 审计报告、逐题数据、复核清单、冻结记录、分层与 frozen 基线
 │   ├── FREEZE_RULES.md        # legacy/dev/frozen 冻结规则
+│   ├── PHASE2_RETRIEVAL.md    # 第二阶段第二部分：dev/真实语义/归因/融合规则/负结果说明
+│   ├── experiments/           # 预登记 fusion_search_space.json 与 dev 实验报告 DEV_REPORT.md
+│   ├── results/               # 机器可读结果（离线/真实 provider/dev 实验/frozen 验收分别存放）
 │   ├── README.md              # 评测与题集治理说明（schema/口径/命令）
+│   ├── download_semantic_model.py # 下载/校验固定 revision 语义模型（用户缓存，失败报错）
+│   ├── retrieval_harness.py   # 逐题候选/融合/重排/延迟/归因 harness
+│   ├── run_phase2_experiments.py # dev 实验入口（只允许 dev）
+│   ├── run_frozen_acceptance.py  # frozen 一次性最终验收（重复运行被拒）
 │   ├── run_eval.py            # 可复现检索对照评测入口
 │   ├── REPORT.md              # 离线复现评测报告与旧材料口径核对
-│   ├── results/               # 机器可读评测结果（离线/真实 provider 区分存放）
+│   ├── FROZEN_ACCEPTANCE.md   # frozen 一次性最终验收报告
 │   └── *_30_k*.json           # 历史 provider 评测归档（只读对照，不修改）
 ├── scripts/fake_provider.py   # 本地 OpenAI 兼容 fake provider（无密钥冒烟）
 ├── tests/                     # pytest 测试集（外部服务全部使用可控 fake）
 ├── .github/workflows/ci.yml   # GitHub Actions CI（Python 3.12 / Linux）
 ├── requirements.txt           # 顶层依赖固定版本
 ├── requirements-dev.txt       # 测试依赖
-├── requirements.lock          # 当前环境完整依赖快照（可选严格复现）
+├── requirements-semantic.txt  # 可选真实语义后端固定依赖（sentence-transformers/torch/transformers 等）
+├── requirements.lock          # 当前环境完整依赖快照（含语义依赖，可选严格复现）
 ├── .env.example               # 环境变量模板
 └── 复盘复盘.md                # 开发过程记录与问题复盘
 ```
@@ -143,6 +155,13 @@ python3.12 -m venv .venv
 
 需要完全复现当前环境时可使用完整快照：`pip install -r requirements.lock`（CI 使用固定版本的 `requirements-dev.txt`，并执行 `pip check`）。
 
+只在本地运行真实语义 Embedding / dev 实验时，再安装固定版本的语义依赖（体积较大，会安装 CPU `torch` 等；模型权重不提交到仓库）：
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt -r requirements-semantic.txt
+.\.venv\Scripts\python.exe eval\download_semantic_model.py   # 下载/校验固定 revision 到用户缓存
+```
+
 ### 3. 配置环境变量
 
 复制模板：
@@ -171,6 +190,17 @@ cp .env.example .env
 | `NOTES_DIR` | 可选，笔记目录（相对仓库根目录） | `notes` |
 | `CHROMA_DIR` | 可选，Chroma 目录（相对仓库根目录） | `chroma_db` |
 | `LOG_LEVEL` | 可选日志级别 | `INFO` |
+| `EMBEDDING_BACKEND` | 可选，`provider`（默认）/`offline`/`semantic` | `provider` |
+| `SEMANTIC_MODEL_ID` | 可选，semantic 模型 ID（固定默认） | `BAAI/bge-small-zh-v1.5` |
+| `SEMANTIC_MODEL_REVISION` | 可选，固定 Hugging Face revision | `7999e1d3359715c523056ef9478215996d62a620` |
+| `SEMANTIC_QUERY_INSTRUCTION` | 可选，查询侧前缀指令 | `为这个句子生成表示以用于检索相关文章：` |
+| `SEMANTIC_DOC_INSTRUCTION` | 可选，文档侧前缀指令 | 空字符串 |
+| `SEMANTIC_NORMALIZE` | 可选，是否 L2 归一化输出 | `1` |
+| `SEMANTIC_DEVICE` | 可选，`cpu`（默认）/`cuda`/`auto` | `cpu` |
+| `SEMANTIC_BATCH_SIZE` | 可选，批量编码大小（1~128） | `32` |
+| `SEMANTIC_TIMEOUT_SECONDS` | 可选，单次语义推理超时（0.1~300） | `60` |
+| `SEMANTIC_CACHE_DIR` | 可选，模型缓存目录（默认 Hugging Face 用户缓存；勿放工作树） | 空 |
+| `SEMANTIC_LOCAL_FILES_ONLY` | 可选，只读本地缓存，不联网下载 | `0` |
 
 `.env.example` 中的占位值（例如 `your_api_key_here`、`your-compatible-endpoint`）会被启动校验识别为 `CONFIG_INVALID`，不会带着占位配置发起网络请求。缺失必填项会返回 `CONFIG_MISSING` 并列出缺失变量与填写提示。
 
@@ -265,6 +295,9 @@ Windows PowerShell（CI 同等检查的本地版本）：
 .\.venv\Scripts\python.exe -X utf8 eval\run_eval.py --backend offline --out eval\results\offline_eval.json --report eval\REPORT.md
 .\.venv\Scripts\python.exe eval\audit_questions.py --check
 .\.venv\Scripts\python.exe eval\run_governance_eval.py --quiet
+# 可选（真实语义模型已缓存时）：只跑 dev 实验 / frozen 一次验收
+.\.venv\Scripts\python.exe eval\run_phase2_experiments.py --semantic-local-files-only
+.\.venv\Scripts\python.exe eval\run_frozen_acceptance.py --semantic-local-files-only
 ```
 
 Linux / CI（`.github/workflows/ci.yml`，Python 3.12）：
@@ -344,6 +377,12 @@ python eval/run_governance_eval.py --quiet
 | `EMBEDDING_UNAVAILABLE` | 503 | 是 | 无法连接嵌入服务 |
 | `EMBEDDING_AUTH_FAILED` | 502 | 否 | 嵌入服务认证失败，不重试 |
 | `EMBEDDING_ERROR` | 502 | 视上游 | 嵌入服务其他错误 |
+| `SEMANTIC_DEPENDENCY_MISSING` | 503 | 否 | 缺少 `sentence-transformers` 等语义依赖；提示安装 `requirements-semantic.txt`，不回退 hash |
+| `SEMANTIC_MODEL_DOWNLOAD_FAILED` | 503 | 是 | 固定 revision 模型下载/本地缓存读取失败；不回退 hash |
+| `SEMANTIC_MODEL_LOAD_FAILED` | 503 | 否 | 模型快照不完整或权重加载失败 |
+| `SEMANTIC_MODEL_INCOMPATIBLE` | 409 | 否 | 模型输出维度/权重大小或 sha256 与固定规格不一致 |
+| `SEMANTIC_INFERENCE_TIMEOUT` | 504 | 是 | 语义推理超过 `SEMANTIC_TIMEOUT_SECONDS`；不回退 hash |
+| `SEMANTIC_INFERENCE_FAILED` | 502 | 否 | 语义模型推理失败或输出形状异常 |
 | `INDEX_READ_FAILED` | 500 | 否 | 打开/读取笔记或 Chroma 索引失败 |
 | `INDEX_WRITE_FAILED` | 500 | 否 | 创建/写入/校验索引失败；不会把残缺索引标记为 ready |
 | `INDEX_INCOMPATIBLE` | 409 | 否 | 索引 schema 或嵌入/chunk/距离配置与当前不兼容，需要重建 |
@@ -364,10 +403,10 @@ Chroma collection metadata 记录：
 
 - `compass_schema_version`：当前为 `2`；
 - `compass_status`：`building` / `ready` / `incomplete`；
-- `compass_config_fingerprint`：由 embedding backend、embedding model、offline 维度、chunk_size、chunk_overlap、distance space、collection/schema 版本计算；
+- `compass_config_fingerprint`：由 embedding backend、embedding model、offline 维度（或 semantic model revision/查询与文档指令/归一化/维度/依赖版本）、chunk_size、chunk_overlap、distance space、collection/schema 版本计算；
 - `compass_notes_fingerprint`：排序后的 `notes/*.md` 文件名与内容哈希；
 - `compass_chunk_count`：期望 chunk 数，用于校验写入完整性；
-- 兼容性摘要字段（embedding backend/model、chunk 参数、distance space）。
+- 兼容性摘要字段（embedding backend/model、chunk 参数、distance space；semantic 还记录 revision/指令/归一化/维度/依赖版本，变更时触发 `INDEX_INCOMPATIBLE` 并列出 `changed_fields`）。
 
 行为：
 
@@ -440,25 +479,39 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 - **Frozen 基线与拒答边界**：frozen 32 题在 answerable 分母（16 题）上的离线静态检索结果（仅检索规则口径，非生成式验收）：vector Hit@3 5/16、Hit@4 7/16、MRR 0.3438、nDCG 0.3663；BM25 10/16、11/16、0.4948、0.5433；hybrid 7/16、9/16、0.3958、0.4370；hybrid+rerank 8/16、11/16、0.4427、0.5034。partial 8 题单列支持证据 retrieval（Support Hit@4 0.750~0.875），不进入 Hit@k；unanswerable 8 题不进入 Hit@k。该基线不运行 LLM grade/生成，partial/unanswerable 的生成式拒答/处理指标标注“未评测”，不伪造；`system_errors` 单独统计（本次 0 条）。
 - **测试与文档**：新增 `tests/test_eval_governance.py` 覆盖 schema、gold 引用、split 防串集、answerability 分母、拒答/系统故障分离与历史兼容；详细说明见 `eval/README.md`。
 
+### 阶段二第二部分：独立 dev、真实语义 Embedding、错例归因与融合实验
+
+详细说明见 `eval/PHASE2_RETRIEVAL.md`，完整 dev 报告见 `eval/experiments/DEV_REPORT.md`，逐题机器可读证据见 `eval/results/phase2_dev_results.json`，frozen 一次性验收见 `eval/FROZEN_ACCEPTANCE.md` 与 `eval/results/phase2_frozen_acceptance.json`。
+
+- **独立 dev 32 题（不碰 frozen 调参）**：`d01`–`d32`（keyword 8 / paraphrase 8 / multi_hop 8 / partial 4 / unanswerable 4；answerability：answerable 24 / partial 4 / unanswerable 4），基于 `notes/` 原文构造并通过自动 schema/gold/chunk/隔离校验；全部 `split=dev`、`review_status=machine_reviewed`，**由 worker 生成+自动校验，不是 owner 人工审核**，不能进入 frozen。隔离检查：dev/frozen 无共享 id/query/gold，最大跨 split query 相似度 0.227273（阈值 0.8）；`eval/run_phase2_experiments.py` 直接拒绝 frozen，`eval/run_frozen_acceptance.py` 对同 dataset 只允许一次 `status=completed` 验收。
+- **真实语义模型（固定精确版本）**：`BAAI/bge-small-zh-v1.5` @ `7999e1d3359715c523056ef9478215996d62a620`（Hugging Face，MIT，中文），`model.safetensors` 95,827,648 bytes（sha256 `354763b9b1357bc9c44f62c6be2276321081ed2567773608c0d0785b61d5a026`），512 维，pooling=cls，查询指令 `为这个句子生成表示以用于检索相关文章：`，文档指令为空，L2 归一化，CPU 推理；依赖固定 `sentence-transformers==6.3.0 / torch==2.16.0 / transformers==5.27.1 / tokenizers==0.23.3` 等（`requirements-semantic.txt`）。模型缓存在用户目录（工作树外，不提交权重）；依赖缺失、下载失败、加载失败、模型/索引不兼容、推理超时均给出稳定 `SEMANTIC_*` / `INDEX_INCOMPATIBLE` 错误，**不静默回退 hash**。本机实测：加载+建索引约 12.5s，语义检索单题均值约 13ms（vector/hybrid）、约 32ms（hybrid+rerank）。
+- **Dev 基线（answerable n=24；主指标 nDCG@3/Hit@3）**：hash vector Hit@3 7/24、nDCG@3 0.2192；真实语义 vector 12/24、0.3770；BM25 20/24、0.6686；hash hybrid 10/24、0.3189；hash hybrid+rerank 22/24、0.7311；语义 hybrid 20/24、0.6061；语义 hybrid+rerank 22/24、0.7366。逐题候选来源/排名/融合前后位置/重排前后位置/延迟/归因保存在 `phase2_dev_results.json`。
+- **错例归因（dev）**：区分 `candidate_recall_shortage`、`rrf_ranking_degradation`、`rerank_misranking`、`data_or_gold_issue`、`ranking_shortfall`、`system_error` 与 `not_applicable`；dev 自动校验通过，`data_or_gold_issue=0`。语义 hybrid 相对语义 vector 改善 7 题（d01/d05/d06/d08/d09/d19/d23）且无损；语义 hybrid 相对 BM25 仅损害 d20（multi_hop）净 -1；语义 hybrid+rerank 相对语义 hybrid 改善 d20/d22 无损。**BM25 优势在真实语义模型下仍部分存在但不再全面**：dev keyword 上 BM25 Hit@3 8/8、nDCG@3 0.954 仍最高（语义 hybrid+rerank 8/8 但 nDCG@3 0.891）；paraphrase 上语义 hybrid/rerank 8/8 反超 BM25 7/8；multi_hop 上 BM25 5/8 高于语义 vector 1/8 与语义 hybrid 4/8，但语义 hybrid+rerank 6/8 反超。
+- **融合参数实验（只看 dev）**：运行前在 `eval/experiments/fusion_search_space.json` 登记有限空间：语义 hybrid `candidate_k {10,20,30} × rrf_k {10,60}` 共 6 个 + 语义 hybrid+rerank `candidate_k {20,30} × rrf_k {10,60} × rerank_input_k {10,20}` 共 8 个（14 个配置全部保存）；关键词硬约束 `keyword Hit@3 >= BM25 keyword Hit@3` 且 `keyword nDCG@3 >= BM25 keyword nDCG@3 - 0.02`；按 answerable nDCG@3 → Hit@3 → MRR@3 → 延迟 → config_id 选择。
+- **真实负结果**：14 个配置 keyword Hit@3 均为 8/8，但 keyword nDCG@3 最高 0.8914 < 0.9339（BM25 0.9539-0.02），**没有任何配置通过关键词硬约束**，所以按预登记规则 `selected=null`、建议保留 BM25（`keep_bm25_no_config_satisfied_keyword_constraint`）。语义 hybrid+rerank 的 answerable nDCG@3 0.7366 虽高于 BM25 0.6686，但未满足预登记约束，未强行上线复杂方案；也没有在看过 dev 结果后修改搜索空间/规则。
+- **Frozen 最终验收（只运行一次）**：dev 方案/代码冻结后运行 `eval/run_frozen_acceptance.py --semantic-local-files-only` 一次，结果写入 `eval/FROZEN_ACCEPTANCE.md` / `eval/results/phase2_frozen_acceptance.json`（记录 commit、dataset_sha256、frozen 子集 sha256、模型精确 revision/config、全部分数与逐题证据；同 dataset 重复运行被 guard 拒绝）。**未运行真实生成模型，partial/unanswerable 的生成式拒答/处理结果明确未评测，不伪造**；静态检索只覆盖检索指标，不评价生成答案质量。
+- **测试**：新增 `tests/test_semantic.py`（语义配置指纹、依赖缺失/下载失败/加载/维度不兼容/推理超时、不静默回退、索引不兼容）与 `tests/test_phase2_retrieval.py`（dev/frozen 隔离、归因、融合选择规则与负结果、预登记有限空间、逐题证据、frozen 一次性 guard）；CI 不下载模型，真实模型测试用 `COMPASS_RUN_REAL_SEMANTIC_TESTS=1` 显式开启。
+
 ## 已知限制与后续计划
 
 当前限制：
 
-- 离线评测嵌入是确定性哈希而非语义模型，只用于可复现回归；真实 provider 评测本轮未验证；
+- 离线评测嵌入是确定性哈希而非语义模型；真实 provider 评测本轮仍未验证；真实语义 Embedding 实验只在 dev/frozen 静态检索上完成，未运行真实生成模型；
 - 笔记目前只支持 Markdown 格式；
 - 对话没有跨会话的持久记忆；
-- 当前评测只验证检索命中与排序指标，未评估答案正确性、忠实度与引用准确性；
-- 60 题覆盖面仍有限；`hit@k`/MRR/nDCG 不能单独证明最终问答质量；
-- 阶段二 frozen 32 题由 owner 整体确认（`reviewed_by=Vilin-G`，2026-12-30），不是逐题逐字段重审；legacy 60 题保持 `legacy_unreviewed`，未纳入本次确认；`dev` 当前为空，后续调参需另建开发集；
-- frozen 正式基线目前仅为离线检索静态规则口径（`hash-embed-v1`），未运行生成模型；partial/unanswerable 的生成式拒答/处理质量尚未评测；旧 60 题中缺少 partial/unanswerable 与真正低重合语义题；
+- 当前评测只验证检索命中与排序指标，未评估答案正确性、忠实度与引用准确性；partial/unanswerable 的生成式拒答/处理质量尚未评测；
+- `dev` 32 题由 worker 基于 notes 原文生成并通过自动校验（`machine_reviewed`），**不是 owner 人工审核**；其结果只用于开发迭代，不作为最终验收；`frozen` 32 题由 owner 整体确认（`reviewed_by=Vilin-G`，2026-12-30），不是逐题逐字段重审；legacy 60 题保持 `legacy_unreviewed`；
+- 关键词硬约束下 dev 无可采用的语义融合配置，按预登记规则保留 BM25；这是真实负结果，不强行上线；semantic hybrid+rerank 的 answerable nDCG@3 虽更高但 keyword nDCG@3 退化触发约束，如需改变约束或引入加权融合，需重新登记 dev 实验版本；
+- `hybrid+rerank` 使用本地确定性词面重排示例，不是 Cross-Encoder 语义重排模型；语义推理延迟/内存/首次加载成本见 `eval/PHASE2_RETRIEVAL.md`（CPU ~12.5s 首次加载+建索引）；
+- frozen 正式离线基线（`hash-embed-v1`）与第二阶段第二部分真实语义 frozen 一次性验收结果分别记录，不能混用分母或后端口径；
 - 本阶段不包含 Docker/公网部署、并发压测、Redis 缓存、复杂多智能体或权限系统。
 
 后续计划：
 
 - 在具备真实 provider 凭据后用 `--backend provider` 固定模型版本复测并对比离线基线；
-- 引入真实 Cross-Encoder 重排，实现 `Reranker` 接口并与 `hybrid`/`hybrid+rerank` 同口径对比；
-- 扩充回答质量评测：确定性引用检查、LLM judge 与人工抽检；
-- 另建新的 `dev` 开发集用于后续参数/策略迭代（不得使用 frozen 调参）；在真实语义 embedding 与真实生成模型下重跑 frozen 端到端验收、拒答/部分回答指标；若需修改 frozen 题目，递增 `dataset_version` 并从 dev 重新复核，旧 frozen 保留为历史版本；
+- 引入真实 Cross-Encoder 重排，实现 `Reranker` 接口并与 `hybrid`/`hybrid+rerank` 同口径对比；如需改进关键词排序约束，应重新登记新的 dev 实验版本并保留本次负结果；
+- 扩充回答质量评测：确定性引用检查、LLM judge 与人工抽检；在真实生成模型下对 partial/unanswerable 做端到端拒答/部分回答评测；
+- 若需修改 frozen 题目，递增 `dataset_version` 并从 dev 重新复核，旧 frozen 保留为历史版本；同版本 frozen 只允许已记录的一次最终验收；
 - 支持更多文档格式、会话历史与持久化；
 - 部署为可公开访问的演示服务。
 
@@ -480,3 +533,4 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 | v1.2 | 第一阶段工程化：统一应用服务与结构化返回、错误分类与重试/超时、索引配置版本化与安全重建、60 题可复现评测（4 组）、pytest 与 CI |
 | v1.3 | 第二阶段第一部分：题集审计（60 题逐题数据/词面与实体重合/近重复）、v3 schema 与新候选（32 条 review_pending）、answerability 分母与拒答/系统错误分离、分层基线、冻结规则与复核清单（frozen 待 owner 复核） |
 | v1.4 | 第二阶段第二部分：owner 整体确认 32 道新候选并冻结为 frozen（Vilin-G / 2026-12-30）、冻结记录与自动校验、frozen 正式离线检索基线（answerable Hit@3/4、MRR、nDCG；partial/unanswerable 与 system_error 分离且不伪造拒答）、legacy 60 保持 legacy_unreviewed、dev 为空及后续调参需另建开发集说明 |
+| v1.5 | 第二阶段第二部分：独立 dev 32 题（machine_reviewed，dev/frozen 隔离校验）、本地 CPU 真实语义 Embedding（BAAI/bge-small-zh-v1.5 固定 revision/指令/归一化/依赖与错误边界）、dev 全量基线与错例归因、预登记有限融合参数实验（真实负结果：关键词硬约束下保留 BM25）、frozen 一次性最终验收（重复运行被拒）与生成式拒答未评测声明 |

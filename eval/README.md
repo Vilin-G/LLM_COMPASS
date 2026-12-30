@@ -1,15 +1,15 @@
-# LLM Compass 评测与题集治理说明（第二阶段第一部分）
+# LLM Compass 评测与题集治理说明（第二阶段第一、二部分）
 
-本阶段目标不是提升检索分数，而是审计题集、建立可治理的数据 schema、重新整理指标分母，并在 owner 整体确认后冻结 32 道新候选、生成正式验收基线。当前 `frozen` 32 题（`c01`–`c32`），`dev` 为空，legacy 60 保持 `legacy_unreviewed`。
+第二阶段第一部分审计题集、建立可治理 schema、重新整理指标分母，并在 owner 整体确认后冻结 32 道候选；第二部分建立**独立 dev 32 题**（worker 生成+自动校验，非人工审核）、接入本地 CPU 真实语义 Embedding（`BAAI/bge-small-zh-v1.5`，固定 revision）、在 dev 上做错例归因与有限融合参数实验，最后对 frozen 只做一次静态检索最终验收。当前 `frozen` 32 题（`c01`–`c32`，`human_reviewed`）、`dev` 32 题（`d01`–`d32`，`machine_reviewed`），legacy 60 保持 `legacy_unreviewed`。
 
-范围约束：**未调整 RRF 参数、未更换 embedding（仍为离线 `hash-embed-v1`）、未做 Docker/压测、未修改简历 PDF、未改写原 60 题 gold**。
+范围约束：**未修改 frozen 题目/gold/历史结果、未用 frozen 调参、未做 Docker/压测、未修改简历 PDF、未改写原 60 题 gold**；dev 实验中的 hash 离线评测仍为 `hash-embed-v1`，真实语义实验明确使用 `BAAI/bge-small-zh-v1.5`，不混淆两者。
 
 ## 1. 文件地图
 
 | 文件 | 说明 |
 | --- | --- |
 | `eval/questions.json` | 原 60 题 legacy 历史基线；**保持原样不改** |
-| `eval/questions_governed.json` | v3 治理题集（`phase2-frozen-v1`）：legacy 60 题（`legacy_unreviewed`）+ frozen 32 题（`c01`–`c32`，`human_reviewed`）；`dev` 当前 0 题 |
+| `eval/questions_governed.json` | v3 治理题集（`phase2-frozen-v1-dev1`）：legacy 60 题（`legacy_unreviewed`）+ frozen 32 题（`c01`–`c32`，`human_reviewed`）+ dev 32 题（`d01`–`d32`，`machine_reviewed`） |
 | `llm_compass/eval_schema.py` | v3 schema 常量、迁移/兼容、gold/chunk 校验、split 防串集、冻结资格校验 |
 | `llm_compass/audit.py` | 可复现题集审计：分词口径、词面/实体重合、近重复、溯源、报告渲染 |
 | `llm_compass/evaluation.py` | 原 Hit/MRR/nDCG 函数保持兼容；新增 answerability 分母、多证据排名、拒答/系统错误分离指标 |
@@ -24,6 +24,14 @@
 | `eval/audit/STRATIFIED_BASELINE.md` | 分层基线报告与 BM25 关键词偏差审计结论 |
 | `eval/FREEZE_RULES.md` | legacy/dev/frozen 拆分、冻结前置条件与冻结后使用规则 |
 | `eval/REPORT.md` / `eval/results/offline_eval.json` | 原 `run_eval.py` 的 60 题历史离线基线（保留，新基线与它核对一致） |
+| `eval/PHASE2_RETRIEVAL.md` | 第二阶段第二部分总览：dev 隔离、真实语义模型精确版本、dev 结果/归因/融合选择规则/负结果、复现命令 |
+| `eval/experiments/DEV_REPORT.md` | 由 `eval/run_phase2_experiments.py` 生成的 dev 实验报告 |
+| `eval/experiments/fusion_search_space.json` | **运行前登记**的有限搜索空间、关键词硬约束与选择规则 |
+| `eval/results/phase2_dev_results.json` / `phase2_dev_selection.json` | dev 机器可读结果与选择结果（含逐题证据） |
+| `eval/FROZEN_ACCEPTANCE.md` / `eval/results/phase2_frozen_acceptance.json` | frozen 一次性最终验收报告与机器可读记录 |
+| `llm_compass/semantic.py` / `eval/download_semantic_model.py` | 本地真实语义嵌入后端、固定模型下载校验与错误边界 |
+| `llm_compass/experiments.py` / `eval/retrieval_harness.py` | @3 指标、归因、选择规则、逐题检索 harness |
+| `eval/run_phase2_experiments.py` / `eval/run_frozen_acceptance.py` | dev 实验入口（拒绝 frozen）与 frozen 一次性验收入口（重复运行被拒绝） |
 
 ## 2. 数据 Schema（v3）
 
@@ -31,13 +39,13 @@
 
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
-| `id` | 是 | 唯一题号；原 60 题保持 `q01`–`q60`，新候选 `c01`–`c32` |
+| `id` | 是 | 唯一题号；原 60 题保持 `q01`–`q60`，frozen 候选 `c01`–`c32`，dev `d01`–`d32` |
 | `query` | 是 | 问题原文（旧 `question` 通过显式迁移函数兼容） |
 | `answerability` | 是 | `answerable` / `partial` / `unanswerable` |
 | `query_type` | 是 | `keyword` / `paraphrase` / `multi_hop` / `mixed` / `partial` / `unanswerable` |
 | `gold` | 是 | 证据片段数组 `[{"file": "...", "span": "..."}]`；legacy 单证据，multi_hop 至少 2 个不同证据；unanswerable 为空数组 |
 | `split` | 是 | `legacy` / `dev` / `frozen` |
-| `review_status` | 是 | `legacy_unreviewed` / `candidate` / `review_pending` / `human_reviewed` / `rejected` |
+| `review_status` | 是 | `legacy_unreviewed` / `candidate` / `review_pending` / `human_reviewed` / `machine_reviewed` / `dev_unreviewed` / `rejected` |
 | `reference_answer` | 否 | 参考答案（候选提供；legacy 未补写） |
 | `answerability_basis` | partial/unanswerable 必填 | 基于 notes 原文的内容依据，不能是“检索没命中” |
 | `missing_aspects` | partial 必填 | notes 未覆盖、无法回答的部分列表 |
@@ -72,6 +80,7 @@
 - 旧 `semantic` 19 题中 14 题仍带强词面锚点（实体重合或 query 词覆盖 ≥0.5），仅 q08/q09 无词面锚点；旧题集整体 `query_token_coverage` 均值约 0.291；
 - 严格近重复阈值下发现 q45/q47；同模板/同主题候选与人工关注项见 `AUDIT_REPORT.md`；
 - 新候选 32 题：paraphrase 8、multi_hop 8、unanswerable 8、partial 8；全部 `frozen` + `human_reviewed`（`reviewed_by=Vilin-G`、`reviewed_at=2026-12-30`、整体确认）；`dev` 当前 0 题。
+- dev 32 题：keyword 8、paraphrase 8、multi_hop 8、partial 4、unanswerable 4；answerability：answerable 24 / partial 4 / unanswerable 4；全部 `split=dev` + `review_status=machine_reviewed`（worker 基于 notes 构造并通过自动校验，**非 owner 人工审核**）；dev/frozen 隔离检查通过（无共享 id/query/gold，最大跨 split query 相似度 0.227273，阈值 0.8）。
 
 ## 4. 指标分母与拒答/系统错误分离
 
@@ -100,14 +109,15 @@ python eval/run_governance_eval.py
 - 分层维度：旧标签/新题型、来源文档、词面重合桶（zero/low/medium/high）、实体锚点、legacy 类型 × 重合桶。
 - Frozen 32 题（owner 整体确认，正式验收静态检索基线）：answerable 16 题（paraphrase 8 + multi_hop 8）参与 Hit@3/4、MRR、nDCG；partial 8 题单独报告支持证据 Hit@4/recall@4（**不是 Hit@k**）；unanswerable 8 题不进入 Hit@k。四路离线结果（answerable 分母 16）：vector Hit@3 5/16、Hit@4 7/16、MRR 0.3438、nDCG 0.3663；BM25 10/16、11/16、0.4948、0.5433；hybrid 7/16、9/16、0.3958、0.4370；hybrid+rerank 8/16、11/16、0.4427、0.5034。
 - 拒答/系统错误边界：该基线仅运行离线检索（`hash-embed-v1`），不运行 LLM grade/生成；partial/unanswerable 的生成式拒答/处理结果明确标注“未评测”，**不伪造**；`system_errors` 单独统计（本次 0 条），不混入语义拒答分母或检索分母。
-- Dev 当前为空：后续调参/提示词/检索参数优化需另建开发集，**不得直接拿 frozen 调参**。
+- Dev 当前 32 题（`d01`–`d32`，`machine_reviewed`）：只用于开发迭代与 dev 调参；**不得直接拿 frozen 调参**；dev 结果见 `eval/experiments/DEV_REPORT.md` / `eval/PHASE2_RETRIEVAL.md`，真实语义模型与融合实验结果不混入上面的离线哈希 frozen 基线。
 - 关键词偏差审计结论（不强行下结论）：旧题集存在明显词面/实体锚定（strong 46/60）且旧 `semantic` 子集 BM25 仍 14/19 领先；但实验**不能证明 BM25 优势完全来自关键词偏差**——离线向量后端本身是词特征哈希而非语义模型，且 0/low 重合是相对 gold_span 而非整个 chunk，BM25 仍可能匹配 chunk 内其他查询词；frozen 新题在 paraphrase 子集上 BM25 仍领先，但离线后端非真语义模型，不能据此判定真实语义检索效果。需要真实语义 embedding 与端到端生成式评测才能最终判定。
 
 ## 6. 冻结与人工复核状态
 
 - **frozen 当前 32 题**（`c01`–`c32`，`human_reviewed`，`reviewed_by=Vilin-G`，`reviewed_at=2026-12-30`，`review_scope=holistic_32_candidates`）；冻结依据是 owner 整体确认（原话“我大致看过了，没什么问题感觉”），不等于逐题逐字段重审；自动 schema/gold/split 校验均通过（错误数 0）；
 - **legacy 60 条**全部保持 `split=legacy`、`review_status=legacy_unreviewed`，未标 `human_reviewed`；本次整体确认不包含 legacy 60 逐题重审，若未来纳入 frozen 仍需 owner 人工复核；
-- **dev 当前 0 题**：32 道候选已全部转入 frozen；后续开发迭代必须另建开发集，不得直接拿 frozen 调参；
+- **dev 当前 32 题**（`d01`–`d32`，`machine_reviewed`）：worker 基于 notes 原文构造并通过自动校验，非 owner 人工审核；不进入 frozen 最终验收，不得直接拿 frozen 调参；
+- **frozen 只做一次最终验收**：`eval/run_frozen_acceptance.py` 在 `status=completed` 后拒绝同 dataset 重跑（退出码 3），记录保留 commit/dataset_sha256/模型精确版本/参数/逐题证据；
 - 复核表见 `eval/audit/REVIEW_CHECKLIST.md`，冻结记录见 `eval/audit/FREEZE_RECORD.md`，规则见 `eval/FREEZE_RULES.md`。
 
 ## 7. 测试
@@ -116,4 +126,27 @@ python eval/run_governance_eval.py
 python -m pytest -q
 ```
 
-`tests/test_eval_governance.py` 覆盖：v3 schema、gold 原文/唯一/chunk 引用、split 防串集、frozen 资格（文件含人为构造未审核 frozen 被拒绝）、frozen 的 `reviewed_by`/`reviewed_at`/`review_basis` 与 legacy 隔离、answerability 分母只含 answerable、partial/unanswerable 不混入 Hit@k、拒答与系统错误分离、历史 60 题与归档兼容、审计/复核产物与冻结记录可复现、frozen 基线重复运行指标一致且不伪造生成式拒答。
+`tests/test_eval_governance.py` 覆盖：v3 schema、gold 原文/唯一/chunk 引用、split 防串集、frozen 资格（文件含人为构造未审核 frozen 被拒绝）、frozen 的 `reviewed_by`/`reviewed_at`/`review_basis` 与 legacy 隔离、answerability 分母只含 answerable、partial/unanswerable 不混入 Hit@k、拒答与系统错误分离、历史 60 题与归档兼容、审计/复核产物与冻结记录可复现、frozen 基线重复运行指标一致且不伪造生成式拒答、dev 32 题 `machine_reviewed` 与 dev/frozen 隔离。
+
+`tests/test_semantic.py` 覆盖：语义配置指纹（模型/revision/查询与文档指令/归一化/维度/依赖）、模型下载失败、依赖缺失、模型加载/维度不兼容、推理超时、批量顺序与 `normalize_embeddings` 传递、索引语义字段变更触发 `INDEX_INCOMPATIBLE`、以及绝不在错误时回退 hash。
+
+`tests/test_phase2_retrieval.py` 覆盖：dev/frozen 隔离校验（共享 id/query/gold、近重复、machine_reviewed 不可入 frozen）、错例归因各类别、融合配置选择规则的硬约束/平手/负结果、预登记有限搜索空间、逐题候选/融合/重排/延迟证据、frozen 一次性验收 guard。
+
+## 8. 第二阶段第二部分：Dev 实验、真实语义 Embedding 与 frozen 一次性验收
+
+- **Dev 集**：`d01`–`d32` 共 32 题（keyword 8 / paraphrase 8 / multi_hop 8 / partial 4 / unanswerable 4），`machine_reviewed`，worker 基于 notes 原文构造；自动 schema/gold/chunk/split 隔离校验通过，dev/frozen 无共享 id/query/gold、最大跨 split query 相似度 0.227273 < 0.8。**不是 owner 人工审核**。
+- **语义模型**：`BAAI/bge-small-zh-v1.5` @ `7999e1d3359715c523056ef9478215996d62a620`（MIT），`model.safetensors` 95,827,648 bytes，sha256 `354763b9...d5a026`，dim=512，pooling=cls，query instruction `为这个句子生成表示以用于检索相关文章：`，doc instruction 空，L2 归一化，CPU；依赖固定见 `requirements-semantic.txt`；模型缓存用户目录不入库。
+- **Dev 基线（answerable n=24，主指标 nDCG@3/Hit@3）**：hash vector 7/24, nDCG@3 0.2192；语义 vector 12/24, 0.3770；BM25 20/24, 0.6686；语义 hybrid 20/24, 0.6061；语义 hybrid+rerank 22/24, 0.7366；hash hybrid 10/24, 0.3189；hash hybrid+rerank 22/24, 0.7311。全部逐题候选/排名/融合前后/延迟/归因见 `eval/results/phase2_dev_results.json`。
+- **归因结论（dev）**：语义 vector 11 个 answerable 失败中 1 个候选召回不足、10 个池内排名靠后；语义 hybrid 相对语义 vector 改善 7 题且无损；语义 hybrid 相对 BM25 仅损害 d20（multi_hop）；语义 hybrid+rerank 相对语义 hybrid 改善 d20/d22 无损；数据/gold 问题 0 条（自动校验通过）。
+- **融合有限搜索（dev only）**：预登记 `fusion_search_space.json`：`candidate_k {10,20,30} × rrf_k {10,60}`（hybrid 6 个）+ `candidate_k {20,30} × rrf_k {10,60} × rerank_input_k {10,20}`（hybrid+rerank 8 个），共 14 个配置全部保留；关键词硬约束 `keyword Hit@3 >= BM25 keyword Hit@3` 且 `keyword nDCG@3 >= BM25 keyword nDCG@3 - 0.02`；主指标 answerable nDCG@3 → Hit@3 → MRR@3 → 延迟 → config_id。
+- **Dev 选择结果（真实负结果）**：14 个配置 keyword Hit@3 均为 8/8，但 keyword nDCG@3 最高 0.8914 < 0.9539-0.02=0.9339，全部不满足硬约束，因此 `selected=null`，`recommendation=keep_bm25_no_config_satisfied_keyword_constraint`。未在看过 dev 结果后修改搜索空间/约束；保留负结果，不强行上线复杂方案。
+- **Frozen 最终验收**：方案/代码冻结后只运行一次 `eval/run_frozen_acceptance.py`；结果与逐题证据见 `eval/FROZEN_ACCEPTANCE.md` / `eval/results/phase2_frozen_acceptance.json`。dev 规则选中为空时 `selected_dev_plan` 按预登记 fallback 为 BM25；同时对照全部 hash/语义基线与四路结果。未运行真实生成模型，partial/unanswerable 的生成式拒答指标标注**未评测**，不伪造。
+- **复现命令**：
+
+```bash
+pip install -r requirements-dev.txt
+pip install -r requirements-dev.txt -r requirements-semantic.txt   # 仅真实语义后端/实验需要
+python eval/download_semantic_model.py                            # 下载/校验固定 revision（用户缓存）
+python eval/run_phase2_experiments.py --semantic-local-files-only  # 只跑 dev；拒绝 frozen
+python eval/run_frozen_acceptance.py --semantic-local-files-only   # 冻结后仅运行一次；重复被拒
+```

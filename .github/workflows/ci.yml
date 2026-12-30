@@ -33,6 +33,7 @@ jobs:
           python -m compileall -q app.py api.py llm_compass eval tests scripts
           python -m json.tool eval/questions.json > /dev/null
           python -m json.tool eval/questions_governed.json > /dev/null
+          python -m json.tool eval/experiments/fusion_search_space.json > /dev/null
           test "$(python -c 'import json; print(len(json.load(open("eval/questions.json", encoding="utf-8"))))')" = "60"
           python eval/audit_questions.py --check
 
@@ -67,7 +68,7 @@ jobs:
           first = json.load(open("/tmp/gov_eval.json", encoding="utf-8"))
           second = json.load(open("/tmp/gov_eval2.json", encoding="utf-8"))
           assert first["legacy_compatibility"]["all_legacy_modes_match_stored"] is True
-          assert first["split_counts"] == {"legacy": 60, "dev": 0, "frozen": 32}
+          assert first["split_counts"] == {"legacy": 60, "dev": 32, "frozen": 32}
           assert first["frozen"]["all_human_reviewed"] is True
           assert first["frozen"]["status"] == "frozen_formal_baseline"
           assert first["frozen"]["reviewed_by"] == ["Vilin-G"]
@@ -123,7 +124,7 @@ jobs:
               assert summary["system_errors"]["count"] == 0
 
           check = json.load(open("eval/audit/review_checklist.json", encoding="utf-8"))
-          assert check["pending_human_review_count"] == 60
+          assert check["pending_human_review_count"] == 92
           assert check["frozen_count"] == 32
           assert all(
               item["review_status"] == "human_reviewed"
@@ -148,5 +149,14 @@ jobs:
               q["split"] == "legacy" and q["review_status"] == "legacy_unreviewed"
               for q in legacy
           )
+          dev = [q for q in dataset["questions"] if q["id"].startswith("d")]
+          assert len(dev) == 32
+          assert all(
+              q["split"] == "dev"
+              and q["review_status"] == "machine_reviewed"
+              and not q.get("reviewed_by")
+              for q in dev
+          )
+          assert dataset["dataset_version"] == "phase2-frozen-v1-dev1"
           print("governance eval ok")
           PY

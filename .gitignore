@@ -8,3 +8,7 @@ __pycache__/
 htmlcov/
 .idea/
 .env
+.model_cache/
+hf_cache/
+*.safetensors
+pytorch_model.bin

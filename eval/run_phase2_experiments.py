@@ -181,8 +181,17 @@ def _comparison_summary(
     for name, reference_id, candidate_id in pairs:
         if reference_id not in results_by_id or candidate_id not in results_by_id:
             continue
-        reference = results_by_id[reference_id]["per_question"]
-        candidate = results_by_id[candidate_id]["per_question"]
+        # 改善/受损样本只看 answerable 检索分母；partial/unanswerable 单列，不混入 Hit@k 对比
+        reference = [
+            row
+            for row in results_by_id[reference_id]["per_question"]
+            if row.get("answerability") == "answerable"
+        ]
+        candidate = [
+            row
+            for row in results_by_id[candidate_id]["per_question"]
+            if row.get("answerability") == "answerable"
+        ]
         output[name] = {
             "reference_config": reference_id,
             "candidate_config": candidate_id,
@@ -344,14 +353,39 @@ def _verdict_text(
         bm = bm25["by_query_type"].get(query_type) or {}
         sv = sem_vec["by_query_type"].get(query_type) or {}
         sh = sem_hyb["by_query_type"].get(query_type) or {}
+        sr = sem_rerank["by_query_type"].get(query_type) or {}
         lines.append(
             f"- 题型 `{query_type}`：BM25 Hit@3 {bm.get('hit_at_3')}/{bm.get('count')} "
             f"(nDCG@3 {bm.get('ndcg_at_3', 0):.3f})；语义 vector "
             f"{sv.get('hit_at_3')}/{sv.get('count')} "
             f"(nDCG@3 {sv.get('ndcg_at_3', 0):.3f})；语义 hybrid "
             f"{sh.get('hit_at_3')}/{sh.get('count')} "
-            f"(nDCG@3 {sh.get('ndcg_at_3', 0):.3f})。"
+            f"(nDCG@3 {sh.get('ndcg_at_3', 0):.3f})；语义 hybrid+rerank "
+            f"{sr.get('hit_at_3')}/{sr.get('count')} "
+            f"(nDCG@3 {sr.get('ndcg_at_3', 0):.3f})。"
         )
+    keyword_status = "未知"
+    if selection.get("selected_config"):
+        keyword_status = (
+            "存在满足关键词硬约束的配置；已按主指标/平手规则选出一个配置。"
+        )
+    else:
+        keyword_status = (
+            "没有任何候选配置同时满足关键词硬约束"
+            f"（keyword Hit@3 >= {selection['constraint']['bm25_keyword']['hit_at_3']}，"
+            f"keyword nDCG@3 >= "
+            f"{selection['constraint']['bm25_keyword']['ndcg_at_3'] - selection['constraint']['keyword_ndcg3_tolerance']:.4f}）；"
+            "因此按预登记规则放弃复杂方案，保留 BM25 并如实报告负结果。"
+        )
+    lines.append(f"- 关键词约束结论：{keyword_status}")
+    lines.append(
+        "- 对“BM25 优势是否仍存在”的谨慎回答：dev 上 keyword 子集 BM25 Hit@3 仍为 "
+        f"{bm25['by_query_type'].get('keyword', {}).get('hit_at_3')}/"
+        f"{bm25['by_query_type'].get('keyword', {}).get('count')}，"
+        "语义混合能追平 Hit@3 但 nDCG@3 仍低于 BM25；"
+        "paraphrase 上语义 hybrid/rerank 已超过 BM25；multi_hop 上 BM25 仍高于语义 vector/hybrid 默认，"
+        "但语义 hybrid+rerank 可超过 BM25。结论只针对当前 32 题 dev，不外推到 frozen。"
+    )
     selected = selection.get("selected_config")
     if selected:
         lines.append(
@@ -695,6 +729,21 @@ def run_dev_experiments(
     )
     attribution = _summarize_attribution(results_by_id)
 
+    selected_config_id = (selection.get("selected_config") or {}).get("config_id")
+    compact_grid_results: list[dict[str, Any]] = []
+    for entry in grid_results:
+        compact_rows: list[dict[str, Any]] = []
+        for row in entry["per_question"]:
+            compact = dict(row)
+            # 融合网格配置数量有限但共享同一 backend/candidate_k 候选池；基线与选中配置保留完整
+            # candidate_pools，其余网格配置保留逐题指标/各阶段 gold 名次/归因/延迟，避免 JSON 膨胀数倍。
+            if entry["config_id"] != selected_config_id:
+                compact.pop("candidate_pools", None)
+            compact_rows.append(compact)
+        compact_entry = dict(entry)
+        compact_entry["per_question"] = compact_rows
+        compact_grid_results.append(compact_entry)
+
     payload: dict[str, Any] = {
         "schema_version": "llm-compass-phase2-dev-experiments-v1",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -730,6 +779,11 @@ def run_dev_experiments(
             "frozen_note": (
                 "本实验只读取 split=dev；frozen 32 题未参与任何调参/选型/参数选择。"
             ),
+            "evidence_storage_note": (
+                "baselines 与（若存在）dev 选中配置保存完整逐题 candidate_pools（候选来源/排名/融合前后位置）；"
+                "其余 14 个融合网格配置保存逐题指标、各阶段 gold 名次、归因与延迟；"
+                "其候选池可由同一 backend/candidate_k 的基线或重跑脚本确定性重建。"
+            ),
             "generative_eval_note": (
                 "未运行真实生成模型；partial/unanswerable 的生成式拒答/处理结果未评测，不伪造。"
             ),
@@ -742,7 +796,9 @@ def run_dev_experiments(
             "config_path": DEFAULT_CONFIG,
             "config_version": config.get("config_version"),
             "search_space": config.get("search_space"),
-            "configs": grid_results,
+            "selected_config_id": selected_config_id,
+            "selected_result": results_by_id.get(selected_config_id) if selected_config_id else None,
+            "configs": compact_grid_results,
         },
         "selection": selection,
         "attribution": attribution,
@@ -801,17 +857,7 @@ def main(argv: list[str] | None = None) -> int:
         "config_path": DEFAULT_CONFIG,
         "config_version": payload["fusion_search"]["config_version"],
         "selection": payload["selection"],
-        "selected_result": (
-            next(
-                (
-                    entry
-                    for entry in payload["fusion_search"]["configs"]
-                    if entry["config_id"]
-                    == (payload["selection"].get("selected_config") or {}).get("config_id")
-                ),
-                None,
-            )
-        ),
+        "selected_result": payload["fusion_search"].get("selected_result"),
         "baseline_summaries": {
             config_id: result["summary"]
             for config_id, result in payload["baselines"].items()
