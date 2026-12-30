@@ -61,6 +61,13 @@ ERROR_SPECS: dict[str, ErrorSpec] = {
     "REQUEST_TIMEOUT": _spec(504, True, "请求处理超时"),
     "SERVICE_BUSY": _spec(503, True, "服务繁忙，暂时拒绝新请求"),
     "REQUEST_TOO_LARGE": _spec(413, False, "请求体过大"),
+    # 单管理员安全基线（第五阶段 B）：认证 / 会话 / 限流 / 注入拦截
+    "AUTH_REQUIRED": _spec(401, False, "需要登录后访问"),
+    "AUTH_FAILED": _spec(401, False, "用户名或密码不正确"),
+    "AUTH_NOT_CONFIGURED": _spec(503, False, "管理员认证尚未配置"),
+    "AUTH_RATE_LIMITED": _spec(429, True, "登录尝试过于频繁，请稍后再试"),
+    "REQUEST_RATE_LIMITED": _spec(429, True, "请求过于频繁，请稍后再试"),
+    "PROMPT_INJECTION_BLOCKED": _spec(403, False, "请求被安全策略拦截"),
     # 兜底
     "INTERNAL_ERROR": _spec(500, False, "服务内部错误"),
 }
@@ -130,6 +137,9 @@ class CompassError(Exception):
 
 _SECRET_PATTERN = re.compile(r"sk-[A-Za-z0-9_\-]{6,}")
 _AUTH_PATTERN = re.compile(r"(?i)(authorization\s*[:=]\s*bearer\s+)\S+")
+_COOKIE_PATTERN = re.compile(r"(?i)(cookie\s*[:=]\s*)[^\s;]+")
+_PASSWORD_FIELD_PATTERN = re.compile(r"(?i)((?:password|passwd|pwd)\s*[:=]\s*)\S+")
+_PASSWORD_HASH_PATTERN = re.compile(r"pbkdf2-sha256\$[^\s\"']+")
 
 
 def redact_secrets(text: str | None, secrets: Iterable[str] = ()) -> str | None:
@@ -143,6 +153,9 @@ def redact_secrets(text: str | None, secrets: Iterable[str] = ()) -> str | None:
             result = result.replace(str(secret), "***")
     result = _SECRET_PATTERN.sub("***", result)
     result = _AUTH_PATTERN.sub(r"\1***", result)
+    result = _COOKIE_PATTERN.sub(r"\1***", result)
+    result = _PASSWORD_FIELD_PATTERN.sub(r"\1***", result)
+    result = _PASSWORD_HASH_PATTERN.sub("***", result)
     return result
 
 

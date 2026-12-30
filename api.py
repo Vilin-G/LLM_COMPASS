@@ -13,12 +13,13 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from llm_compass.config import Settings
 from llm_compass.errors import CompassError, redact_secrets
 from llm_compass.metrics import MetricsRegistry
+from llm_compass.security import SESSION_COOKIE_NAME, AuthService
 from llm_compass.service import RAGService
 
 logger = logging.getLogger("llm_compass.api")
@@ -48,12 +49,20 @@ def _max_body_bytes(app: FastAPI) -> int:
         return 32768
 
 
-def _error_response(app: FastAPI, request: Request, exc: CompassError) -> JSONResponse:
+def _error_response(
+    app: FastAPI,
+    request: Request,
+    exc: CompassError,
+    extra_headers: dict[str, str] | None = None,
+) -> JSONResponse:
     request_id = getattr(request.state, "request_id", None) or _new_request_id()
+    headers = {"X-Request-ID": request_id}
+    if extra_headers:
+        headers.update(extra_headers)
     return JSONResponse(
         status_code=exc.http_status,
         content=exc.to_dict(request_id, _secrets_for(app)),
-        headers={"X-Request-ID": request_id},
+        headers=headers,
     )
 
 
@@ -61,18 +70,77 @@ def _secrets_for(app: FastAPI) -> list[str]:
     secrets: list[str] = []
     service = getattr(app.state, "service", None)
     settings = getattr(service, "settings", None)
-    if settings is not None and getattr(settings, "api_key", ""):
-        secrets.append(settings.api_key)
+    auth = getattr(app.state, "auth_service", None)
+    if settings is None and auth is not None:
+        settings = getattr(auth, "settings", None)
+    if settings is not None:
+        for attr in ("api_key", "admin_password_hash", "admin_api_token_hash"):
+            value = getattr(settings, attr, "")
+            if value:
+                secrets.append(str(value))
     env_key = os.getenv("DASHSCOPE_API_KEY", "")
     if env_key:
         secrets.append(env_key)
+    env_hash = os.getenv("ADMIN_PASSWORD_HASH", "")
+    if env_hash:
+        secrets.append(env_hash)
     return secrets
+
+
+def _auth_for(app: FastAPI) -> AuthService | None:
+    auth = getattr(app.state, "auth_service", None)
+    return auth if isinstance(auth, AuthService) else None
+
+
+def _auth_enforced(app: FastAPI, request: Request) -> bool:
+    auth = _auth_for(app)
+    if auth is None:
+        return False
+    return auth.is_enforced(request.scope.get("server"))
+
+
+def _principal(request: Request) -> dict[str, Any] | None:
+    principal = getattr(request.state, "principal", None)
+    return principal if isinstance(principal, dict) else None
+
+
+def _client_ip(app: FastAPI, request: Request) -> str:
+    auth = _auth_for(app)
+    client_host = request.client.host if request.client is not None else None
+    if auth is not None:
+        return auth.client_ip(request.headers, client_host)
+    return str(client_host or "unknown")
+
+
+# 公开路径：登录页、存活检查、就绪/健康最小状态（handler 内决定详情边界）。
+_PUBLIC_PATHS = {"/login", "/livez", "/readyz", "/health", "/favicon.ico"}
+# API 路径未登录返回 401 JSON（不重定向）；其余页面 GET 跳登录页。
+_API_PATHS = {"/ask", "/metrics", "/logout", "/docs", "/openapi.json"}
+
+
+def _auth_not_configured_error(missing: list[str] | None = None) -> CompassError:
+    return CompassError(
+        "AUTH_NOT_CONFIGURED",
+        "管理员认证尚未配置，服务拒绝对外提供问答",
+        details={"missing": missing or ["ADMIN_PASSWORD_HASH"]},
+        hint=(
+            "请在本机运行 python scripts/hash_admin_password.py 生成密码哈希，"
+            "写入 .env 的 ADMIN_PASSWORD_HASH 后重启（见 SECURITY.md）。"
+        ),
+    )
 
 
 class AskRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     question: str
+
+
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    username: str
+    password: str
 
 
 class AskResponse(BaseModel):
@@ -92,15 +160,30 @@ class AskResponse(BaseModel):
     partial_generation: dict[str, Any] | None = None
 
 
-def create_app(service: RAGService | None = None) -> FastAPI:
+def create_app(
+    service: RAGService | None = None,
+    auth_service: AuthService | None = None,
+) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if app.state.service is None:
             try:
                 settings = Settings.from_env()
-                app.state.service = RAGService.create(settings)
-                app.state.startup_error = None
-                logger.info("RAG 服务启动完成（索引 chunks=%s）", app.state.service.index_info.chunk_count)
+                if getattr(app.state, "auth_service", None) is None:
+                    app.state.auth_service = AuthService(settings)
+                auth = app.state.auth_service
+                if auth.is_enforced(None) and not auth.configured:
+                    # 对外/强制认证但未配置管理员：fail-closed（/readyz 503，
+                    # /ask 拒绝），不构建索引、不降级为无认证服务。
+                    app.state.service = None
+                    app.state.startup_error = _auth_not_configured_error()
+                    logger.error(
+                        "管理员认证未配置（AUTH_NOT_CONFIGURED）：强制认证模式拒绝启动问答服务"
+                    )
+                else:
+                    app.state.service = RAGService.create(settings)
+                    app.state.startup_error = None
+                    logger.info("RAG 服务启动完成（索引 chunks=%s）", app.state.service.index_info.chunk_count)
             except CompassError as exc:
                 app.state.service = None
                 app.state.startup_error = exc
@@ -141,12 +224,49 @@ def create_app(service: RAGService | None = None) -> FastAPI:
     )
     app.state.service = service
     app.state.startup_error = None
+    if auth_service is not None:
+        app.state.auth_service = auth_service
+    elif service is not None:
+        app.state.auth_service = AuthService(service.settings)
+        if app.state.auth_service.is_enforced(None) and not app.state.auth_service.configured:
+            app.state.startup_error = _auth_not_configured_error()
+    else:
+        app.state.auth_service = None
 
     @app.middleware("http")
     async def request_id_middleware(request: Request, call_next):
         request_id = _request_id_from_header(request.headers.get("X-Request-ID"))
         request.state.request_id = request_id
         started = time.perf_counter()
+        # 第五阶段 B 认证门：强制认证且未登录时，API 返回 401、页面跳 /login。
+        # 公开路径（/login、/livez、/readyz、/health 最小状态）放行由 handler
+        # 决定详情边界；reenabled 检查在 handler 内重复（纵深防御）。
+        auth = _auth_for(app)
+        request.state.principal = None
+        if auth is not None and auth.is_enforced(request.scope.get("server")):
+            principal = auth.authenticate(request.headers)
+            request.state.principal = principal
+            path = request.url.path
+            if path not in _PUBLIC_PATHS and principal is None:
+                auth.audit(
+                    "auth_failed",
+                    result="denied",
+                    ip=_client_ip(app, request),
+                    request_id=request_id,
+                    detail=path,
+                )
+                if path in _API_PATHS or path.startswith("/__admin") or request.method != "GET":
+                    problem = CompassError(
+                        "AUTH_REQUIRED",
+                        "需要登录后访问",
+                        hint="请先在 /login 登录（或使用单独生成的 API bearer token）。",
+                    )
+                    return _error_response(app, request, problem)
+                from urllib.parse import quote
+
+                return RedirectResponse(
+                    url=f"/login?next={quote(path, safe='/')}", status_code=302
+                )
         # 请求体上限：先看 Content-Length，再以实际读到的 body 长度为准（防伪造头）。
         if request.method in {"POST", "PUT", "PATCH"}:
             limit = _max_body_bytes(app)
@@ -191,6 +311,18 @@ def create_app(service: RAGService | None = None) -> FastAPI:
     @app.exception_handler(CompassError)
     async def compass_error_handler(request: Request, exc: CompassError):
         request_id = _request_id(request)
+        if exc.code == "PROMPT_INJECTION_BLOCKED":
+            auth = _auth_for(app)
+            if auth is not None:
+                principal = _principal(request)
+                auth.audit(
+                    "prompt_guard_blocked",
+                    result="blocked",
+                    subject=principal.get("username") if principal else None,
+                    ip=_client_ip(app, request),
+                    request_id=request_id,
+                    detail=",".join(str(c) for c in exc.details.get("categories", [])) or None,
+                )
         payload = exc.to_dict(request_id, _secrets_for(app))
         return JSONResponse(
             status_code=exc.http_status,
@@ -243,9 +375,40 @@ def create_app(service: RAGService | None = None) -> FastAPI:
             headers={"X-Request-ID": request_id},
         )
 
+    def _minimal_status(request: Request) -> tuple[bool, str]:
+        """最小就绪状态（仅状态与稳定码，不含任何配置/路径/索引详情）。"""
+
+        auth = _auth_for(app)
+        if (
+            auth is not None
+            and auth.is_enforced(request.scope.get("server"))
+            and not auth.configured
+        ):
+            # 强制认证（含仅由实际绑定地址触发的 auto 情形）但无凭据：不通过。
+            return False, "AUTH_NOT_CONFIGURED"
+        startup_problem = getattr(app.state, "startup_error", None)
+        if startup_problem is not None:
+            return False, str(getattr(startup_problem, "code", "DEPENDENCY_UNAVAILABLE"))
+        if getattr(app.state, "service", None) is None:
+            return False, "DEPENDENCY_UNAVAILABLE"
+        return True, "OK"
+
     @app.get("/health")
     def health(request: Request):
         request_id = _request_id(request)
+        # 强制认证模式下未登录仅返回最小状态；登录后/未启用认证返回详情
+        # （health_info 的 config 已脱敏为目录名级摘要，不含绝对路径/密钥）。
+        if _auth_enforced(app, request) and _principal(request) is None:
+            ready, code = _minimal_status(request)
+            return JSONResponse(
+                status_code=200 if ready else 503,
+                content={
+                    "status": "ready" if ready else "not_ready",
+                    "code": code,
+                    "request_id": request_id,
+                },
+                headers={"X-Request-ID": request_id},
+            )
         startup_problem = getattr(app.state, "startup_error", None)
         if startup_problem is not None:
             return JSONResponse(
@@ -300,8 +463,24 @@ def create_app(service: RAGService | None = None) -> FastAPI:
 
     @app.get("/readyz")
     def readyz(request: Request):
-        """Readiness：配置合法且索引就绪才 200；语义拒答不影响就绪状态。"""
+        """Readiness：配置合法且索引就绪才 200；语义拒答不影响就绪状态。
 
+        强制认证时未登录只返回最小状态（Docker 健康检查据此判活/判就绪，
+        且缺管理员配置时以 AUTH_NOT_CONFIGURED 503 fail-closed）；
+        登录后返回完整 health_info 详情。
+        """
+
+        if _auth_enforced(app, request) and _principal(request) is None:
+            ready, code = _minimal_status(request)
+            return JSONResponse(
+                status_code=200 if ready else 503,
+                content={
+                    "status": "ready" if ready else "not_ready",
+                    "code": code,
+                    "request_id": _request_id(request),
+                },
+                headers={"X-Request-ID": _request_id(request)},
+            )
         problem = _readiness_problem(request)
         if problem is not None:
             return problem
@@ -331,6 +510,106 @@ def create_app(service: RAGService | None = None) -> FastAPI:
             payload["startup_error_code"] = getattr(problem, "code", "DEPENDENCY_UNAVAILABLE")
         return payload
 
+    @app.get("/login")
+    def login_page():
+        return FileResponse(Path(__file__).resolve().parent / "static" / "login.html")
+
+    @app.post("/login")
+    def login(payload: LoginRequest, request: Request):
+        request_id = _request_id(request)
+        auth = _auth_for(app)
+        if auth is None or not auth.password_configured:
+            raise _auth_not_configured_error()
+        ip = _client_ip(app, request)
+        retry_after = auth.login_retry_after(payload.username, ip)
+        if retry_after > 0:
+            auth.audit(
+                "rate_limited", result="denied", subject=payload.username,
+                ip=ip, request_id=request_id, detail="login",
+            )
+            problem = CompassError(
+                "AUTH_RATE_LIMITED",
+                "登录尝试过于频繁，请稍后再试",
+                details={"retry_after_seconds": retry_after},
+                hint="连续登录失败已触发限流；请等待窗口结束后再试（管理员本人从其他网络登录不受影响）。",
+            )
+            return _error_response(
+                app, request, problem, {"Retry-After": str(retry_after)}
+            )
+        if not auth.verify_login(payload.username, payload.password):
+            auth.record_login_failure(payload.username, ip)
+            auth.audit(
+                "login_failed", result="denied", subject=payload.username,
+                ip=ip, request_id=request_id, detail="credentials",
+            )
+            raise CompassError(
+                "AUTH_FAILED",
+                "用户名或密码不正确",
+                hint="请核对管理员用户名与密码；多次失败会触发短暂限流。",
+            )
+        auth.clear_login_failures(payload.username, ip)
+        # 登录轮换：若请求携带旧会话 Cookie，先撤销旧会话再发新 token。
+        old_token = auth.cookie_token_from_headers(request.headers)
+        if old_token:
+            auth.sessions.revoke(old_token)
+        token = auth.sessions.create(auth.username)
+        auth.audit(
+            "login_success", result="ok", subject=auth.username,
+            ip=ip, request_id=request_id, detail="cookie",
+        )
+        response = JSONResponse(
+            content={"status": "ok", "username": auth.username, "request_id": request_id},
+            headers={"X-Request-ID": request_id},
+        )
+        idle_seconds = int(getattr(auth.settings, "session_idle_seconds", 1800))
+        response.set_cookie(
+            SESSION_COOKIE_NAME,
+            token,
+            max_age=idle_seconds,
+            path="/",
+            httponly=True,
+            samesite="lax",
+            secure=auth.cookie_secure(scheme=request.url.scheme, headers=request.headers),
+        )
+        return response
+
+    @app.post("/logout")
+    def logout(request: Request):
+        request_id = _request_id(request)
+        auth = _auth_for(app)
+        principal = _principal(request)
+        if auth is not None:
+            old_token = auth.cookie_token_from_headers(request.headers)
+            if old_token:
+                auth.sessions.revoke(old_token)
+            auth.audit(
+                "logout",
+                result="ok",
+                subject=principal.get("username") if principal else auth.username,
+                ip=_client_ip(app, request),
+                request_id=request_id,
+                detail="cookie" if old_token else "bearer-or-anonymous",
+            )
+        response = JSONResponse(
+            content={"status": "ok", "request_id": request_id},
+            headers={"X-Request-ID": request_id},
+        )
+        secure = (
+            auth.cookie_secure(scheme=request.url.scheme, headers=request.headers)
+            if auth is not None
+            else False
+        )
+        response.set_cookie(
+            SESSION_COOKIE_NAME,
+            "",
+            max_age=0,
+            path="/",
+            httponly=True,
+            samesite="lax",
+            secure=secure,
+        )
+        return response
+
     @app.get("/")
     def index():
         return FileResponse(Path(__file__).resolve().parent / "static" / "index.html")
@@ -338,6 +617,15 @@ def create_app(service: RAGService | None = None) -> FastAPI:
     @app.post("/ask", response_model=AskResponse)
     def ask(payload: AskRequest, request: Request):
         request_id = _request_id(request)
+        auth = _auth_for(app)
+        enforced = _auth_enforced(app, request)
+        principal = _principal(request)
+        if enforced and principal is None:
+            raise CompassError(
+                "AUTH_REQUIRED",
+                "需要登录后访问",
+                hint="请先在 /login 登录（或使用单独生成的 API bearer token）。",
+            )
         if getattr(app.state, "startup_error", None) is not None:
             raise app.state.startup_error
         current_service = getattr(app.state, "service", None)
@@ -347,6 +635,27 @@ def create_app(service: RAGService | None = None) -> FastAPI:
                 "问答服务尚未初始化",
                 hint="检查服务端启动日志与配置。",
             )
+        if enforced and auth is not None and principal is not None:
+            # 问答限流（管理员+IP 固定窗口）；与全局并发背压 SERVICE_BUSY
+            # 是两层独立保护，超限返回 429 + Retry-After。
+            allowed, retry_after = auth.ask_try_acquire(
+                str(principal.get("username") or auth.username), _client_ip(app, request)
+            )
+            if not allowed:
+                auth.audit(
+                    "rate_limited", result="denied",
+                    subject=str(principal.get("username") or auth.username),
+                    ip=_client_ip(app, request), request_id=request_id, detail="ask",
+                )
+                problem = CompassError(
+                    "REQUEST_RATE_LIMITED",
+                    "请求过于频繁，请稍后再试",
+                    details={"retry_after_seconds": retry_after},
+                    hint="问答窗口内请求过多；请等待 Retry-After 秒数后重试（压测演示可调大 ASK_RATE_LIMIT）。",
+                )
+                return _error_response(
+                    app, request, problem, {"Retry-After": str(retry_after)}
+                )
         # API 层零等待背压：满载立即 SERVICE_BUSY，不把请求堆进无界队列。
         result = current_service.ask(
             payload.question, request_id=request_id, slot_wait_seconds=0.0

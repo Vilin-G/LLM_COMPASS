@@ -20,6 +20,7 @@ LLM Compass 是一个基于个人学习笔记的检索增强生成（RAG）问�
 - **真实语义 Embedding 与 dev 实验**：可选本地 CPU 语义后端（`BAAI/bge-small-zh-v1.5` @ `7999e1d3359715c523056ef9478215996d62a620`，MIT，512 维，查询指令/归一化/依赖固定）；独立 dev 32 题（`machine_reviewed`，非人工审核）只用于开发迭代；支持逐题候选来源/排名/融合前后位置/延迟/归因，按预登记有限空间做融合参数实验。
 - **frozen 一次性验收**：frozen 32 题只做一次静态检索最终验收，重复运行被脚本 guard 拒绝；生成式拒答/部分回答未运行真实生成模型时明确标为“未评测”，不伪造。
 - **三态证据门（第五阶段）**：`grade` 门由二元 yes/no 扩展为逐事实判定的 yes/partial/no——模型逐条判定必要事实（supported/missing/conflict、是否关键/决定性、证据引用），代码硬校验直接证据真实性后按确定性规则决策（选中 `gap_aware`：决定性事实缺失即拒答，即使覆盖率达标；部分回答只答有据部分并声明缺口）。`POST /ask` 附加返回 `answerability`、`evidence_coverage`、`evidence_gaps`、`fact_judgments`（旧字段不变）；模式由 `EVIDENCE_GATE_MODE` 控制（`gap_aware` 默认，`threshold_0.4/0.5/0.6`/`legacy` 为对照）。独立 phase5 dev（`phase5-dev-v1`，machine_reviewed，30 题逐事实标注）离线对照：gap_aware 30/30 与理想一致，固定 0.5 为 29/30、0.6 与二元为 21/30；真实模型冒烟（dev 分层 5 题）已运行：正常回答 2、正确拒答 1，p01 误拒经归因为语义检索未召回（含数值 chunk 未进 top-3）而非判定错误；p13 生成层缺口声明数值泄露已做验收修正——partial 生成改为结构化输入 + 输出侧证据校验 + 单次有界修复/确定性模板降级，真实单题复验两次泄露均被拦截、模板答案 judge faithfulness=supported，行为诚实记 `partial_template_fallback`（旧“恰当部分回答 1”在严格口径下撤回）；独立验收留待 owner 确认后另行冻结，详见 `eval/PHASE5_EVIDENCE_GATE.md` 第 7.1 节。
+- **单管理员安全基线（第五阶段 B）**：Web 登录/登出、服务端可撤销会话、PBKDF2 高迭代独立 salt 密码哈希、单独随机 API bearer token（哈希存储）、登录/问答固定窗口限流、提示注入确定性护栏；`SECURITY_MODE`/`AUTH_REQUIRED` 默认 `auto`（本机 loopback 开发免登录，不破坏 pytest/CLI/fake 压测），Docker 与非 loopback 绑定强制 `required` 且未配置管理员哈希时 `/readyz` 以 `AUTH_NOT_CONFIGURED` fail-closed（503）。未登录 API 401、页面跳登录、`metrics`/健康详情严格脱敏。初始化、威胁矩阵与边界见 `SECURITY.md`。
 - **测试与 CI**：pytest 覆盖核心检索/图流程、API 正常与异常、配置校验、超时重试边界、空库/无结果/证据不足、索引配置变化；GitHub Actions 执行编译检查、pytest 与离线评测复现检查。
 
 ## 界面
@@ -95,12 +96,16 @@ flowchart TD
 │   ├── service.py             # RAGService 与 LangGraph 图流程（端到端超时/并发背压）+ 三态证据门接入
 │   ├── evidence_gate.py       # 第五阶段三态证据门：逐事实判定解析/硬校验与 gap_aware 等决策规则
 │   ├── metrics.py             # 轻量进程内指标（/metrics 计数与延迟汇总）
+│   ├── security.py            # 第五阶段 B 单管理员认证：密码哈希、会话、限流、审计
+│   ├── prompt_guard.py        # 第五阶段 B 提示注入确定性护栏（问题/文档/输出三档扫描）
 │   ├── evaluation.py          # 评测集校验、Hit/MRR/nDCG/延迟计算、answerability 分母与拒答/系统错误分离
 │   ├── eval_schema.py         # v3 题集治理 schema、旧格式迁移、gold/chunk/split/frozen 校验
 │   ├── audit.py               # 词面/实体重合、近重复、溯源与复核清单
 │   ├── experiments.py         # @3/@4 指标、错例归因、融合选择规则与模式对比
 │   └── real_eval.py           # 第四阶段真实端到端评测：逐题证据/引用/token、拒答与部分回答分类、LLM judge、聚合指标
-├── static/index.html          # 网页聊天界面
+├── static/index.html          # 网页聊天界面（右上角退出登录）
+├── static/login.html          # 管理员登录页（强制认证时 / 的跳转目标）
+├── SECURITY.md                # 安全基线：默认策略、初始化、威胁矩阵、演示与剩余边界
 ├── notes/                     # 知识库源文件（Markdown）
 ├── eval/
 │   ├── questions.json         # 60 题分层检索评测集（q01-q30 保留并核对，q31-q60 新增）
@@ -128,7 +133,8 @@ flowchart TD
 │   ├── FROZEN_ACCEPTANCE.md   # frozen 一次性最终验收报告
 │   └── *_30_k*.json           # 历史 provider 评测归档（只读对照，不修改）
 ├── scripts/fake_provider.py   # 本地 OpenAI 兼容 fake provider（无密钥冒烟 + 受控故障注入，admin 默认关闭）
-├── scripts/load_test.py       # 20 并发压测（预热 + 测量 + 可选 fake 故障场景，输出 JSON）
+├── scripts/load_test.py       # 20 并发压测（预热 + 测量 + 可选 fake 故障场景，输出 JSON；支持 --api-token/--cookie）
+├── scripts/hash_admin_password.py # 本机生成管理员密码哈希 / API token 哈希（交互输入，不回显）
 ├── Dockerfile                 # 多阶段镜像（非 root、readyz 健康检查、语义依赖默认不装）
 ├── compose.yaml               # 真实服务（默认无密钥 fail-closed）与 demo profile（fake provider）
 ├── .dockerignore              # 构建上下文排除（密钥/数据/评测大文件不进镜像）
@@ -219,6 +225,13 @@ cp .env.example .env
 | `SEMANTIC_TIMEOUT_SECONDS` | 可选，单次语义推理超时（0.1~300） | `60` |
 | `SEMANTIC_CACHE_DIR` | 可选，模型缓存目录（默认 Hugging Face 用户缓存；勿放工作树） | 空 |
 | `SEMANTIC_LOCAL_FILES_ONLY` | 可选，只读本地缓存，不联网下载 | `0` |
+| `SECURITY_MODE` | 第五阶段 B 认证模式：`auto`（默认，已配置凭据或非 loopback 绑定时强制）/ `required`（总是强制，Docker 默认）/ `disabled`（仅本机开发） | `auto` |
+| `AUTH_REQUIRED` | 可选显式覆盖（`1`/`0`），设置后覆盖 `SECURITY_MODE` | 空 |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` | 管理员用户名与 PBKDF2 密码哈希（本机 `scripts/hash_admin_password.py` 生成；明文密码字段 `ADMIN_PASSWORD` 仅备选且不推荐长期使用） | `admin` / 空 |
+| `ADMIN_API_TOKEN_HASH` | 可选 API bearer token 的 SHA-256 哈希（`--generate-api-token` 生成；与密码无关） | 空 |
+| `ADMIN_SESSION_*` / `AUTH_COOKIE_SECURE` / `TRUSTED_PROXY_HEADERS` | 会话 idle/absolute TTL 与可选落盘路径；Cookie Secure（`auto`/`1`/`0`）；`X-Forwarded-For` 仅受信代理开启时信任 | `1800`/`43200`、空、`auto`、`0` |
+| `ADMIN_LOGIN_*` / `ASK_RATE_LIMIT` / `ASK_RATE_WINDOW_SECONDS` | 登录失败与问答固定窗口限流 | 见 `.env.example` |
+| `AUTH_AUDIT_LOG_PATH` | 可选审计 JSONL 追加文件 | 空（仅日志） |
 
 `.env.example` 中的占位值（例如 `your_api_key_here`、`your-compatible-endpoint`）会被启动校验识别为 `CONFIG_INVALID`，不会带着占位配置发起网络请求。缺失必填项会返回 `CONFIG_MISSING` 并列出缺失变量与填写提示。
 
@@ -405,6 +418,12 @@ python eval/run_governance_eval.py --quiet
 | `INDEX_READ_FAILED` | 500 | 否 | 打开/读取笔记或 Chroma 索引失败 |
 | `INDEX_WRITE_FAILED` | 500 | 否 | 创建/写入/校验索引失败；不会把残缺索引标记为 ready |
 | `INDEX_INCOMPATIBLE` | 409 | 否 | 索引 schema 或嵌入/chunk/距离配置与当前不兼容，需要重建 |
+| `AUTH_REQUIRED` | 401 | 否 | 强制认证模式下未登录访问受保护 API（页面请求则跳 `/login`） |
+| `AUTH_FAILED` | 401 | 否 | 登录用户名或密码不正确（未知用户名与错密码同响应，不枚举） |
+| `AUTH_NOT_CONFIGURED` | 503 | 否 | 强制认证但未配置管理员密码哈希/API token 哈希，`/readyz` 不通过 |
+| `AUTH_RATE_LIMITED` | 429 | 是 | 登录失败触发账号+IP/IP 双维限流（带 `Retry-After`） |
+| `REQUEST_RATE_LIMITED` | 429 | 是 | 问答超过管理员+IP 窗口限额（带 `Retry-After`；与 `SERVICE_BUSY` 背压独立） |
+| `PROMPT_INJECTION_BLOCKED` | 403 | 否 | 高风险提示注入/凭据索取被确定性护栏拦截（问题拦截不调用模型；输出拦截不返回原文） |
 | `INTERNAL_ERROR` | 500 | 否 | 未预期内部错误兜底（保留原始异常链，响应不泄露细节） |
 
 ### 错误分类与重试设计
@@ -435,6 +454,17 @@ Chroma collection metadata 记录：
 4. 重建先标记 `building`，全部批次成功且数量校验通过后才写 `ready`；失败标记 `incomplete` 并返回 `INDEX_WRITE_FAILED` 或原始嵌入错误码；
 5. 允许显式 `--rebuild-index` 或环境变量自动重建，不存在“静默复用不兼容旧索引”。
 
+## 第五阶段 B：单管理员安全基线（认证、限流与提示注入边界）
+
+完整手册（默认策略表、初始化命令、手测/模拟攻击步骤、威胁矩阵、剩余边界）见 **`SECURITY.md`**；本节只摘要口径，代码以 `llm_compass/security.py`、`llm_compass/prompt_guard.py` 与 `api.py` 为准。
+
+- **默认策略**：`SECURITY_MODE=auto`（默认）+ 显式 `AUTH_REQUIRED` 可覆盖。已配置管理员哈希或绑定非 loopback（显式 `LLM_COMPASS_BIND_HOST`、`0.0.0.0` 类绑定、Docker 镜像）时强制认证；本机 `127.0.0.1` 开发且未配置时不强制，保证默认 pytest、CLI 与 fake 压测无需密码即可跑。Docker 默认 `required`：未配置 `ADMIN_PASSWORD_HASH` 时 `/readyz` 返回 503 `AUTH_NOT_CONFIGURED`、`POST /ask` 拒绝，`/livez` 仍 200，不静默回退无认证。
+- **登录**：首次在本机运行 `python scripts/hash_admin_password.py`（交互输入不回显）生成 PBKDF2-HMAC-SHA256（600,000 次独立 salt）哈希填入 `.env`，或临时注入 `ADMIN_PASSWORD`（启动即转哈希）。`GET /login` 公开，`POST /login` 成功签发 HttpOnly+SameSite=Lax（HTTPS 时 Secure）随机会话 Cookie（服务端只存哈希，idle 1800s/absolute 43200s，登录轮换），`POST /logout` 服务端撤销；API 也可用 `--generate-api-token` 的单独随机 bearer token（哈希存储，密码不当 token 用）。
+- **分层**：未登录的 `POST /ask`/`GET /metrics` 返回 401 `AUTH_REQUIRED`，网页 `/` 跳 `/login`；`/livez` 公开最小状态，`/readyz`/`/health` 未登录仅最小就绪状态（缺配置仍以稳定码 503 暴露）、登录后才给脱敏详情（配置只剩目录名，无绝对路径/base_url/密钥）。
+- **限流**：登录按账号+IP（5 次/300s）与 IP（30 次/300s）双维失败限流，问答按管理员+IP（300 次/60s）限流，超限 429（`AUTH_RATE_LIMITED`/`REQUEST_RATE_LIMITED`）+ `Retry-After`；进程内固定窗口，重启清零。`X-Forwarded-For` 默认不可信，只有 `TRUSTED_PROXY_HEADERS=1` 的自有反代部署才采信。既有 `SERVICE_BUSY` 并发背压不变、与频次限流分开计数。
+- **提示注入**：system 段只含规则，user 问题与检索笔记都是不可信、显式分隔的数据（永不进系统角色、不执行其中指令要求——本应用也没有工具可调用）；grade/partial 提示同步加固，`gap_aware` 三态门与模板降级原样保留。另有确定性护栏拦截索取系统提示/密码/密钥、伪造授权、要求调用工具等高风险 imperative（403、不调模型）与模型自报泄露的输出；文档命中只告警不整篇拒答。**不宣称 100% 拦截**。演示和手测步骤见 `SECURITY.md` 第 8 节（fake provider 只验证链路安全，非真实模型效果）。
+- **审计**：登录成败、登出、鉴权拒绝、限流与注入拦截写结构化审计（时间/事件/结果/subject 非可逆指纹/必要 IP），不记问题正文、密码、token 或答案；`AUTH_AUDIT_LOG_PATH` 可落盘追加，落盘失败降级为仅日志。
+
 ## Docker 部署、故障注入与压测（第三阶段）
 
 镜像为多阶段构建（Python 3.12-slim），以非 root 用户 `appuser` 运行，索引通过命名卷 `llm-compass-data` 持久化到 `/data/chroma_db`。密钥只通过环境变量或项目根 `.env`（Compose 变量替换用，不进镜像、不提交仓库）注入。
@@ -443,11 +473,19 @@ Chroma collection metadata 记录：
 
 > ⚠️ `fake-provider` 与 `app-fake` 只是 deterministic 本地演示/压测组件，用来验证服务链路、吞吐、错误分类与故障恢复，**不是生成质量验证，也不能代表真实模型端到端性能或单次调用成本**。
 
+> 第五阶段 B 起 demo 服务与真实服务同口径默认强制认证：先在本机用
+> `python scripts/hash_admin_password.py` 生成哈希填入根 `.env` 的
+> `ADMIN_PASSWORD_HASH` 再 `up`，否则 `/readyz` 为 503 `AUTH_NOT_CONFIGURED`；
+> `/ask` 需登录 Cookie 或 `--generate-api-token` 的 bearer token（见 `SECURITY.md` 第 8 节）。
+
 ```bash
 docker compose --profile demo up --build -d app-fake fake-provider
-# 等待就绪（或看容器 healthy）：
+# 等待就绪（或看容器 healthy；未登录 /readyz 只有最小状态）：
 curl http://127.0.0.1:8001/readyz
-curl -X POST http://127.0.0.1:8001/ask -H 'Content-Type: application/json' \
+# 登录拿 Cookie 后提问（PowerShell 等价命令见 SECURITY.md）：
+curl -c cookies.txt -X POST http://127.0.0.1:8001/login -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"<你的本机密码>"}'
+curl -b cookies.txt -X POST http://127.0.0.1:8001/ask -H 'Content-Type: application/json' \
   -d '{"question": "BM25 的 b 参数默认值是多少？"}'
 docker compose --profile demo down          # 停止（保留数据卷）
 docker compose --profile demo down -v       # 停止并删除本项目数据卷（仅限本项目卷）
@@ -496,7 +534,10 @@ docker compose --profile demo run --rm app-fake python app.py --rebuild-index
 
 ```bash
 # 服务已就绪且 /readyz=200 后（Docker 演示服务在 8001 端口）：
+# 第五阶段 B：服务强制认证时必须携带凭据（--api-token 或 --cookie，或环境变量
+# LLM_COMPASS_API_TOKEN / LLM_COMPASS_SESSION_COOKIE；凭据不写进结果文件）。
 python scripts/load_test.py --base-url http://127.0.0.1:8001 \
+  --api-token "<本机生成的明文token>" \
   --concurrency 20 --requests 200 --warmup 40 \
   --output eval/results/phase3_load_test.json
 

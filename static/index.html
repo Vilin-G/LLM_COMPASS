@@ -111,6 +111,7 @@
       <span>模型 <b>由 .env 配置（示例 qwen-max）</b></span>
       <span>向量库 <b>Chroma</b></span>
       <span>编排 <b>LangGraph</b></span>
+      <button type="button" id="logout" style="border:1px solid var(--line);background:#fff;color:var(--ink-2);border-radius:999px;padding:4px 12px;font-size:12px;cursor:pointer">退出登录</button>
     </div>
   </header>
 
@@ -172,6 +173,10 @@ const $ = (id) => document.getElementById(id);
 const state = { running: false, answer: "", timer: null, startedAt: 0 };
 
 $("form").addEventListener("submit", (e) => { e.preventDefault(); run(); });
+$("logout").addEventListener("click", async () => {
+  try { await fetch("/logout", { method: "POST" }); } catch { /* 无会话模式下也跳登录页 */ }
+  location.href = "/login";
+});
 $("samples").addEventListener("click", (e) => {
   const chip = e.target.closest(".chip");
   if (!chip || state.running) return;

@@ -14,6 +14,7 @@ from urllib.parse import urlparse
 from dotenv import load_dotenv
 
 from .errors import CompassError
+from .security import hash_password, parse_password_hash
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -59,6 +60,13 @@ _PLACEHOLDER_HOSTS = {"your-compatible-endpoint", "your-compatible-endpoint.exam
 API_KEY_ENV_NAMES = ("DASHSCOPE_API_KEY", "OPENAI_API_KEY", "LLM_API_KEY")
 BASE_URL_ENV_NAMES = ("DASHSCOPE_BASE_URL", "OPENAI_BASE_URL", "LLM_BASE_URL")
 CHAT_MODEL_ENV_NAMES = ("CHAT_MODEL", "LLM_MODEL")
+
+
+def re_fullmatch_hex64(value: str) -> bool:
+    """是否为 64 位小写十六进制字符串（API token 的 SHA-256 哈希形态）。"""
+
+    text = str(value or "")
+    return len(text) == 64 and all(ch in "0123456789abcdef" for ch in text)
 
 
 def base_url_source_type(base_url: str) -> str:
@@ -126,6 +134,27 @@ class Settings:
     request_timeout_seconds: float = 180.0
     max_concurrent_requests: int = 20
     max_request_body_bytes: int = 32768
+    # 第五阶段 B 单管理员安全基线（解析规则见 llm_compass/security.py:is_enforced）。
+    # security_mode: auto（默认：已配置凭据或非 loopback 绑定时强制认证，
+    # 本机 loopback 开发关闭）/ required（总是强制）/ disabled（总是关闭，
+    # 仅限本机开发）；AUTH_REQUIRED 显式设置时覆盖 security_mode。
+    security_mode: str = "auto"
+    auth_required: bool | None = None
+    bind_host: str = ""
+    admin_username: str = "admin"
+    admin_password_hash: str = field(default="", repr=False)
+    admin_api_token_hash: str = field(default="", repr=False)
+    session_store_path: str = ""
+    session_idle_seconds: int = 1800
+    session_absolute_seconds: int = 43200
+    auth_cookie_secure: bool | None = None
+    trusted_proxy_headers: bool = False
+    login_max_failures: int = 5
+    login_ip_max_attempts: int = 30
+    login_window_seconds: int = 300
+    ask_rate_limit: int = 300
+    ask_rate_window_seconds: int = 60
+    audit_log_path: str = ""
 
     @classmethod
     def offline(
@@ -238,12 +267,16 @@ class Settings:
             "candidate_k": self.candidate_k,
             "rrf_k": self.rrf_k,
             "distance_space": self.distance_space,
-            "notes_dir": str(self.notes_dir),
-            "chroma_dir": str(self.chroma_dir),
+            # 只暴露目录名不暴露本机绝对路径（health/metrics 脱敏要求）。
+            "notes_dir_name": Path(self.notes_dir).name,
+            "chroma_dir_name": Path(self.chroma_dir).name,
             "request_timeout_seconds": self.request_timeout_seconds,
             "max_concurrent_requests": self.max_concurrent_requests,
             "max_request_body_bytes": self.max_request_body_bytes,
             "evidence_gate_mode": self.evidence_gate_mode,
+            "security_mode": str(self.security_mode).lower(),
+            "auth_configured": bool(self.admin_password_hash or self.admin_api_token_hash),
+            "trusted_proxy_headers": bool(self.trusted_proxy_headers),
         }
 
     @classmethod
@@ -547,6 +580,122 @@ class Settings:
                 cache_path = BASE_DIR / cache_path
             semantic_cache_dir = str(cache_path)
 
+        # ---- 第五阶段 B 单管理员安全基线配置 ----
+        security_mode = (get("SECURITY_MODE") or "auto").lower()
+        if security_mode not in {"auto", "required", "disabled"}:
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"SECURITY_MODE={security_mode!r} 不受支持，只能是 auto / required / disabled",
+                details={"field": "SECURITY_MODE", "allowed": ["auto", "required", "disabled"]},
+                hint="本机开发可用 auto 或 disabled；Docker/对外服务必须用 required。",
+            )
+        auth_required_raw = get("AUTH_REQUIRED")
+        auth_required: bool | None = None
+        if auth_required_raw:
+            lowered_auth = auth_required_raw.lower()
+            if lowered_auth in {"1", "true", "yes", "on"}:
+                auth_required = True
+            elif lowered_auth in {"0", "false", "no", "off"}:
+                auth_required = False
+            else:
+                raise CompassError(
+                    "CONFIG_INVALID",
+                    f"AUTH_REQUIRED={auth_required_raw!r} 不是合法布尔值",
+                    details={"field": "AUTH_REQUIRED", "value": auth_required_raw},
+                    hint="AUTH_REQUIRED 可用 1/0；留空表示跟随 SECURITY_MODE。",
+                )
+        bind_host = (
+            get("LLM_COMPASS_BIND_HOST") or get("APP_HOST") or get("BIND_HOST")
+        )
+
+        def read_secret_file(env_name: str, *, strip_all: bool = True) -> str:
+            raw_path = get(env_name)
+            if not raw_path:
+                return ""
+            file_path = Path(raw_path)
+            if not file_path.is_absolute():
+                file_path = BASE_DIR / file_path
+            try:
+                content = file_path.read_text(encoding="utf-8")
+            except OSError as exc:
+                raise CompassError(
+                    "CONFIG_INVALID",
+                    f"{env_name} 指向的 secret 文件不可读",
+                    details={"field": env_name},
+                    hint="请确认文件存在且权限正确；不要把 secret 文件提交到仓库。",
+                ) from exc
+            return content.strip() if strip_all else content.rstrip("\r\n")
+
+        resolved_password_hash = read_secret_file("ADMIN_PASSWORD_HASH_FILE") or get(
+            "ADMIN_PASSWORD_HASH"
+        )
+        plaintext_password = read_secret_file("ADMIN_PASSWORD_FILE", strip_all=False) or get_raw(
+            "ADMIN_PASSWORD"
+        )
+        if resolved_password_hash:
+            if parse_password_hash(resolved_password_hash) is None:
+                raise CompassError(
+                    "CONFIG_INVALID",
+                    "管理员密码哈希格式不合法（应为 pbkdf2-sha256$iterations$salt$hash）",
+                    details={"field": "ADMIN_PASSWORD_HASH"},
+                    hint="请在本机运行 python scripts/hash_admin_password.py 生成哈希后填入。",
+                )
+        elif plaintext_password:
+            if len(plaintext_password) < 12:
+                raise CompassError(
+                    "CONFIG_INVALID",
+                    "ADMIN_PASSWORD 长度至少 12 个字符",
+                    details={"field": "ADMIN_PASSWORD"},
+                    hint="请使用更长的管理员密码；或用 scripts/hash_admin_password.py 生成哈希。",
+                )
+            # 明文只在内存中短暂存在，转为哈希后不再保留。
+            resolved_password_hash = hash_password(plaintext_password)
+            plaintext_password = ""
+        resolved_api_token_hash = (
+            read_secret_file("ADMIN_API_TOKEN_HASH_FILE") or get("ADMIN_API_TOKEN_HASH")
+        ).lower()
+        if resolved_api_token_hash and not re_fullmatch_hex64(resolved_api_token_hash):
+            raise CompassError(
+                "CONFIG_INVALID",
+                "ADMIN_API_TOKEN_HASH 必须是 64 位十六进制 SHA-256 哈希",
+                details={"field": "ADMIN_API_TOKEN_HASH"},
+                hint="请运行 python scripts/hash_admin_password.py --generate-api-token 生成并填入哈希。",
+            )
+        cookie_secure_raw = (get("AUTH_COOKIE_SECURE") or "auto").lower()
+        if cookie_secure_raw in {"auto", ""}:
+            auth_cookie_secure: bool | None = None
+        elif cookie_secure_raw in {"1", "true", "yes", "on"}:
+            auth_cookie_secure = True
+        elif cookie_secure_raw in {"0", "false", "no", "off"}:
+            auth_cookie_secure = False
+        else:
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"AUTH_COOKIE_SECURE={cookie_secure_raw!r} 不合法",
+                details={"field": "AUTH_COOKIE_SECURE", "value": cookie_secure_raw},
+                hint="AUTH_COOKIE_SECURE 可用 auto / 1 / 0（auto：HTTPS 时自动加 Secure）。",
+            )
+        session_idle = parse_int("ADMIN_SESSION_IDLE_SECONDS", 1800, minimum=30, maximum=86400)
+        session_absolute = parse_int(
+            "ADMIN_SESSION_ABSOLUTE_SECONDS", 43200, minimum=300, maximum=604800
+        )
+        if session_absolute < session_idle:
+            raise CompassError(
+                "CONFIG_INVALID",
+                "ADMIN_SESSION_ABSOLUTE_SECONDS 不能小于 ADMIN_SESSION_IDLE_SECONDS",
+                details={"field": "ADMIN_SESSION_ABSOLUTE_SECONDS"},
+                hint="请把绝对会话时长设置为不小于 idle 时长。",
+            )
+
+        def parse_local_path(name: str) -> str:
+            raw_value = get(name)
+            if not raw_value:
+                return ""
+            result_path = Path(raw_value)
+            if not result_path.is_absolute():
+                result_path = BASE_DIR / result_path
+            return str(result_path)
+
         return cls(
             api_key=api_key,
             base_url=base_url,
@@ -583,6 +732,31 @@ class Settings:
             request_timeout_seconds=request_timeout,
             max_concurrent_requests=max_concurrent,
             max_request_body_bytes=max_body_bytes,
+            security_mode=security_mode,
+            auth_required=auth_required,
+            bind_host=bind_host,
+            admin_username=get("ADMIN_USERNAME") or "admin",
+            admin_password_hash=resolved_password_hash,
+            admin_api_token_hash=resolved_api_token_hash,
+            session_store_path=parse_local_path("ADMIN_SESSION_STORE_PATH"),
+            session_idle_seconds=session_idle,
+            session_absolute_seconds=session_absolute,
+            auth_cookie_secure=auth_cookie_secure,
+            trusted_proxy_headers=parse_bool("TRUSTED_PROXY_HEADERS", False),
+            login_max_failures=parse_int(
+                "ADMIN_LOGIN_MAX_FAILURES", 5, minimum=1, maximum=100
+            ),
+            login_ip_max_attempts=parse_int(
+                "ADMIN_LOGIN_IP_MAX_ATTEMPTS", 30, minimum=1, maximum=1000
+            ),
+            login_window_seconds=parse_int(
+                "ADMIN_LOGIN_WINDOW_SECONDS", 300, minimum=10, maximum=3600
+            ),
+            ask_rate_limit=parse_int("ASK_RATE_LIMIT", 300, minimum=1, maximum=100000),
+            ask_rate_window_seconds=parse_int(
+                "ASK_RATE_WINDOW_SECONDS", 60, minimum=10, maximum=3600
+            ),
+            audit_log_path=parse_local_path("AUTH_AUDIT_LOG_PATH"),
         )
 
 
@@ -740,6 +914,49 @@ def validate_provider_fields(
                 "CONFIG_INVALID",
                 f"semantic_batch_size={settings.semantic_batch_size} 超出允许范围 [1, 128]",
                 details={"field": "SEMANTIC_BATCH_SIZE"},
+            )
+    # 第五阶段 B 安全配置（直接构造 Settings 时同样校验）。
+    if str(settings.security_mode).lower() not in {"auto", "required", "disabled"}:
+        raise CompassError(
+            "CONFIG_INVALID",
+            f"security_mode={settings.security_mode!r} 不受支持",
+            details={"field": "SECURITY_MODE", "allowed": ["auto", "required", "disabled"]},
+        )
+    if settings.admin_password_hash and parse_password_hash(settings.admin_password_hash) is None:
+        raise CompassError(
+            "CONFIG_INVALID",
+            "admin_password_hash 格式不合法（应为 pbkdf2-sha256$iterations$salt$hash）",
+            details={"field": "ADMIN_PASSWORD_HASH"},
+        )
+    if settings.admin_api_token_hash and not re_fullmatch_hex64(
+        str(settings.admin_api_token_hash).strip().lower()
+    ):
+        raise CompassError(
+            "CONFIG_INVALID",
+            "admin_api_token_hash 必须是 64 位十六进制 SHA-256 哈希",
+            details={"field": "ADMIN_API_TOKEN_HASH"},
+        )
+    if int(settings.session_absolute_seconds) < int(settings.session_idle_seconds):
+        raise CompassError(
+            "CONFIG_INVALID",
+            "session_absolute_seconds 不能小于 session_idle_seconds",
+            details={"field": "ADMIN_SESSION_ABSOLUTE_SECONDS"},
+        )
+    for field_name, env_name, low, high in (
+        ("session_idle_seconds", "ADMIN_SESSION_IDLE_SECONDS", 30, 86400),
+        ("session_absolute_seconds", "ADMIN_SESSION_ABSOLUTE_SECONDS", 300, 604800),
+        ("login_max_failures", "ADMIN_LOGIN_MAX_FAILURES", 1, 100),
+        ("login_ip_max_attempts", "ADMIN_LOGIN_IP_MAX_ATTEMPTS", 1, 1000),
+        ("login_window_seconds", "ADMIN_LOGIN_WINDOW_SECONDS", 10, 3600),
+        ("ask_rate_limit", "ASK_RATE_LIMIT", 1, 100000),
+        ("ask_rate_window_seconds", "ASK_RATE_WINDOW_SECONDS", 10, 3600),
+    ):
+        value = int(getattr(settings, field_name))
+        if not (low <= value <= high):
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"{field_name}={value} 超出允许范围 [{low}, {high}]",
+                details={"field": env_name, "value": value, "range": [low, high]},
             )
 
 

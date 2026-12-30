@@ -44,6 +44,23 @@ services:
       API_MAX_CONCURRENT_REQUESTS: ${API_MAX_CONCURRENT_REQUESTS:-20}
       API_MAX_REQUEST_BODY_BYTES: ${API_MAX_REQUEST_BODY_BYTES:-32768}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # 第五阶段 B：默认强制单管理员认证；未配置 ADMIN_PASSWORD_HASH 时
+      # /readyz=503 AUTH_NOT_CONFIGURED（fail-closed）。哈希在你本机用
+      # python scripts/hash_admin_password.py 生成后填入根 .env（不要把
+      # 明文密码写进本文件）。会话落盘到数据卷（单实例重启不丢登录态）。
+      SECURITY_MODE: ${SECURITY_MODE:-required}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+      ADMIN_API_TOKEN_HASH: ${ADMIN_API_TOKEN_HASH:-}
+      ADMIN_SESSION_STORE_PATH: ${ADMIN_SESSION_STORE_PATH:-/data/admin_sessions.json}
+      ADMIN_SESSION_IDLE_SECONDS: ${ADMIN_SESSION_IDLE_SECONDS:-1800}
+      ADMIN_SESSION_ABSOLUTE_SECONDS: ${ADMIN_SESSION_ABSOLUTE_SECONDS:-43200}
+      AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-auto}
+      TRUSTED_PROXY_HEADERS: ${TRUSTED_PROXY_HEADERS:-0}
+      ADMIN_LOGIN_MAX_FAILURES: ${ADMIN_LOGIN_MAX_FAILURES:-5}
+      ADMIN_LOGIN_WINDOW_SECONDS: ${ADMIN_LOGIN_WINDOW_SECONDS:-300}
+      ASK_RATE_LIMIT: ${ASK_RATE_LIMIT:-300}
+      ASK_RATE_WINDOW_SECONDS: ${ASK_RATE_WINDOW_SECONDS:-60}
     volumes:
       - llm-compass-data:/data
     read_only: true
@@ -116,6 +133,16 @@ services:
       API_MAX_CONCURRENT_REQUESTS: "64"
       API_MAX_REQUEST_BODY_BYTES: "32768"
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # demo 镜像默认同样强制认证（与真实服务口径一致）：先在本机运行
+      # python scripts/hash_admin_password.py 生成哈希并写入根 .env 的
+      # ADMIN_PASSWORD_HASH，压测再用 --api-token / --cookie 携带凭据，
+      # 详见 SECURITY.md。未配置时 /readyz=503 AUTH_NOT_CONFIGURED。
+      SECURITY_MODE: ${SECURITY_MODE:-required}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+      ADMIN_API_TOKEN_HASH: ${ADMIN_API_TOKEN_HASH:-}
+      ADMIN_SESSION_STORE_PATH: ${ADMIN_SESSION_STORE_PATH:-/data/admin_sessions.json}
+      ASK_RATE_LIMIT: ${ASK_RATE_LIMIT:-10000}
     volumes:
       - llm-compass-fake-data:/data
     read_only: true

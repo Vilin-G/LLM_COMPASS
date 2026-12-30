@@ -20,3 +20,7 @@ eval
 tests
 static/screenshots
 *.png
+admin_sessions.json
+*.sessions.json
+auth_audit*.jsonl
+secrets/

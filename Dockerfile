@@ -29,7 +29,10 @@ ENV PYTHONUNBUFFERED=1 \
     PATH=/opt/venv/bin:$PATH \
     CHROMA_DIR=/data/chroma_db \
     NOTES_DIR=/app/notes \
-    PORT=8000
+    PORT=8000 \
+    SECURITY_MODE=required \
+    LLM_COMPASS_IN_DOCKER=1 \
+    ADMIN_SESSION_STORE_PATH=/data/admin_sessions.json
 WORKDIR /app
 RUN groupadd --system --gid 10001 appuser \
     && useradd --system --uid 10001 --gid appuser --home-dir /app appuser \
@@ -46,5 +49,8 @@ EXPOSE 8000
 # readiness 探针：无配置/索引未就绪时失败（进程仍存活，/livez 仍 200）。
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=4)" || exit 1
-# 单 worker：索引、并发信号量与指标均为进程内状态，多 worker 会放大并发上限与索引写入风险。
+# 单 worker：索引、并发信号量、会话与限流均为单实例进程内状态（会话可选落盘到
+# 数据卷），多 worker 会放大并发上限与索引写入风险。镜像默认 SECURITY_MODE=required：
+# 未配置 ADMIN_PASSWORD_HASH 时 /readyz 以 AUTH_NOT_CONFIGURED 503 fail-closed，
+# 密钥只经环境变量/secret 文件注入，永不进镜像。
 CMD ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

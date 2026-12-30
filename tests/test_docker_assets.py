@@ -32,6 +32,11 @@ def test_dockerfile_multistage_nonroot_and_no_secret_copy():
     assert "download_semantic_model" not in text
     assert 'CMD ["uvicorn"' in text
     assert '"--workers", "1"' in text
+    # 第五阶段 B：镜像默认强制认证、会话可落盘数据卷；不烘焙任何凭据。
+    assert "SECURITY_MODE=required" in text
+    assert "LLM_COMPASS_IN_DOCKER=1" in text
+    assert "ADMIN_SESSION_STORE_PATH=/data/admin_sessions.json" in text
+    assert "ADMIN_PASSWORD_HASH=" not in text.replace("ADMIN_PASSWORD_HASH", "") or "pbkdf2" not in text
 
 
 def test_dockerignore_excludes_secrets_and_data():
@@ -53,6 +58,11 @@ def test_compose_named_volume_fail_closed_and_demo_profile():
     assert "sk-" not in text.replace("fake-local-key", "")
     assert "read_only: true" in text
     assert "/readyz" in text
+    # 第五阶段 B：默认强制管理员认证；密码哈希只经变量注入，未配置 fail-closed。
+    assert "${SECURITY_MODE:-required}" in text
+    assert "${ADMIN_PASSWORD_HASH:-}" in text
+    assert "${ADMIN_API_TOKEN_HASH:-}" in text
+    assert "AUTH_NOT_CONFIGURED" in text
     # fake 演示醒目标注
     assert "不是真实模型" in text or "非生成质量验证" in text
 
@@ -79,7 +89,20 @@ def test_docker_build_and_demo_run():
         )
 
     port = os.getenv("APP_FAKE_PORT", "18001")
-    env = {**os.environ, "APP_FAKE_PORT": port}
+    # 第五阶段 B：app-fake 默认强制认证。测试口令运行时随机生成、哈希注入，
+    # 不把任何真实凭据写进仓库。
+    import secrets as _secrets
+
+    from llm_compass.security import hash_password
+
+    test_password = _secrets.token_urlsafe(18)
+    env = {
+        **os.environ,
+        "APP_FAKE_PORT": port,
+        "ADMIN_PASSWORD_HASH": hash_password(test_password, iterations=1000),
+        "ADMIN_USERNAME": "admin",
+        "SECURITY_MODE": "required",
+    }
     try:
         built = subprocess.run(
             ["docker", "compose", "--profile", "demo", "build", "app-fake", "fake-provider"],
@@ -102,15 +125,26 @@ def test_docker_build_and_demo_run():
             except Exception:  # noqa: BLE001 - 等待容器就绪
                 time.sleep(2)
         assert ready, "app-fake /readyz 未在限时内就绪"
+        import http.cookiejar as _cookiejar
         import json as _json
 
+        jar = _cookiejar.CookieJar()
+        opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
+        login_req = urllib.request.Request(
+            f"http://127.0.0.1:{port}/login",
+            data=_json.dumps({"username": "admin", "password": test_password}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with opener.open(login_req, timeout=30) as resp:
+            assert resp.status == 200
         req = urllib.request.Request(
             f"http://127.0.0.1:{port}/ask",
             data=_json.dumps({"question": "BM25 的 b 参数默认值是多少？"}).encode("utf-8"),
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with opener.open(req, timeout=30) as resp:
             body = _json.loads(resp.read().decode("utf-8"))
         assert body["code"] == "OK"
     finally:

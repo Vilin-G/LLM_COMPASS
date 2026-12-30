@@ -126,17 +126,21 @@ def run_phase(
     concurrency: int,
     questions: list[str],
     timeout: float,
+    auth_headers: dict[str, str] | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     def one(index: int) -> dict[str, Any]:
         question = questions[index % len(questions)]
         started = time.perf_counter()
         request_id = f"load-{phase}-{index}"
         try:
+            headers = {"X-Request-ID": request_id}
+            if auth_headers:
+                headers.update(auth_headers)
             status, body = _post_json(
                 f"{base_url}/ask",
                 {"question": question},
                 timeout,
-                headers={"X-Request-ID": request_id},
+                headers=headers,
             )
             code = str(body.get("code") or (f"HTTP_{status}" if status != 200 else "OK"))
             return {
@@ -236,6 +240,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fault-times", type=int, default=40)
     parser.add_argument("--provider-label", default="fake deterministic provider（本地演示，非真实模型端到端性能）")
     parser.add_argument("--output", default="")
+    parser.add_argument("--api-token", default="", help="API bearer token（或环境变量 LLM_COMPASS_API_TOKEN）；token 不写入结果文件")
+    parser.add_argument("--cookie", default="", help='会话 Cookie，如 "llm_compass_session=..."（或环境变量 LLM_COMPASS_SESSION_COOKIE）；不写入结果文件')
     parser.add_argument("--questions", nargs="*", default=None)
     parser.add_argument("--fail-on-error-rate", type=float, default=None, help="错误率超过该值时退出码 1（fault 场景默认不设）")
     args = parser.parse_args(argv)
@@ -245,6 +251,16 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--scenario fault429 需要 --fake-admin-url")
 
     base_url = args.base_url.rstrip("/")
+    # 认证口径（第五阶段 B）：优先显式参数，其次本机环境变量；凭据只用于
+    # 本次请求头，不打印、不写结果 JSON。无认证（本机 loopback disabled
+    # 模式）时两项皆空，行为与旧版一致。
+    auth_headers: dict[str, str] = {}
+    api_token = args.api_token or os.getenv("LLM_COMPASS_API_TOKEN", "")
+    cookie = args.cookie or os.getenv("LLM_COMPASS_SESSION_COOKIE", "")
+    if api_token:
+        auth_headers["Authorization"] = f"Bearer {api_token}"
+    elif cookie:
+        auth_headers["Cookie"] = cookie if "llm_compass_session=" in cookie else f"llm_compass_session={cookie}"
     questions = args.questions or DEFAULT_QUESTIONS
     ready_status, ready_body = _get_json(f"{base_url}/readyz", args.timeout)
     print(f"readyz: HTTP {ready_status} {json.dumps(ready_body, ensure_ascii=False)[:300]}")
@@ -257,6 +273,7 @@ def main(argv: list[str] | None = None) -> int:
         warmup_summary, _ = run_phase(
             base_url, phase="warmup", total=args.warmup,
             concurrency=args.concurrency, questions=questions, timeout=args.timeout,
+            auth_headers=auth_headers,
         )
         print(f"warmup: {json.dumps(warmup_summary, ensure_ascii=False)}")
 
@@ -271,6 +288,7 @@ def main(argv: list[str] | None = None) -> int:
         measured_summary, _rows = run_phase(
             base_url, phase=args.scenario, total=args.requests,
             concurrency=args.concurrency, questions=questions, timeout=args.timeout,
+            auth_headers=auth_headers,
         )
     finally:
         if args.scenario == "fault429":
@@ -283,7 +301,7 @@ def main(argv: list[str] | None = None) -> int:
         recovery_summary, _ = run_phase(
             base_url, phase="recovery", total=recovery_total,
             concurrency=min(args.concurrency, recovery_total),
-            questions=questions, timeout=args.timeout,
+            questions=questions, timeout=args.timeout, auth_headers=auth_headers,
         )
         recovery = {**recovery_summary, "recovered": recovery_summary["errors"] == 0}
         print(f"recovery: {json.dumps(recovery, ensure_ascii=False)}")
@@ -301,6 +319,7 @@ def main(argv: list[str] | None = None) -> int:
         "provider_label": args.provider_label,
         "note": "fake provider 结果只代表服务吞吐/韧性边界，不是真实模型端到端性能或单次真实模型成本。",
         "base_url": base_url,
+        "auth_mode": "bearer" if api_token else ("cookie" if cookie else "none"),
         "concurrency": args.concurrency,
         "warmup_requests": args.warmup,
         "measured_requests": args.requests,
@@ -340,3 +359,4 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

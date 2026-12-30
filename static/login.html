@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM Compass · 管理员登录</title>
+<style>
+  :root{--paper:#F4F5F7;--surface:#FFFFFF;--ink:#17202B;--muted:#55606E;--line:#E2E5EA;
+        --accent:#3B4B9E;--bad:#8A1F1F;--bad-bg:#FDECEC;
+        --sans:"Segoe UI","Microsoft YaHei",system-ui,sans-serif;--mono:Consolas,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:var(--sans);background:var(--paper);color:var(--ink);line-height:1.65}
+  .wrap{max-width:420px;margin:0 auto;padding:64px 20px}
+  h1{font-size:22px;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:13.5px;margin:0 0 20px}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+  input{width:100%;font-size:15px;padding:12px 13px;border:1px solid var(--line);border-radius:10px;background:#FCFDFE;color:var(--ink)}
+  button{margin-top:20px;width:100%;color:#fff;background:var(--accent);border:0;border-radius:10px;
+         padding:13px;font-size:15px;font-weight:600;cursor:pointer}
+  button:disabled{background:#9AA3C9;cursor:progress}
+  .error{display:none;margin-top:16px;background:var(--bad-bg);color:var(--bad);border:1px solid #F0C9C9;
+         border-radius:10px;padding:12px 14px;font-size:13.5px}
+  .error code{font-family:var(--mono);font-size:12px}
+  .hint{margin-top:16px;font-size:12.5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>LLM Compass</h1>
+  <p class="sub">单管理员登录：登录后可使用问答、指标与就绪详情。</p>
+  <main class="panel">
+    <form id="form" autocomplete="off">
+      <label for="username">管理员用户名</label>
+      <input id="username" type="text" autocomplete="username" required>
+      <label for="password">密码</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <button type="submit" id="run">登录</button>
+    </form>
+    <div class="error" id="error" role="alert"></div>
+    <p class="hint">密码只通过本机环境变量中的哈希校验，页面不保存密码。多次输错会触发短暂限流。</p>
+  </main>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+function safeNext() {
+  const next = new URLSearchParams(location.search).get("next") || "/";
+  return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/login") ? next : "/";
+}
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("run"), err = $("error");
+  btn.disabled = true; btn.textContent = "登录中"; err.style.display = "none";
+  try {
+    const r = await fetch("/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username: $("username").value, password: $("password").value }),
+    });
+    let data = null;
+    try { data = await r.json(); } catch { data = null; }
+    if (r.ok) { location.href = safeNext(); return; }
+    const code = (data && data.code) || ("HTTP " + r.status);
+    const msg = (data && data.message) || "登录失败，请稍后再试";
+    err.innerHTML = "登录失败（<code>" + code.replace(/</g, "&lt;") + "</code>）：" +
+      String(msg).replace(/</g, "&lt;");
+    err.style.display = "block";
+  } catch (e2) {
+    err.textContent = "网络或服务异常，请确认服务已启动后重试。";
+    err.style.display = "block";
+  } finally {
+    btn.disabled = false; btn.textContent = "登录";
+    $("password").value = "";
+  }
+});
+</script>
+</body>
+</html>
