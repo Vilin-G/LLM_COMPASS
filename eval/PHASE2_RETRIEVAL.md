@@ -167,3 +167,34 @@ CI 不下载语义模型，只运行 mock/错误路径测试；真实模型测�
 - 未运行真实生成模型：partial 8 题只报告支持证据 Hit@4/recall@4，unanswerable 8 题正确拒答率
   明确标注**未评测**，不伪造；system_errors 单独统计。
 - 若 frozen 结果不理想：不根据 frozen 调参；后续如需迭代必须以新 dataset_version 重新走 dev 流程。
+
+### 8.1 本次一次性验收结果（`acceptance_run_number=1`，`status=completed`）
+
+- 记录代码 commit：`3d3f07eb73389ea64db28db1ec4c7a2e2b149d8b`；数据版本 `phase2-frozen-v1-dev1`；
+  dataset_sha256 `95a90b188dab1a36043f8a6ac8e9ba5770536d0b0b0070c2a1d1735493917250`；
+  frozen 子集 sha256 `2aa53d8976cc24cbf635993f4088ff1f4f515e9b0cdb3d4a532e81b1c04efc64`。
+- frozen answerable n=16（paraphrase 8 + multi_hop 8；partial 8 / unanswerable 8 不进入 Hit@k）：
+
+| 配置 | Hit@3 | Hit@4 | MRR@3 | nDCG@3 |
+| --- | ---: | ---: | ---: | ---: |
+| hash_vector | 5/16 | 7/16 | 0.3125 | 0.3125 |
+| semantic_vector | 8/16 | 9/16 | 0.3542 | 0.3914 |
+| bm25 | 10/16 | 11/16 | 0.4792 | 0.5164 |
+| hash_hybrid_default | 7/16 | 9/16 | 0.3646 | 0.3832 |
+| hash_hybrid_rerank_default | 8/16 | 11/16 | 0.3958 | 0.4226 |
+| semantic_hybrid_default | 11/16 | 11/16 | 0.5833 | 0.6101 |
+| semantic_hybrid_rerank_default | 9/16 | 11/16 | 0.4167 | 0.4539 |
+| selected_dev_plan（规则 fallback = bm25） | 10/16 | 11/16 | 0.4792 | 0.5164 |
+
+- Frozen partial 支持证据：BM25 0.875/0.875；semantic_hybrid_default 0.750/0.812；
+  semantic_hybrid_rerank_default 0.875/0.938（支持证据 Hit@4/recall@4，不是 Hit@k）；unanswerable 正确拒答率：**未评测**。
+- Frozen 错例归因（answerable 失败）：semantic_hybrid_default 的 5 个失败为 c04/c06/c15 排名靠后、
+  c09 RRF 排名退化（BM25 单路 top-1，融合后掉出）、c12 候选召回不足；semantic_hybrid_rerank_default 增加
+  c07/c12 的 `rerank_misranking`（重排前分别第 2/第 4，重排后掉出）；data_or_gold_issue=0、system_error=0。
+- **对“最佳方案是否优于 BM25”的如实回答**：
+  - 按预登记 dev 规则，没有任何配置同时通过关键词硬约束，`selected=null`，规则要求保留 BM25，不强行上线语义/混合复杂方案；
+  - frozen 一次性对照观察到：`semantic_hybrid_default` 在 answerable 上 Hit@3 11/16、nDCG@3 0.6101 高于
+    BM25 的 10/16、0.5164；但 dev 上 answerable nDCG@3 更高的 `semantic_hybrid_rerank_default` 在 frozen 上反而降至
+    9/16、0.4539（低于 BM25），且出现 rerank 误排；hit 仅差 1 题，样本仅 16 题；
+  - 这是验收观察，**没有**据此修改 dev 搜索空间/约束或回改方案；结论仍保留“dev 预登记规则下未选出优于 BM25 的复杂方案”
+    的真实负结果。

@@ -388,10 +388,10 @@ def run_frozen_acceptance(
     return payload
 
 
-def _fmt_answerable_row(result: Mapping[str, Any]) -> str:
+def _fmt_answerable_row(config_id: str, result: Mapping[str, Any]) -> str:
     m = result["summary"]["answerable"]
     return (
-        f"| `{result.get('config_source', '—')}` / {result['backend']}/{result['mode']} | "
+        f"| `{config_id}` / {result['backend']}/{result['mode']} | "
         f"{m['hit_at_3']}/{m['count']} | {m['hit_at_4']}/{m['count']} | "
         f"{m['mrr_at_3']:.4f} | {m['ndcg_at_3']:.4f} | {m['ndcg_at_4']:.4f} | "
         f"{m['latency_mean_ms']:.2f} |"
@@ -448,7 +448,7 @@ def render_acceptance_report(payload: Mapping[str, Any]) -> str:
     for spec in configs:
         result = results.get(spec["config_id"])
         if result:
-            lines.append(_fmt_answerable_row(result))
+            lines.append(_fmt_answerable_row(spec["config_id"], result))
     lines.extend(
         [
             "",
@@ -595,6 +595,7 @@ def render_acceptance_report(payload: Mapping[str, Any]) -> str:
             lines.append(
                 f"- 全部语义配置在 frozen 上 answerable nDCG@3 最佳：`{best_id}` "
                 f"({best_m['ndcg_at_3']:.4f}, Hit@3 {best_m['hit_at_3']}/{best_m['count']})；"
+                f"BM25 为 nDCG@3 {bm['ndcg_at_3']:.4f}、Hit@3 {bm['hit_at_3']}/{bm['count']}；"
                 "该比较仅用于如实报告验收结果，**不得据此回到 dev/frozen 调参**。"
             )
         beats = (

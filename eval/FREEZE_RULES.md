@@ -49,6 +49,7 @@
 - `dev` 当前 32 条（`d01`–`d32`，`phase2-frozen-v1-dev1`）：worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验，`review_status=machine_reviewed`、`review_scope=dev_worker_generated`，**不是 owner 人工审核**，不进入 frozen 最终验收；只用于开发迭代与调参（如融合参数实验，见 `eval/experiments/fusion_search_space.json`），**不得直接拿 frozen 调参**；
 - legacy 60 条全部保留为历史基线（`split=legacy`、`review_status=legacy_unreviewed`，未标 `human_reviewed`）；如未来要将 legacy 纳入 frozen，同样需要 owner 人工复核并修改复核状态；
 - 正式 frozen 基线目前是**离线检索静态规则口径**（`hash-embed-v1`），不运行 LLM grade/生成；partial/unanswerable 的生成式拒答指标标为“未评测”，不伪造；系统错误单独统计；第二阶段第二部分的真实语义 Embedding 只在 dev 上选型/调参，并在方案冻结后对 frozen 做**一次**静态检索最终验收（`eval/FROZEN_ACCEPTANCE.md` / `eval/results/phase2_frozen_acceptance.json`），同样不运行生成模型；
+- frozen 一次性最终验收状态：`status=completed`、`acceptance_run_number=1`（记录代码 commit `3d3f07e`、dataset_sha256 `95a90b18…917250`、frozen 子集 sha256 `2aa53d89…c04efc64`）；同 dataset 再次运行 `eval/run_frozen_acceptance.py` 会被 guard 拒绝（退出码 3）；验收结果见 `eval/FROZEN_ACCEPTANCE.md`；
 - 除上述 32 条外，不存在其它已人工确认或冻结的题目。
 
 ## 6. 复核操作

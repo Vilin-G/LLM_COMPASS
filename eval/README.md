@@ -140,7 +140,7 @@ python -m pytest -q
 - **归因结论（dev）**：语义 vector 11 个 answerable 失败中 1 个候选召回不足、10 个池内排名靠后；语义 hybrid 相对语义 vector 改善 7 题且无损；语义 hybrid 相对 BM25 仅损害 d20（multi_hop）；语义 hybrid+rerank 相对语义 hybrid 改善 d20/d22 无损；数据/gold 问题 0 条（自动校验通过）。
 - **融合有限搜索（dev only）**：预登记 `fusion_search_space.json`：`candidate_k {10,20,30} × rrf_k {10,60}`（hybrid 6 个）+ `candidate_k {20,30} × rrf_k {10,60} × rerank_input_k {10,20}`（hybrid+rerank 8 个），共 14 个配置全部保留；关键词硬约束 `keyword Hit@3 >= BM25 keyword Hit@3` 且 `keyword nDCG@3 >= BM25 keyword nDCG@3 - 0.02`；主指标 answerable nDCG@3 → Hit@3 → MRR@3 → 延迟 → config_id。
 - **Dev 选择结果（真实负结果）**：14 个配置 keyword Hit@3 均为 8/8，但 keyword nDCG@3 最高 0.8914 < 0.9539-0.02=0.9339，全部不满足硬约束，因此 `selected=null`，`recommendation=keep_bm25_no_config_satisfied_keyword_constraint`。未在看过 dev 结果后修改搜索空间/约束；保留负结果，不强行上线复杂方案。
-- **Frozen 最终验收**：方案/代码冻结后只运行一次 `eval/run_frozen_acceptance.py`；结果与逐题证据见 `eval/FROZEN_ACCEPTANCE.md` / `eval/results/phase2_frozen_acceptance.json`。dev 规则选中为空时 `selected_dev_plan` 按预登记 fallback 为 BM25；同时对照全部 hash/语义基线与四路结果。未运行真实生成模型，partial/unanswerable 的生成式拒答指标标注**未评测**，不伪造。
+- **Frozen 最终验收（已完成一次，`acceptance_run_number=1`）**：方案/代码冻结后只运行一次 `eval/run_frozen_acceptance.py`；结果与逐题证据见 `eval/FROZEN_ACCEPTANCE.md` / `eval/results/phase2_frozen_acceptance.json`（记录 commit `3d3f07e`、dataset_sha256、frozen 子集 sha256 `2aa53d89…c04efc64`）。frozen answerable n=16：hash vector 5/16、语义 vector 8/16、BM25 10/16（nDCG@3 0.5164）、hash hybrid 7/16、hash hybrid+rerank 8/16、语义 hybrid 11/16（nDCG@3 0.6101）、语义 hybrid+rerank 9/16（nDCG@3 0.4539）、`selected_dev_plan`（规则 fallback BM25）10/16。按预登记 dev 规则仍保留 BM25，没有因 frozen 结果回改参数或方案；frozen 对照只是如实报告（语义 hybrid 单次略高、语义 hybrid+rerank 更低且出现 rerank 误排）。未运行真实生成模型，partial/unanswerable 的生成式拒答指标标注**未评测**，不伪造。
 - **复现命令**：
 
 ```bash
