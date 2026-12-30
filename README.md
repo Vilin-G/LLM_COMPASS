@@ -96,7 +96,8 @@ flowchart TD
 │   ├── evaluation.py          # 评测集校验、Hit/MRR/nDCG/延迟计算、answerability 分母与拒答/系统错误分离
 │   ├── eval_schema.py         # v3 题集治理 schema、旧格式迁移、gold/chunk/split/frozen 校验
 │   ├── audit.py               # 词面/实体重合、近重复、溯源与复核清单
-│   └── experiments.py         # @3/@4 指标、错例归因、融合选择规则与模式对比
+│   ├── experiments.py         # @3/@4 指标、错例归因、融合选择规则与模式对比
+│   └── real_eval.py           # 第四阶段真实端到端评测：逐题证据/引用/token、拒答与部分回答分类、LLM judge、聚合指标
 ├── static/index.html          # 网页聊天界面
 ├── notes/                     # 知识库源文件（Markdown）
 ├── eval/
@@ -114,6 +115,7 @@ flowchart TD
 │   ├── retrieval_harness.py   # 逐题候选/融合/重排/延迟/归因 harness
 │   ├── run_phase2_experiments.py # dev 实验入口（只允许 dev）
 │   ├── run_frozen_acceptance.py  # frozen 一次性最终验收（重复运行被拒）
+│   ├── run_real_eval.py          # 第四阶段真实模型端到端评测（dev 冒烟 + frozen 生成式验收，重复运行被拒）
 │   ├── run_eval.py            # 可复现检索对照评测入口
 │   ├── REPORT.md              # 离线复现评测报告与旧材料口径核对
 │   ├── FROZEN_ACCEPTANCE.md   # frozen 一次性最终验收报告
@@ -616,16 +618,23 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 
 安全注意：不要把 `.env`、真实 API Key 或含私有 `base_url` 的配置提交到 git，也不要把密钥贴到聊天/PR；结果 JSON 只含脱敏后的配置摘要与逐题答案/证据。真实 API 冒烟测试（`tests/test_real_api.py`）默认 skip，仅在显式设置 `LLM_COMPASS_RUN_REAL_API=1` 后运行一次极小调用。
 
-本分支实测关键指标见 `eval/PHASE4_REAL_EVAL.md`（以该报告中的 frozen 32 结果为准；dev 仅冒烟验证链路而非最终验收）。
+本分支实测（评测代码 commit `302125e`；dev 仅冒烟验证链路，frozen 32 为最终口径，见 `eval/PHASE4_REAL_EVAL.md`）：
+
+- **dev 冒烟 5 题**：answerable 3/3 正常回答且 judge 全 `correct/supported`；unanswerable 1/1 正确拒答；partial 1/1 完全拒答（`grade=no`，尽管支持证据已在 top-3 内）。生成 token 7,569、judge 4,543，ask 延迟 mean 4,985ms / p95 10,198ms，系统错误 0、重试 0。
+- **frozen answerable 16（语义分母 14）**：正常回答 12（率 0.8571），误拒 2（c04/c06 均为 `grade=no`；c04/c06 的 gold 在二阶段语义 hybrid 检索中未进 top-3，与本次 top_k=3 证据不足一致），系统错误 2（c09/c14 在生成阶段 `MODEL_TIMEOUT`，有限重试后仍失败，单独计数不进语义分母，系统错误率 2/16）。
+- **frozen unanswerable 8**：正确拒答 8/8（率 1.0000），违规作答 0。
+- **frozen partial 8**：恰当部分回答 0、过度扩展/编造 0、完全拒答 8（率 1.0000）。这是本阶段最重要的负结果：其中 7/8 题的支持证据实际已进入 top-3，拒答并非检索失败，而是当前二元 `grade` 门（“是否足以回答”只有 yes/no）无法表达“只能部分回答”，证据不足以完整回答时直接完全拒答。本次不依据 frozen 调整阈值/提示词；如需改进，应在新 dev 上登记实验、递增数据集/评测版本后再评，不得回头用 frozen 结果调参重跑（guard 已拒绝同数据集重复运行）。
+- **质量与引用（仅 12 题实质回答）**：LLM judge 全部 `correct/supported`（12/12）；确定性引用平均精确率 1.0000、平均 gold 文件覆盖 1.0000，无证据外引用、无缺失引用段。高分只覆盖已回答子集，不能抵消误拒、partial 完全拒答与超时。
+- **成本与延迟**：生成 calls 78 / attempts 80 / retries 2，prompt 40,935 + completion 4,663 = total 45,598 tokens（2 题失败调用的 usage 未知，未编造）；judge total 21,138 tokens（12 calls）。ask 延迟 mean 6,634ms / p95 27,000ms（p95 受两题生成超时+重试影响）。无可核验价格依据，仅报告 token；未做真实高并发压测。
 
 ## 已知限制与后续计划
 
 当前限制：
 
-- 离线评测嵌入是确定性哈希而非语义模型；真实 provider 评测本轮仍未验证；真实语义 Embedding 实验只在 dev/frozen 静态检索上完成，未运行真实生成模型；
+- 离线评测嵌入是确定性哈希而非语义模型；真实语义 Embedding 实验在 dev/frozen 静态检索上完成，第四阶段已在该本地检索之上用真实生成模型完成端到端评测，但云端 provider 嵌入的检索评测仍未运行；
 - 笔记目前只支持 Markdown 格式；
 - 对话没有跨会话的持久记忆；
-- 当前评测只验证检索命中与排序指标，未评估答案正确性、忠实度与引用准确性；partial/unanswerable 的生成式拒答/处理质量尚未评测；
+- 答案正确性、忠实度与引用准确性已在第四阶段评测（LLM judge 为模型评审、引用为文件级确定性口径）；关键限制是二元 grade 门无法表达“部分回答”：frozen partial 8/8 完全拒答，后续改进需另建 dev 登记实验，不得用 frozen 结果调参；
 - `dev` 32 题由 worker 基于 notes 原文生成并通过自动校验（`machine_reviewed`），**不是 owner 人工审核**；其结果只用于开发迭代，不作为最终验收；`frozen` 32 题由 owner 整体确认（`reviewed_by=Vilin-G`，2026-12-30），不是逐题逐字段重审；legacy 60 题保持 `legacy_unreviewed`；
 - 关键词硬约束下 dev 无可采用的语义融合配置，按预登记规则保留 BM25；这是真实负结果，不强行上线；semantic hybrid+rerank 的 answerable nDCG@3 虽更高但 keyword nDCG@3 退化触发约束，如需改变约束或引入加权融合，需重新登记 dev 实验版本；
 - `hybrid+rerank` 使用本地确定性词面重排示例，不是 Cross-Encoder 语义重排模型；语义推理延迟/内存/首次加载成本见 `eval/PHASE2_RETRIEVAL.md`（CPU ~12.5s 首次加载+建索引）；
@@ -634,9 +643,9 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 
 后续计划：
 
-- 在具备真实 provider 凭据后用 `--backend provider` 固定模型版本复测并对比离线基线；
+- 云端 provider 嵌入检索可用 `--backend provider` 在具备凭据后固定模型版本复测并对比离线基线（第四阶段生成式评测使用本地语义检索，未覆盖此项）；
 - 引入真实 Cross-Encoder 重排，实现 `Reranker` 接口并与 `hybrid`/`hybrid+rerank` 同口径对比；如需改进关键词排序约束，应重新登记新的 dev 实验版本并保留本次负结果；
-- 扩充回答质量评测：确定性引用检查、LLM judge 与人工抽检；在真实生成模型下对 partial/unanswerable 做端到端拒答/部分回答评测；
+- 改进 partial 处理：为 grade 门引入“部分证据是否足以部分回答”的中间状态，并先在新 dev 上登记实验验证（不得用已评 frozen 调阈值）；回答质量评测可再增加人工抽检校准 LLM judge；
 - 若需修改 frozen 题目，递增 `dataset_version` 并从 dev 重新复核，旧 frozen 保留为历史版本；同版本 frozen 只允许已记录的一次最终验收；
 - 支持更多文档格式、会话历史与持久化；
 - 部署为可公开访问的演示服务。
@@ -660,3 +669,4 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 | v1.3 | 第二阶段第一部分：题集审计（60 题逐题数据/词面与实体重合/近重复）、v3 schema 与新候选（32 条 review_pending）、answerability 分母与拒答/系统错误分离、分层基线、冻结规则与复核清单（frozen 待 owner 复核） |
 | v1.4 | 第二阶段第二部分：owner 整体确认 32 道新候选并冻结为 frozen（Vilin-G / 2026-12-30）、冻结记录与自动校验、frozen 正式离线检索基线（answerable Hit@3/4、MRR、nDCG；partial/unanswerable 与 system_error 分离且不伪造拒答）、legacy 60 保持 legacy_unreviewed、dev 为空及后续调参需另建开发集说明 |
 | v1.5 | 第二阶段第二部分：独立 dev 32 题（machine_reviewed，dev/frozen 隔离校验）、本地 CPU 真实语义 Embedding（BAAI/bge-small-zh-v1.5 固定 revision/指令/归一化/依赖与错误边界）、dev 全量基线与错例归因、预登记有限融合参数实验（真实负结果：关键词硬约束下保留 BM25）、frozen 一次性最终验收（重复运行被拒）与生成式拒答未评测声明 |
+| 第四阶段（phase4-real-e2e 分支） | 真实模型接入与端到端评测：OpenAI 兼容别名与生成参数（temperature/max_tokens/seed）、token usage 统计、真实 `RAGService` 问答链路、拒答/部分回答/系统错误分离、固定 rubric LLM judge 与确定性引用指标；dev 冒烟 5 题 + frozen 32 一次性生成式验收（unanswerable 8/8 正确拒答、answerable 正常回答 12/14、partial 8/8 完全拒答暴露二元 grade 门限制、2 题生成超时），逐题证据与 token/延迟报告见 `eval/PHASE4_REAL_EVAL.md` |

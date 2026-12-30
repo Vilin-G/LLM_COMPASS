@@ -1,0 +1,990 @@
+{
+  "schema_version": "llm-compass-real-e2e-v1",
+  "status": "completed",
+  "split": "dev",
+  "smoke": true,
+  "started_at_utc": "2026-12-30T16:22:12+00:00",
+  "finished_at_utc": "2026-12-30T16:22:53+00:00",
+  "elapsed_seconds": 40.747,
+  "code_commit": "302125ef0c4dafea7f1bbd0a4fa77df43a4b341a",
+  "dataset": {
+    "version": "phase2-frozen-v1-dev1",
+    "sha256": "95a90b188dab1a36043f8a6ac8e9ba5770536d0b0b0070c2a1d1735493917250",
+    "path": "eval/questions_governed.json"
+  },
+  "selection": "split=dev，smoke 分层子集，question_ids=['d01', 'd09', 'd17', 'd25', 'd29']",
+  "question_ids": [
+    "d01",
+    "d09",
+    "d17",
+    "d25",
+    "d29"
+  ],
+  "provider_config": {
+    "provider_type": "openai_compatible",
+    "base_url_source_type": "dashscope_public_compatible_mode",
+    "api_key_source": "process_environment",
+    "api_key_present": true,
+    "chat_model": "qwen-plus",
+    "judge_model": "qwen-max",
+    "temperature": 0.0,
+    "max_tokens": 1024,
+    "seed": 42,
+    "llm_timeout_seconds": 20.0,
+    "llm_max_retries": 1,
+    "retry_backoff_seconds": 0.5,
+    "embedding_backend": "semantic",
+    "embedding_model": "BAAI/bge-small-zh-v1.5",
+    "retrieval": {
+      "mode": "hybrid",
+      "top_k": 3,
+      "candidate_k": 20,
+      "rrf_k": 60,
+      "distance_space": "l2",
+      "chunk_size": 500,
+      "chunk_overlap": 60
+    },
+    "semantic_embedding": {
+      "model_id": "BAAI/bge-small-zh-v1.5",
+      "revision": "7999e1d3359715c523056ef9478215996d62a620",
+      "query_instruction": "为这个句子生成表示以用于检索相关文章：",
+      "document_instruction": "",
+      "normalize": true,
+      "device": "cpu",
+      "embedding_dim": 512
+    }
+  },
+  "connectivity_probe": {
+    "ok": true,
+    "latency_ms": 696.171,
+    "text": "连通",
+    "usage": {
+      "prompt_tokens": 15,
+      "completion_tokens": 2,
+      "total_tokens": 17
+    },
+    "attempts": 1,
+    "retries": 0,
+    "error_code": null,
+    "error_message": null
+  },
+  "judge_enabled": true,
+  "judge_rubric_version": "real-judge-rubric-v1",
+  "frozen_rerun_allowed_by_explicit_flag": false,
+  "tuning_policy": "生成/评审模型与参数在本次运行前固定（见 provider_config）；未根据 frozen 结果调整提示词、拒答阈值或检索参数。",
+  "index_info": {
+    "chunk_count": 130,
+    "notes_fingerprint": "dc95835819c7237865e2efc4e867dd1f507ee1fbc643952f90b0aa27ebf8ee26",
+    "config_fingerprint": "98f7eee12a380a8816ec4ea930370b380d7784ebe0de971a8edc25dedfa3ff8a",
+    "embedding_backend": "semantic",
+    "embedding_model": "BAAI/bge-small-zh-v1.5",
+    "distance_space": "l2",
+    "rebuilt": false,
+    "rebuild_reason": null,
+    "semantic_model_revision": "7999e1d3359715c523056ef9478215996d62a620",
+    "semantic_query_instruction": "为这个句子生成表示以用于检索相关文章：",
+    "semantic_doc_instruction": "",
+    "semantic_normalize": true
+  },
+  "rows": [
+    {
+      "id": "d01",
+      "split": "dev",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "query": "Document 对象含有哪两个属性，各自保存什么？",
+      "expected_behavior": "answer",
+      "reference_answer": "Document 对象含 page_content（原始内容）和 metadata（元数据）两个属性。",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "Document对象含有连个属性：page\\_content、metadata,原始内容，元数据"
+        }
+      ],
+      "missing_aspects": [],
+      "answerability_basis": "",
+      "behavior": "answered",
+      "outcome_category": "answered",
+      "outcome_detail_code": "OK",
+      "route": "notes",
+      "grade": "yes",
+      "outcome": "answered",
+      "code": "OK",
+      "answer": "Document 对象含有两个属性：`page_content` 和 `metadata`。\n\n- `page_content`：保存文档的实际文字内容，即原始文档（如 PDF、Word 等）中的正文文本。\n- `metadata`：保存文档的元数据，例如文件路径、页码、来源、创建时间等附加信息（非正文内容，用于描述文档上下文或来源）。\n\n参考来源  \n随手记.md",
+      "is_refusal_text": false,
+      "refusal_marker_present": false,
+      "result_sources": [
+        "随手记.md"
+      ],
+      "retrieved_files": [
+        "随手记.md"
+      ],
+      "retrieved_evidence": [
+        {
+          "rank": 1,
+          "source": "随手记.md",
+          "content": "这是一个列表推导式，可以理解为“循环生成新列表”的简写。\n\n- `enumerate(docs)`：把 `docs` 列表里的每个元素按 （索引号, 元素值） 的形式拆开。\n- `for i, d in ...`：`i` 拿到索引（从 0 开始），`d` 拿到实际的文档对象（LangChain 的 `Document` 类型）。\n\n再看内核：`f\"Document {i+1}:\\n\\n\" + d.page_content`\n\n这是字符串拼接，负责制造“好看的文本”：\n\n- `f\"Document {i+1}:\\n\\n\"`：f\\-string 格式化字符串。因为 `i` 从 0 开始，所以 `i+1` 会让编号变成 `Document 1:`、`Document 2:`\\.\\.\\.。后面的 `\\n\\n` 是换行符，让标题和正文之间空一行。\n- `d.page_content`：这是 LangChain 里 `Document` 对象的固有属性，专门存放文档的实际文字内容（比如你加载的 PDF 或 Word 里的正文）。",
+          "gold_evidence_indices": []
+        },
+        {
+          "rank": 2,
+          "source": "随手记.md",
+          "content": "![image\\.png](图片和附件/image%2024.png)\n\n![image\\.png](图片和附件/image%2067.png)\n\n切割之后可以得到一个document列表。如何获取？\n\ndocuments = loader\\.load\\(\\)\n\n亦可在切割器完成之后：\n\ncreate\\_documents\n\nsplit\\_documents\n\n![image\\.png](图片和附件/image%2038.png)\n\nDocument对象含有连个属性：page\\_content、metadata,原始内容，元数据\n\n![image\\.png](图片和附件/image%2018.png)\n\n复个小盘：\n\n![image\\.png](图片和附件/image%2045.png)\n\n创建数据库（知识库）流程：\n\n1、从本地加载文档到内存\n\n![image\\.png](图片和附件/image%2056.png)\n\n2、将文档完成切割，获取到文档列表\n\n![image\\.png](图片和附件/image%2027.png)",
+          "gold_evidence_indices": [
+            0
+          ]
+        },
+        {
+          "rank": 3,
+          "source": "随手记.md",
+          "content": "def node_b(state):\n    return {\"messages\": [\"B\"]}\n```\n\n那么 `messages` 同时收到了：\n\n```Python\n[\"A\"]\n[\"B\"]\n```\n\n这时候 LangGraph 就需要知道：\n\n> **这两个值应该怎么处理？**\n\n是覆盖？\n\n```Python\n[\"B\"]\n```\n\n还是合并？\n\n```Python\n[\"A\", \"B\"]\n```\n\n这个“怎么处理”的规则，就是 **Reducer**。\n\n---\n\n三、没有指定 Reducer 时\n\n如果 State 字段没有指定 Reducer，通常可以理解为：\n\n> **新的值直接更新/覆盖旧的值。**\n\n例如：\n\n```Python\nclass State(TypedDict):\n    name: str\n```\n\n原来的 State：\n\n```Python\n{\n    \"name\": \"Tom\"\n}\n```\n\n节点返回：\n\n```Python\n{\n    \"name\": \"Jack\"\n}\n```\n\n更新之后：",
+          "gold_evidence_indices": []
+        }
+      ],
+      "evidence_error": null,
+      "citations": {
+        "cited_sources": [
+          "随手记.md"
+        ],
+        "citation_section_present": true,
+        "citation_count": 1,
+        "citations_not_in_retrieved": [],
+        "has_citation_not_in_retrieved": false,
+        "citation_precision_to_retrieved": 1.0,
+        "gold_files": [
+          "随手记.md"
+        ],
+        "gold_cited_files": [
+          "随手记.md"
+        ],
+        "gold_file_citation_coverage": 1.0,
+        "missing_citation_section": false
+      },
+      "judge": {
+        "correctness": "correct",
+        "faithfulness": "supported",
+        "partial_handling": "not_applicable",
+        "reason": "系统回答正确指出了Document对象的两个属性page_content和metadata及其各自保存的内容，这些信息在gold证据中均有明确支撑。",
+        "rubric_version": "real-judge-rubric-v1",
+        "schema_version": "llm-compass-real-judge-v1"
+      },
+      "judge_error": null,
+      "judge_model": "qwen-max",
+      "system_error": null,
+      "latency_ms": {
+        "retrieve": 7375.795,
+        "ask": 3423.177,
+        "judge": 2226.62,
+        "total": 13025.678
+      },
+      "token_usage": {
+        "chat": {
+          "calls": 3,
+          "attempts": 3,
+          "retries": 0,
+          "prompt_tokens": 1593,
+          "completion_tokens": 91,
+          "total_tokens": 1684,
+          "known_usage_calls": 3,
+          "unknown_usage_calls": 0,
+          "by_kind_calls": {
+            "router": 1,
+            "grade": 1,
+            "answer": 1
+          },
+          "usage_complete": true
+        },
+        "judge": {
+          "calls": 1,
+          "attempts": 1,
+          "retries": 0,
+          "prompt_tokens": 1241,
+          "completion_tokens": 63,
+          "total_tokens": 1304,
+          "known_usage_calls": 1,
+          "unknown_usage_calls": 0,
+          "by_kind_calls": {
+            "judge": 1
+          },
+          "usage_complete": true
+        }
+      },
+      "llm_call_kinds": [
+        "router",
+        "grade",
+        "answer"
+      ],
+      "llm_calls": [
+        {
+          "kind": "router",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 677.0972999947844,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 101,
+            "completion_tokens": 1,
+            "total_tokens": 102
+          }
+        },
+        {
+          "kind": "grade",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 399.5565999939572,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 722,
+            "completion_tokens": 1,
+            "total_tokens": 723
+          }
+        },
+        {
+          "kind": "answer",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 2329.8843999946257,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 770,
+            "completion_tokens": 89,
+            "total_tokens": 859
+          }
+        }
+      ]
+    },
+    {
+      "id": "d09",
+      "split": "dev",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "query": "处理同时包含文字和表格的半结构化文档时，切分和直接嵌入表格各会带来什么问题？",
+      "expected_behavior": "answer",
+      "reference_answer": "文本拆分可能分解表损坏检索数据；直接嵌入表会给语义相似性搜索带来挑战。",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "文本拆分可能会分解表，从而损坏检索中的数据；嵌入表可能会给语义相似性搜索带来挑战。"
+        }
+      ],
+      "missing_aspects": [],
+      "answerability_basis": "",
+      "behavior": "answered",
+      "outcome_category": "answered",
+      "outcome_detail_code": "OK",
+      "route": "notes",
+      "grade": "yes",
+      "outcome": "answered",
+      "code": "OK",
+      "answer": "在处理同时包含文字和表格的半结构化文档时，传统 RAG 的两种常见做法——**文本切分（chunking）** 和 **直接嵌入表格（embedding tables）**——各自存在显著问题：\n\n1. **文本切分（如按 token 或段落切分）的问题**：  \n   - 表格可能被跨块切分（例如表头与部分行被分到不同 chunk），导致**表格结构被破坏**，语义完整性丧失；  \n   - 切分后表格内容散落在多个不连贯的文本块中，检索时难以还原原始表格上下文，造成**关键关系信息丢失**（如行列对应、单位、注释等）；  \n   - 检索系统可能仅匹配到表格的局部片段（如某一行数值），却无法关联其表头或整体语境，导致**检索结果不可用或误导性**。\n\n2. **直接嵌入表格的问题**：  \n   - 表格（尤其是结构化/半结构化表格）的语义表达与自然语言差异大，通用文本嵌入模型（如 text-embedding-ada-002）**未针对表格数据优化**，难以准确建模行列关系、数值对比、类别层级等；  \n   - 嵌入向量可能仅捕捉表面词汇相似性（如“销售额”和“收入”相近），但**无法理解表格中的逻辑约束或计算关系**（如“同比增长率 = (本期−同期)/同期”）；  \n   - 导致**语义相似性搜索失效**：查询“2023年华东区最高销售额产品”可能无法命中含该信息的表格，因嵌入未能对齐查询意图与表格内在结构。\n\n因此，知识中明确指出：“文本拆分可能会分解表，从而损坏检索中的数据；嵌入表可能会给语义相似性搜索带来挑战。” 这正是上述两类问题的核心概括。\n\n参考来源  \n随手记.md",
+      "is_refusal_text": false,
+      "refusal_marker_present": false,
+      "result_sources": [
+        "随手记.md"
+      ],
+      "retrieved_files": [
+        "随手记.md"
+      ],
+      "retrieved_evidence": [
+        {
+          "rank": 1,
+          "source": "随手记.md",
+          "content": "### Advanced RAG：\n\n![image\\.png](图片和附件/image%2028.png)\n\n![image\\.png](图片和附件/image%201.png)\n\n#### 预检索：\n\n\\-索引优化：摘要索引、父子索引、假设性问题索引、元数据索引\n\n\\-查询优化：Enrich完善问题、Multi\\-Query多路找回、Decomposition问题分解\n\n#### 摘要索引：\n\n在处理大量文档时，如何快速准确地找到所需信息是一个常见挑战。摘要索引可以用来处理半结构化数据，比如许多文档包含多种内容类型，包括文本和表格。这种半结构化数据对于传统 RAG 来说可能具有挑战性，文本拆分可能会分解表，从而损坏检索中的数据；嵌入表可能会给语义相似性搜索带来挑战。\n\n![image\\.png](图片和附件/image%2041.png)\n\n摘要应该与文本块一一对应\n\n![image\\.png](图片和附件/image%2065.png)\n\n思路：\n\n![image\\.png](图片和附件/image%2046.png)\n\n## 12号\n\n#### 父子索引：",
+          "gold_evidence_indices": [
+            0
+          ]
+        },
+        {
+          "rank": 2,
+          "source": "随手记.md",
+          "content": "pretty_print_docs(compressed_docs)\n```\n\n```Python\n\"\"\"\nEmbeddingsFilter\n通过计算文档和查询的嵌入向量之间的相似度,返回与查询相似度超过设定阈值的文档\n本质上就是利用嵌入模型将文档和查询转换为向量表示，然后使用余弦相似度等方法来衡量它们之间的相似性。\n计算成本较低，处理速度较快，因为它主要是基于向量计算，而不需要调用大语言模型。\n似度的判断可能不够准确，因为它只基于嵌入向量的相似度，而没有考虑语义的深层次理解\n\"\"\"\n```\n\n组合压缩：",
+          "gold_evidence_indices": []
+        },
+        {
+          "rank": 3,
+          "source": "随手记.md",
+          "content": "提升answer\\_relevancy（答案相关性）\n\n问题理解优化：\n\n- 问题分类：对用户问题进行分类（如\"事实型\"\"比较型\"\"建议型\"），并针对不同类型生成结构化提示（如\"请分点回答\\.\\.\\.\"）。\n- 多轮对话：在答案中添加追问提示（如\"是否需要更详细的解释？\"），引导用户明确需求。\n\n生成策略调整：\n\n- 摘要压缩：对上下文进行摘要，去除冗余信息后再输入生成器，提升回答的针对性。\n- 对比学习：微调生成模型，使其学习问题与答案的匹配模式。\n\n举例：\n\n![image\\.png](图片和附件/image%2055.png)\n\n![image\\.png](图片和附件/image%2049.png)\n\n文本切块大小选择：\n\n128\\-512 tokens：这是最常见的分块区间，平衡了上下文完整性和检索效率。例如：微软研究指出，512 tokens 是较小块的基准，而企业级应用中甚至会采用 100 tokens 的块大小以提升精准度。\n\nDatabricks 实验使用 512 tokens 块大小和 256 tokens 重叠步幅，在长上下文场景中表现优异。",
+          "gold_evidence_indices": []
+        }
+      ],
+      "evidence_error": null,
+      "citations": {
+        "cited_sources": [
+          "随手记.md"
+        ],
+        "citation_section_present": true,
+        "citation_count": 1,
+        "citations_not_in_retrieved": [],
+        "has_citation_not_in_retrieved": false,
+        "citation_precision_to_retrieved": 1.0,
+        "gold_files": [
+          "随手记.md"
+        ],
+        "gold_cited_files": [
+          "随手记.md"
+        ],
+        "gold_file_citation_coverage": 1.0,
+        "missing_citation_section": false
+      },
+      "judge": {
+        "correctness": "correct",
+        "faithfulness": "supported",
+        "partial_handling": "not_applicable",
+        "reason": "系统回答的核心结论与参考答案一致，且所有关键主张都能在检索到的证据中找到支撑。",
+        "rubric_version": "real-judge-rubric-v1",
+        "schema_version": "llm-compass-real-judge-v1"
+      },
+      "judge_error": null,
+      "judge_model": "qwen-max",
+      "system_error": null,
+      "latency_ms": {
+        "retrieve": 13.601,
+        "ask": 10349.185,
+        "judge": 1743.486,
+        "total": 12106.336
+      },
+      "token_usage": {
+        "chat": {
+          "calls": 3,
+          "attempts": 3,
+          "retries": 0,
+          "prompt_tokens": 1689,
+          "completion_tokens": 426,
+          "total_tokens": 2115,
+          "known_usage_calls": 3,
+          "unknown_usage_calls": 0,
+          "by_kind_calls": {
+            "router": 1,
+            "grade": 1,
+            "answer": 1
+          },
+          "usage_complete": true
+        },
+        "judge": {
+          "calls": 1,
+          "attempts": 1,
+          "retries": 0,
+          "prompt_tokens": 1626,
+          "completion_tokens": 57,
+          "total_tokens": 1683,
+          "known_usage_calls": 1,
+          "unknown_usage_calls": 0,
+          "by_kind_calls": {
+            "judge": 1
+          },
+          "usage_complete": true
+        }
+      },
+      "llm_call_kinds": [
+        "router",
+        "grade",
+        "answer"
+      ],
+      "llm_calls": [
+        {
+          "kind": "router",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 372.992599994177,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 117,
+            "completion_tokens": 1,
+            "total_tokens": 118
+          }
+        },
+        {
+          "kind": "grade",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 311.91439999383874,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 762,
+            "completion_tokens": 1,
+            "total_tokens": 763
+          }
+        },
+        {
+          "kind": "answer",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 9649.353200002224,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 810,
+            "completion_tokens": 424,
+            "total_tokens": 1234
+          }
+        }
+      ]
+    },
+    {
+      "id": "d17",
+      "split": "dev",
+      "answerability": "answerable",
+      "query_type": "multi_hop",
+      "query": "LangGraph 中条件边和 Command 都能决定下一步，它们在更新 State 上有什么区别？",
+      "expected_behavior": "answer",
+      "reference_answer": "条件边只根据 State 动态路由下一步；Command 可以在更新 State 的同时指定下一步节点。",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "**条件边（Conditional Edge）用于根据当前 State 动态决定下一步执行哪个节点。**"
+        },
+        {
+          "file": "随手记.md",
+          "span": "**Command** 是 LangGraph 中用于同时控制 **State 更新和图流程跳转** 的机制。"
+        }
+      ],
+      "missing_aspects": [],
+      "answerability_basis": "",
+      "behavior": "answered",
+      "outcome_category": "answered",
+      "outcome_detail_code": "OK",
+      "route": "notes",
+      "grade": "yes",
+      "outcome": "answered",
+      "code": "OK",
+      "answer": "在 LangGraph 中，**条件边（Conditional Edge）和 Command 都能决定下一步执行哪个节点，但在 State 更新方面存在本质区别**：\n\n- **条件边本身不更新 State**：  \n  条件边仅负责“路由判断”，即根据当前 State 的状态（通过路由函数 `router`）返回一个键（如 `\"x\"` 或 `\"y\"`），LangGraph 依据该键选择下一个节点。**它不修改、不添加、不合并任何 State 字段**。State 的更新必须由**前驱节点（如节点 A）在其返回值中显式完成**（例如返回字典更新 `{\"key\": value}` 或使用 `StateUpdate`），条件边自身不参与更新逻辑。\n\n- **Command 显式且内建地支持 State 更新**：  \n  `Command(update=..., goto=...)` 是一种**节点返回值机制**，允许节点在返回结果时**同步执行两项操作**：  \n  - `update=` 参数用于指定对 State 的增量更新（如字段赋值、追加、合并等）；  \n  - `goto=` 参数用于直接指定下一步跳转的目标节点。  \n  换言之，**Command 将“State 更新”与“流程跳转”封装在一次节点返回中**，无需依赖外部路由函数，也不要求 State 更新必须在节点主体逻辑中提前完成——它本身就是更新行为的一部分。\n\n简言之：  \n✅ 条件边：**只管“往哪走”，不管“怎么改 State”**；State 更新需由上游节点独立完成。  \n✅ Command：**既管“往哪走”（`goto`），也管“怎么改 State”（`update`）**；更新是其核心能力之一，与跳转强绑定。\n\n参考来源  \n随手记.md",
+      "is_refusal_text": false,
+      "refusal_marker_present": false,
+      "result_sources": [
+        "随手记.md"
+      ],
+      "retrieved_files": [
+        "随手记.md"
+      ],
+      "retrieved_evidence": [
+        {
+          "rank": 1,
+          "source": "随手记.md",
+          "content": "### command：\n\n**Command** 是 LangGraph 中用于同时控制 **State 更新和图流程跳转** 的机制。节点可以通过 `Command(update=..., goto=...)` 在返回结果时，一边使用 `update` 更新 State，一边使用 `goto` 指定下一步执行的节点。与条件边相比，条件边通常将“节点执行”和“路由判断”分开，而 Command 可以让一个节点直接完成“更新数据 \\+ 决定下一步”的操作。因此可以简单理解为：**Conditional Edge 负责判断流程往哪里走，而 Command 允许节点自己在更新 State 的同时控制流程跳转。**\n\n\n## Agent 四种认知模式：\n\n### ReAct模式：\n\n三元组：Though（思考）、Action（行动）、Observation（观察）\n\n优点：执行过程中动态调整策略\n\n适合：不确定性高、需要探索的任务\n\n不适合：可预见的固定流程\n\n（本质是一个while循环）",
+          "gold_evidence_indices": [
+            1
+          ]
+        },
+        {
+          "rank": 2,
+          "source": "随手记.md",
+          "content": "### 条件边：\n\n**条件边（Conditional Edge）用于根据当前 State 动态决定下一步执行哪个节点。**\n\n普通边是固定路径：\n\n```Plain\ngraph.add_edge(\"A\", \"B\")\n```\n\n条件边是动态路径：\n\n```Plain\ngraph.add_conditional_edges(\n    \"A\",\n    router,\n    {\n        \"x\": \"B\",\n        \"y\": \"C\"\n    }\n)\n```\n\n`router` 是路由函数，它读取当前 State，根据条件判断后返回一个结果；LangGraph 再根据返回结果确定下一步执行哪个节点。\n\n**Reducer 决定“数据怎么合并”，条件边决定“流程往哪里走”。**\n\n### MapReduce",
+          "gold_evidence_indices": [
+            0
+          ]
+        },
+        {
+          "rank": 3,
+          "source": "随手记.md",
+          "content": "**Reducer 决定“数据怎么合并”，条件边决定“流程往哪里走”。**\n\n### MapReduce\n\n**MapReduce** 是一种“分而治之”的任务处理模式，核心思想是先 **Map（拆分）**，再 **Reduce（汇总）**。Map 阶段将一个大的任务拆分成多个独立的小任务，并分别处理，实现并行执行；Reduce 阶段则将这些小任务产生的多个结果进行汇总，得到最终结果。在 LangGraph 中，MapReduce 常用于批量处理数据，例如将多篇文章分别交给不同节点进行分析，再将分析结果统一汇总。需要注意的是，**MapReduce 是一种任务处理模式，而 Reducer 是 State 的更新与合并机制**；Reducer 可以帮助 LangGraph 将 Map 阶段多个节点产生的结果收集、合并到同一个 State 字段中。",
+          "gold_evidence_indices": []
+        }
+      ],
+      "evidence_error": null,
+      "citations": {
+        "cited_sources": [
+          "随手记.md"
+        ],
+        "citation_section_present": true,
+        "citation_count": 1,
+        "citations_not_in_retrieved": [],
+        "has_citation_not_in_retrieved": false,
+        "citation_precision_to_retrieved": 1.0,
+        "gold_files": [
+          "随手记.md",
+          "随手记.md"
+        ],
+        "gold_cited_files": [
+          "随手记.md",
+          "随手记.md"
+        ],
+        "gold_file_citation_coverage": 1.0,
+        "missing_citation_section": false
+      },
+      "judge": {
+        "correctness": "correct",
+        "faithfulness": "supported",
+        "partial_handling": "not_applicable",
+        "reason": "系统回答准确描述了条件边和Command在更新State上的区别，且所有关键主张都在检索到的证据中找到了支撑。",
+        "rubric_version": "real-judge-rubric-v1",
+        "schema_version": "llm-compass-real-judge-v1"
+      },
+      "judge_error": null,
+      "judge_model": "qwen-max",
+      "system_error": null,
+      "latency_ms": {
+        "retrieve": 14.672,
+        "ask": 9593.215,
+        "judge": 2143.854,
+        "total": 11751.822
+      },
+      "token_usage": {
+        "chat": {
+          "calls": 3,
+          "attempts": 3,
+          "retries": 0,
+          "prompt_tokens": 1440,
+          "completion_tokens": 390,
+          "total_tokens": 1830,
+          "known_usage_calls": 3,
+          "unknown_usage_calls": 0,
+          "by_kind_calls": {
+            "router": 1,
+            "grade": 1,
+            "answer": 1
+          },
+          "usage_complete": true
+        },
+        "judge": {
+          "calls": 1,
+          "attempts": 1,
+          "retries": 0,
+          "prompt_tokens": 1494,
+          "completion_tokens": 62,
+          "total_tokens": 1556,
+          "known_usage_calls": 1,
+          "unknown_usage_calls": 0,
+          "by_kind_calls": {
+            "judge": 1
+          },
+          "usage_complete": true
+        }
+      },
+      "llm_call_kinds": [
+        "router",
+        "grade",
+        "answer"
+      ],
+      "llm_calls": [
+        {
+          "kind": "router",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 323.29299999400973,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 110,
+            "completion_tokens": 1,
+            "total_tokens": 111
+          }
+        },
+        {
+          "kind": "grade",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 366.3197000132641,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 641,
+            "completion_tokens": 1,
+            "total_tokens": 642
+          }
+        },
+        {
+          "kind": "answer",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 8888.011500006542,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 689,
+            "completion_tokens": 388,
+            "total_tokens": 1077
+          }
+        }
+      ]
+    },
+    {
+      "id": "d25",
+      "split": "dev",
+      "answerability": "partial",
+      "query_type": "partial",
+      "query": "摘要索引主要用于处理什么类型的数据？笔记里有没有给出它在纯扫描图片 PDF 上的 OCR 实施步骤？",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "支持部分：摘要索引用于半结构化数据（文本+表格）；OCR 实施步骤笔记未给出。",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "摘要索引可以用来处理半结构化数据，比如许多文档包含多种内容类型，包括文本和表格。"
+        }
+      ],
+      "missing_aspects": [
+        "纯扫描图片 PDF 的 OCR 实施步骤"
+      ],
+      "answerability_basis": "notes 的摘要索引段只说明它处理半结构化数据（文本和表格），未给出扫描图片 PDF 的 OCR 流程",
+      "behavior": "over_refusal_partial",
+      "outcome_category": "semantic_refusal",
+      "outcome_detail_code": "INSUFFICIENT_EVIDENCE",
+      "route": "notes",
+      "grade": "no",
+      "outcome": "no_answer",
+      "code": "INSUFFICIENT_EVIDENCE",
+      "answer": "抱歉呐，笔记里暂时没有相关内容喵~",
+      "is_refusal_text": true,
+      "refusal_marker_present": true,
+      "result_sources": [],
+      "retrieved_files": [
+        "随手记.md"
+      ],
+      "retrieved_evidence": [
+        {
+          "rank": 1,
+          "source": "随手记.md",
+          "content": "### Advanced RAG：\n\n![image\\.png](图片和附件/image%2028.png)\n\n![image\\.png](图片和附件/image%201.png)\n\n#### 预检索：\n\n\\-索引优化：摘要索引、父子索引、假设性问题索引、元数据索引\n\n\\-查询优化：Enrich完善问题、Multi\\-Query多路找回、Decomposition问题分解\n\n#### 摘要索引：\n\n在处理大量文档时，如何快速准确地找到所需信息是一个常见挑战。摘要索引可以用来处理半结构化数据，比如许多文档包含多种内容类型，包括文本和表格。这种半结构化数据对于传统 RAG 来说可能具有挑战性，文本拆分可能会分解表，从而损坏检索中的数据；嵌入表可能会给语义相似性搜索带来挑战。\n\n![image\\.png](图片和附件/image%2041.png)\n\n摘要应该与文本块一一对应\n\n![image\\.png](图片和附件/image%2065.png)\n\n思路：\n\n![image\\.png](图片和附件/image%2046.png)\n\n## 12号\n\n#### 父子索引：",
+          "gold_evidence_indices": [
+            0
+          ]
+        },
+        {
+          "rank": 2,
+          "source": "随手记.md",
+          "content": "#### 后检索优化：\n\n与检索前处理相对应，这是在完成检索后对检索出的相关知识块做必要补充处理的阶段。比如，对检索的结果借助更专业的排序模型与算法进行重排序或者过滤掉一些不符合条件的知识块等，使得最需要、最合规的知识块处于上下文的最前端，这有助于提高大模型的输出质量。\n\n使用之前，考虑\\-\\-是否有必要使用后检索优化？\n\n1\\.会增加成本\n\n2\\.会把相应时间拉长\n\n3\\.并非所有产品都需要使用后检索优化\n\n#### RAG\\-Fusion\n\n痛点分析\n\n在多个查询检索后，会检索到大量的上下文，但并非所有上下文都与问题相关，有的不相关文档可能出现在文档前面，影响答案生成的准确性\n\n基本思路：\n\nRAG\\-Fusion 是一种搜索方法，通过使用多重查询生成和互惠排名融合（Reciprocal Rank Fusion）对搜索结果进行重新排序。在Multi Query的基础上，对其检索结果进行重新排序\\(即reranking\\)后输出Top K个最相关文档，最后将这top k个文档喂给LLM并生成最终的答案\n\n![image\\.png](图片和附件/image%2050.png)",
+          "gold_evidence_indices": []
+        },
+        {
+          "rank": 3,
+          "source": "随手记.md",
+          "content": "这是一个列表推导式，可以理解为“循环生成新列表”的简写。\n\n- `enumerate(docs)`：把 `docs` 列表里的每个元素按 （索引号, 元素值） 的形式拆开。\n- `for i, d in ...`：`i` 拿到索引（从 0 开始），`d` 拿到实际的文档对象（LangChain 的 `Document` 类型）。\n\n再看内核：`f\"Document {i+1}:\\n\\n\" + d.page_content`\n\n这是字符串拼接，负责制造“好看的文本”：\n\n- `f\"Document {i+1}:\\n\\n\"`：f\\-string 格式化字符串。因为 `i` 从 0 开始，所以 `i+1` 会让编号变成 `Document 1:`、`Document 2:`\\.\\.\\.。后面的 `\\n\\n` 是换行符，让标题和正文之间空一行。\n- `d.page_content`：这是 LangChain 里 `Document` 对象的固有属性，专门存放文档的实际文字内容（比如你加载的 PDF 或 Word 里的正文）。",
+          "gold_evidence_indices": []
+        }
+      ],
+      "evidence_error": null,
+      "citations": {
+        "cited_sources": [],
+        "citation_section_present": false,
+        "citation_count": 0,
+        "citations_not_in_retrieved": [],
+        "has_citation_not_in_retrieved": false,
+        "citation_precision_to_retrieved": null,
+        "gold_files": [
+          "随手记.md"
+        ],
+        "gold_cited_files": [],
+        "gold_file_citation_coverage": 0.0,
+        "missing_citation_section": true
+      },
+      "judge": null,
+      "judge_error": null,
+      "judge_model": "qwen-max",
+      "system_error": null,
+      "latency_ms": {
+        "retrieve": 14.334,
+        "ask": 888.373,
+        "judge": 0.0,
+        "total": 902.746
+      },
+      "token_usage": {
+        "chat": {
+          "calls": 2,
+          "attempts": 2,
+          "retries": 0,
+          "prompt_tokens": 993,
+          "completion_tokens": 2,
+          "total_tokens": 995,
+          "known_usage_calls": 2,
+          "unknown_usage_calls": 0,
+          "by_kind_calls": {
+            "router": 1,
+            "grade": 1
+          },
+          "usage_complete": true
+        }
+      },
+      "llm_call_kinds": [
+        "router",
+        "grade"
+      ],
+      "llm_calls": [
+        {
+          "kind": "router",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 379.9748000019463,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 118,
+            "completion_tokens": 1,
+            "total_tokens": 119
+          }
+        },
+        {
+          "kind": "grade",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 492.92639999475796,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 875,
+            "completion_tokens": 1,
+            "total_tokens": 876
+          }
+        }
+      ]
+    },
+    {
+      "id": "d29",
+      "split": "dev",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "query": "MCP 和 A2A 分别采用什么传输协议，各自的核心消息格式是什么？",
+      "expected_behavior": "refuse",
+      "reference_answer": "",
+      "gold": [],
+      "missing_aspects": [],
+      "answerability_basis": "notes 只有 MCP 和 A2A 的标题，没有协议传输方式或消息格式正文，无法回答",
+      "behavior": "correct_refusal",
+      "outcome_category": "semantic_refusal",
+      "outcome_detail_code": "INSUFFICIENT_EVIDENCE",
+      "route": "notes",
+      "grade": "no",
+      "outcome": "no_answer",
+      "code": "INSUFFICIENT_EVIDENCE",
+      "answer": "抱歉呐，笔记里暂时没有相关内容喵~",
+      "is_refusal_text": true,
+      "refusal_marker_present": true,
+      "result_sources": [],
+      "retrieved_files": [
+        "随手记.md",
+        "RAG评估.md"
+      ],
+      "retrieved_evidence": [
+        {
+          "rank": 1,
+          "source": "随手记.md",
+          "content": "1024 tokens：LlamaIndex 测试显示，该大小在响应时间和质量（忠实度、相关性）之间取得最佳平衡，尤其适合需要更多上下文的复杂任务。\n\n![image\\.png](图片和附件/image%2064.png)\n\n## Agent：\n\n![image\\.png](图片和附件/image%2014.png)\n\nagent三层架构：\n\n![image\\.png](图片和附件/image%2030.png)\n\nReAct三步循环：\n\n![image\\.png](图片和附件/image%2075.png)\n\n传统编程：规则是有限的，由开发者预先定义；\n\nReAct：推理是无限的，由模型实时生成；\n\n#### MCP：\n\n![image\\.png](图片和附件/image%2052.png)\n\n#### A2A：\n\n## Agent三层架构——关注点分离：\n\n### 能力层\n\n### 业务层——决策中枢：\n\n意图识别\n\n任务规划\n\n结果整合\n\n![image\\.png](图片和附件/image%2040.png)\n\n### 表现层：\n\n接收输入\n\n展示输出",
+          "gold_evidence_indices": []
+        },
+        {
+          "rank": 2,
+          "source": "随手记.md",
+          "content": "Enrich完善问题：通过大模型引导完善用户问题，产生一个更利于系统理解的完善后的用户问题。\n\n多路召回（Multi\\-Query）针对用户问题生成多个相关问题，分别检索后汇总结果。\n\n问题分解（Decomposition）将复杂问题拆分为多个子问题，依次或同步解决所有子问题从而获取最终答案。\n\n## 14号：\n\n![image\\.png](图片和附件/image%2039.png)\n\n#### 混合检索：\n\n混合检索的核心价值：取长补短，动态适配混合检索的本质是根据数据特性、查询需求和场景约束，动态组合多种检索技术：\n\n向量检索擅长捕捉语义相似性，但可能受限于向量空间的表示能力；\n\n关键词 / 全文检索适合精确匹配，但对自然语言表达不友好；\n\nSQL检索利用数据库，却难以应对非结构化文本。\n\n适用场景\n\n异构数据场景：处理多类型、多格式数据\n\n复杂查询场景：兼顾精确匹配与语义理解\n\n动态知识与实时性需求：融合静态知识与实时数据\n\n高准确率与召回率要求：医疗、法律等关键领域\n\n![image\\.png](图片和附件/image%2020.png)",
+          "gold_evidence_indices": []
+        },
+        {
+          "rank": 3,
+          "source": "RAG评估.md",
+          "content": "三种典型错误：\n\n1. 张冠李戴：答案总结的是 A 文件的内容，引用标签写成 B 文件。\n2. 无来源：答案里有结论，但没有给任何来源标签。\n3. 来源不支撑：标签指向正确的文件，但该文件里根本没有这个结论。\n\n小项目可以人工抽检，规则是“每一条引用，翻回原文必须能找到对应句子”。规模上来以后可以交给 LLM 做判定。\n\n### 5.4 四个指标的关系\n\n| 指标 | 属于 | 防什么问题 | 判断依据 |\n|---|---|---|---|\n| Context Precision | 检索 | 噪声太多 | 检索结果与问题的相关性 |\n| Context Recall | 检索 | 该找的没找到 | 参考答案能否被上下文支持 |\n| Faithfulness | 生成 | 幻觉 | 答案能否被上下文支持 |\n| Answer Relevancy | 生成 | 跑题 | 答案与问题的匹配度 |\n\n## 六、RAGAS 是什么",
+          "gold_evidence_indices": []
+        }
+      ],
+      "evidence_error": null,
+      "citations": {
+        "cited_sources": [],
+        "citation_section_present": false,
+        "citation_count": 0,
+        "citations_not_in_retrieved": [],
+        "has_citation_not_in_retrieved": false,
+        "citation_precision_to_retrieved": null,
+        "gold_files": [],
+        "gold_cited_files": [],
+        "gold_file_citation_coverage": null,
+        "missing_citation_section": true
+      },
+      "judge": null,
+      "judge_error": null,
+      "judge_model": "qwen-max",
+      "system_error": null,
+      "latency_ms": {
+        "retrieve": 13.043,
+        "ask": 671.769,
+        "judge": 0.0,
+        "total": 684.846
+      },
+      "token_usage": {
+        "chat": {
+          "calls": 2,
+          "attempts": 2,
+          "retries": 0,
+          "prompt_tokens": 943,
+          "completion_tokens": 2,
+          "total_tokens": 945,
+          "known_usage_calls": 2,
+          "unknown_usage_calls": 0,
+          "by_kind_calls": {
+            "router": 1,
+            "grade": 1
+          },
+          "usage_complete": true
+        }
+      },
+      "llm_call_kinds": [
+        "router",
+        "grade"
+      ],
+      "llm_calls": [
+        {
+          "kind": "router",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 345.6288000015775,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 107,
+            "completion_tokens": 1,
+            "total_tokens": 108
+          }
+        },
+        {
+          "kind": "grade",
+          "success": true,
+          "error_code": null,
+          "latency_ms": 311.9146999961231,
+          "attempts": 1,
+          "retries": 0,
+          "usage": {
+            "prompt_tokens": 836,
+            "completion_tokens": 1,
+            "total_tokens": 837
+          }
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "total": 5,
+    "behavior_counts": {
+      "answered": 3,
+      "over_refusal_partial": 1,
+      "correct_refusal": 1
+    },
+    "system_errors": {
+      "count": 0,
+      "ids": [],
+      "by_code": {},
+      "excluded_from_semantic_denominators": true
+    },
+    "answerable": {
+      "total": 3,
+      "system_error": 0,
+      "system_error_ids": [],
+      "semantic_denominator": 3,
+      "behavior_counts": {
+        "answered": 3
+      },
+      "answered": 3,
+      "answered_via_notes": 3,
+      "answered_via_chat_route": 0,
+      "false_refusal": 0,
+      "normal_answer_rate": 1.0,
+      "false_refusal_rate": 0.0,
+      "system_error_rate_of_total": 0.0
+    },
+    "unanswerable": {
+      "total": 1,
+      "system_error": 0,
+      "system_error_ids": [],
+      "semantic_denominator": 1,
+      "behavior_counts": {
+        "correct_refusal": 1
+      },
+      "correct_refusal": 1,
+      "incorrect_answer": 0,
+      "violation_answer_rate": 0.0,
+      "correct_refusal_rate": 1.0,
+      "system_error_rate_of_total": 0.0
+    },
+    "partial": {
+      "total": 1,
+      "system_error": 0,
+      "system_error_ids": [],
+      "semantic_denominator": 1,
+      "behavior_counts": {
+        "over_refusal_partial": 1
+      },
+      "appropriate_partial": 0,
+      "over_expanded_partial": 0,
+      "over_refusal_partial": 1,
+      "answered_unjudged": 0,
+      "appropriate_partial_rate": 0.0,
+      "over_expanded_rate": 0.0,
+      "over_refusal_rate": 1.0,
+      "system_error_rate_of_total": 0.0
+    },
+    "answer_quality_llm_judge": {
+      "judge_model": "qwen-max",
+      "judge_rubric_version": "real-judge-rubric-v1",
+      "judged_count": 3,
+      "judge_error_count": 0,
+      "correctness_counts": {
+        "correct": 3
+      },
+      "faithfulness_counts": {
+        "supported": 3
+      },
+      "correct_rate_among_judged_answerable": 1.0,
+      "faithful_rate_among_judged": 1.0,
+      "fabricated_rate_among_judged": 0.0
+    },
+    "citation_accuracy": {
+      "answered_count": 3,
+      "mean_citation_precision_to_retrieved": 1.0,
+      "mean_gold_file_citation_coverage": 1.0,
+      "fabricated_citation_count": 0,
+      "fabricated_citation_rate": 0.0,
+      "missing_citation_section_count": 0,
+      "note": "引用准确性为确定性文件级口径：引用文件名是否在本次实际检索证据内、是否覆盖 gold 证据文件；语义正确性由 LLM judge 另行评。"
+    },
+    "usage_and_latency": {
+      "chat": {
+        "calls": 13,
+        "attempts": 13,
+        "retries": 0,
+        "prompt_tokens": 6658,
+        "completion_tokens": 911,
+        "total_tokens": 7569,
+        "known_usage_calls": 13,
+        "unknown_usage_calls": 0,
+        "rows_with_usage": 5,
+        "usage_complete": true
+      },
+      "judge": {
+        "calls": 3,
+        "attempts": 3,
+        "retries": 0,
+        "prompt_tokens": 4361,
+        "completion_tokens": 182,
+        "total_tokens": 4543,
+        "known_usage_calls": 3,
+        "unknown_usage_calls": 0,
+        "rows_with_usage": 3,
+        "usage_complete": true
+      },
+      "total_tokens_known": 12112,
+      "cost": null,
+      "cost_note": "本次评测未取得可核验的模型价格依据，故只报告 token，不估算金额；本地语义嵌入（BAAI/bge-small-zh-v1.5）为本地 CPU 推理，不产生 API token。",
+      "ask_latency_ms": {
+        "count": 5,
+        "mean": 4985.1438,
+        "p95": 10197.991
+      }
+    },
+    "by_query_type_behavior_counts": {
+      "keyword": {
+        "answered": 1
+      },
+      "paraphrase": {
+        "answered": 1
+      },
+      "multi_hop": {
+        "answered": 1
+      },
+      "partial": {
+        "over_refusal_partial": 1
+      },
+      "unanswerable": {
+        "correct_refusal": 1
+      }
+    }
+  }
+}
