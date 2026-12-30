@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import threading
 import time
 from typing import Any, Callable, TypeVar
 
@@ -32,6 +33,56 @@ def _extract_content(result: Any) -> str:
     if content is None:
         return ""
     return str(content).strip()
+
+
+def _coerce_token_int(value: Any) -> int | None:
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    return number if number >= 0 else None
+
+
+def extract_usage(result: Any) -> dict[str, int] | None:
+    """从 LangChain AIMessage / OpenAI 兼容响应中提取 token usage（归一化键名）。
+
+    兼容两种形态：LangChain ``usage_metadata``（input/output_tokens）与
+    原始 ``response_metadata['token_usage']``（prompt/completion_tokens）。
+    无法识别或无 usage 时返回 None，不编造数字。
+    """
+
+    candidates: list[Any] = []
+    usage_metadata = getattr(result, "usage_metadata", None)
+    if isinstance(usage_metadata, dict):
+        candidates.append(usage_metadata)
+    response_metadata = getattr(result, "response_metadata", None)
+    if isinstance(response_metadata, dict):
+        for key in ("token_usage", "usage"):
+            if isinstance(response_metadata.get(key), dict):
+                candidates.append(response_metadata[key])
+        if isinstance(response_metadata.get("usage_metadata"), dict):
+            candidates.append(response_metadata["usage_metadata"])
+    usage_attr = getattr(result, "usage", None)
+    if isinstance(usage_attr, dict):
+        candidates.append(usage_attr)
+    for candidate in candidates:
+        prompt = _coerce_token_int(
+            candidate.get("prompt_tokens", candidate.get("input_tokens"))
+        )
+        completion = _coerce_token_int(
+            candidate.get("completion_tokens", candidate.get("output_tokens"))
+        )
+        total = _coerce_token_int(candidate.get("total_tokens"))
+        if prompt is None and completion is None and total is None:
+            continue
+        if total is None and prompt is not None and completion is not None:
+            total = prompt + completion
+        return {
+            "prompt_tokens": prompt or 0,
+            "completion_tokens": completion or 0,
+            "total_tokens": total or ((prompt or 0) + (completion or 0)),
+        }
+    return None
 
 
 def _status_code(exc: Exception) -> int | None:
@@ -177,7 +228,11 @@ def call_with_retry(
 
 
 class ResilientChatModel:
-    """包装 LangChain/自定义聊天模型，统一返回文本并施加有限重试。"""
+    """包装 LangChain/自定义聊天模型，统一返回文本并施加有限重试。
+
+    同时累计调用级统计（次数/尝试/重试/token usage），供真实评测做
+    逐题与总量的调用diff；统计只记数字，不记录提示词与密钥。
+    """
 
     def __init__(
         self,
@@ -195,20 +250,86 @@ class ResilientChatModel:
         self.backoff = backoff
         self._secret = secret
         self._sleep = sleep
+        self._stats_lock = threading.Lock()
+        self._stats: dict[str, int] = {
+            "calls": 0,
+            "attempts": 0,
+            "retries": 0,
+            "prompt_tokens": 0,
+            "completion_tokens": 0,
+            "total_tokens": 0,
+            "known_usage_calls": 0,
+            "unknown_usage_calls": 0,
+        }
+
+    def usage_snapshot(self) -> dict[str, int]:
+        """返回累计调用统计的副本（线程安全）。"""
+
+        with self._stats_lock:
+            return dict(self._stats)
+
+    def reset_usage_stats(self) -> None:
+        with self._stats_lock:
+            for key in self._stats:
+                self._stats[key] = 0
+
+    def _record_stats(
+        self, *, attempts: int, usage: dict[str, int] | None
+    ) -> None:
+        with self._stats_lock:
+            self._stats["calls"] += 1
+            self._stats["attempts"] += attempts
+            self._stats["retries"] += max(attempts - 1, 0)
+            if usage is None:
+                self._stats["unknown_usage_calls"] += 1
+            else:
+                self._stats["known_usage_calls"] += 1
+                self._stats["prompt_tokens"] += int(usage.get("prompt_tokens", 0))
+                self._stats["completion_tokens"] += int(
+                    usage.get("completion_tokens", 0)
+                )
+                self._stats["total_tokens"] += int(usage.get("total_tokens", 0))
+
+    def invoke_with_details(self, prompt: str) -> dict[str, Any]:
+        """调用并返回 ``text`` 及本次调用的 usage/attempts/retries/latency。"""
+
+        started = time.perf_counter()
+        attempt_counter = {"count": 0}
+        captured_usage: dict[str, dict[str, int] | None] = {"usage": None}
+
+        def _call() -> str:
+            attempt_counter["count"] += 1
+            raw_result = self._inner.invoke(prompt)
+            captured_usage["usage"] = extract_usage(raw_result)
+            return _extract_content(raw_result)
+
+        try:
+            text = call_with_retry(
+                _call,
+                stage="model",
+                timeout=self.timeout,
+                max_retries=self.max_retries,
+                backoff=self.backoff,
+                secret=self._secret,
+                sleep=self._sleep,
+            )
+        except BaseException:
+            # 失败调用没有可信 usage：attempts 照实计数，token 不编造。
+            self._record_stats(attempts=attempt_counter["count"] or 1, usage=None)
+            raise
+        attempts = attempt_counter["count"] or 1
+        usage = captured_usage["usage"]
+        self._record_stats(attempts=attempts, usage=usage)
+        return {
+            "text": text,
+            "usage": usage,
+            "attempts": attempts,
+            "retries": max(attempts - 1, 0),
+            "latency_ms": (time.perf_counter() - started) * 1000.0,
+        }
 
     def invoke(self, prompt: str) -> str:
-        def _call() -> str:
-            return _extract_content(self._inner.invoke(prompt))
-
-        return call_with_retry(
-            _call,
-            stage="model",
-            timeout=self.timeout,
-            max_retries=self.max_retries,
-            backoff=self.backoff,
-            secret=self._secret,
-            sleep=self._sleep,
-        )
+        return str(self.invoke_with_details(prompt)["text"])
 
 
 class ResilientEmbeddings(Embeddings):
@@ -257,14 +378,19 @@ class ResilientEmbeddings(Embeddings):
 
 def build_chat_model(settings: Settings) -> ResilientChatModel:
     validate_provider_fields(settings, need_chat=True, need_embedding=False)
-    inner = ChatOpenAI(
-        model=settings.chat_model,
-        api_key=settings.api_key,
-        base_url=settings.base_url,
-        timeout=settings.llm_timeout,
-        max_retries=0,
-        temperature=0,
-    )
+    chat_kwargs: dict[str, Any] = {
+        "model": settings.chat_model,
+        "api_key": settings.api_key,
+        "base_url": settings.base_url,
+        "timeout": settings.llm_timeout,
+        "max_retries": 0,
+        "temperature": float(settings.llm_temperature),
+    }
+    if int(settings.llm_max_tokens) > 0:
+        chat_kwargs["max_tokens"] = int(settings.llm_max_tokens)
+    if settings.llm_seed is not None:
+        chat_kwargs["seed"] = int(settings.llm_seed)
+    inner = ChatOpenAI(**chat_kwargs)
     return ResilientChatModel(
         inner,
         timeout=settings.llm_timeout,

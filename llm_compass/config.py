@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import os
 from dataclasses import dataclass, field, replace
@@ -52,6 +53,34 @@ _PLACEHOLDER_VALUES = {
 }
 _PLACEHOLDER_HOSTS = {"your-compatible-endpoint", "your-compatible-endpoint.example"}
 
+# 仓库支持的 provider 环境变量别名：优先规范名 DASHSCOPE_*，其余为等价 OpenAI 兼容别名。
+API_KEY_ENV_NAMES = ("DASHSCOPE_API_KEY", "OPENAI_API_KEY", "LLM_API_KEY")
+BASE_URL_ENV_NAMES = ("DASHSCOPE_BASE_URL", "OPENAI_BASE_URL", "LLM_BASE_URL")
+CHAT_MODEL_ENV_NAMES = ("CHAT_MODEL", "LLM_MODEL")
+
+
+def base_url_source_type(base_url: str) -> str:
+    """返回 base_url 的非敏感来源类型（不返回主机名/IP，便于写入报告与日志）。"""
+
+    raw = (base_url or "").strip()
+    if not raw:
+        return "unset"
+    parsed = urlparse(raw)
+    host = (parsed.hostname or "").lower()
+    if not host or parsed.scheme not in {"http", "https"}:
+        return "invalid"
+    if host in {"localhost", "127.0.0.1", "::1"} or host.endswith(".localhost"):
+        return "localhost"
+    if host == "dashscope.aliyuncs.com":
+        return "dashscope_public_compatible_mode"
+    if host.endswith(".aliyuncs.com"):
+        return "aliyuncs_public"
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return "custom_public_host"
+    return "private_ip" if ip.is_private or ip.is_loopback else "custom_public_ip"
+
 @dataclass(frozen=True)
 class Settings:
     api_key: str = field(default="", repr=False)
@@ -80,6 +109,10 @@ class Settings:
     semantic_embedding_dim: int = DEFAULT_SEMANTIC_EMBEDDING_DIM
     llm_timeout: float = 20.0
     llm_max_retries: int = 1
+    # 真实生成参数（第四阶段评测时固定记录）：temperature 默认 0，max_tokens=0 表示不显式设置。
+    llm_temperature: float = 0.0
+    llm_max_tokens: int = 0
+    llm_seed: int | None = None
     embedding_timeout: float = 15.0
     embedding_max_retries: int = 1
     retry_backoff: float = 0.5
@@ -188,6 +221,12 @@ class Settings:
                 else None
             ),
             "chat_model": self.chat_model,
+            "llm_temperature": self.llm_temperature,
+            "llm_max_tokens": self.llm_max_tokens,
+            "llm_seed": self.llm_seed,
+            "llm_timeout_seconds": self.llm_timeout,
+            "llm_max_retries": self.llm_max_retries,
+            "base_url_source_type": base_url_source_type(self.base_url),
             "chunk_size": self.chunk_size,
             "chunk_overlap": self.chunk_overlap,
             "top_k": self.top_k,
@@ -232,7 +271,18 @@ class Settings:
                 hint="默认使用 provider；离线评测可在命令行传 --backend offline，无需设置此变量。",
             )
 
+        def get_first(names: tuple[str, ...]) -> str:
+            for name in names:
+                value = get(name)
+                if value:
+                    return value
+            return ""
+
         need_provider = require_chat or embedding_backend == "provider"
+        # 别名解析：规范名优先，其次 OPENAI_* / LLM_* 等价名（见模块常量）。
+        resolved_api_key = get_first(API_KEY_ENV_NAMES)
+        resolved_base_url = get_first(BASE_URL_ENV_NAMES)
+        resolved_chat_model = get_first(CHAT_MODEL_ENV_NAMES)
         required: list[str] = []
         if need_provider:
             required.extend(["DASHSCOPE_API_KEY", "DASHSCOPE_BASE_URL"])
@@ -241,7 +291,12 @@ class Settings:
         if embedding_backend == "provider":
             required.append("EMBEDDING_MODEL")
 
-        raw: dict[str, str] = {key: get(key) for key in set(required)}
+        raw: dict[str, str] = {
+            "DASHSCOPE_API_KEY": resolved_api_key,
+            "DASHSCOPE_BASE_URL": resolved_base_url,
+            "CHAT_MODEL": resolved_chat_model,
+            "EMBEDDING_MODEL": get("EMBEDDING_MODEL"),
+        }
         missing = [key for key in required if not raw.get(key)]
         if missing:
             raise CompassError(
@@ -280,8 +335,8 @@ class Settings:
                     "DASHSCOPE_BASE_URL 必须是有效的 http(s) OpenAI 兼容接口地址"
                 )
         else:
-            api_key = get("DASHSCOPE_API_KEY")
-            base_url = get("DASHSCOPE_BASE_URL").rstrip("/")
+            api_key = resolved_api_key
+            base_url = resolved_base_url.rstrip("/")
 
         if require_chat:
             chat_model = raw["CHAT_MODEL"]
@@ -289,7 +344,7 @@ class Settings:
                 invalid.append("CHAT_MODEL")
                 invalid_messages.append("CHAT_MODEL 仍是模板占位值")
         else:
-            chat_model = get("CHAT_MODEL")
+            chat_model = resolved_chat_model
 
         if embedding_backend == "provider":
             embedding_model = raw["EMBEDDING_MODEL"]
@@ -394,6 +449,35 @@ class Settings:
             "RETRY_BACKOFF_SECONDS", 0.5, minimum=0.0, maximum=10.0
         )
         llm_max_retries = parse_int("LLM_MAX_RETRIES", 1, minimum=0, maximum=5)
+        llm_temperature = parse_float(
+            "LLM_TEMPERATURE", 0.0, minimum=0.0, maximum=2.0
+        )
+        llm_max_tokens = parse_int("LLM_MAX_TOKENS", 0, minimum=0, maximum=16384)
+        if llm_max_tokens != 0 and llm_max_tokens < 16:
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"LLM_MAX_TOKENS={llm_max_tokens} 不合法（0=不显式设置，或 >= 16）",
+                details={"field": "LLM_MAX_TOKENS", "value": llm_max_tokens},
+                hint="请把 LLM_MAX_TOKENS 设为 0 或 16 到 16384 之间的整数。",
+            )
+        llm_seed_raw = get("LLM_SEED")
+        llm_seed: int | None = None
+        if llm_seed_raw:
+            try:
+                llm_seed = int(llm_seed_raw)
+            except ValueError as exc:
+                raise CompassError(
+                    "CONFIG_INVALID",
+                    f"LLM_SEED={llm_seed_raw!r} 不是合法整数",
+                    details={"field": "LLM_SEED", "value": llm_seed_raw},
+                    hint="LLM_SEED 需要整数；留空表示不向 provider 发送 seed。",
+                ) from exc
+            if not (-2147483648 <= llm_seed <= 2147483647):
+                raise CompassError(
+                    "CONFIG_INVALID",
+                    f"LLM_SEED={llm_seed} 超出 32 位整数范围",
+                    details={"field": "LLM_SEED", "value": llm_seed},
+                )
         embedding_max_retries = parse_int(
             "EMBEDDING_MAX_RETRIES", 1, minimum=0, maximum=5
         )
@@ -473,6 +557,9 @@ class Settings:
             semantic_local_files_only=semantic_local_files_only,
             llm_timeout=llm_timeout,
             llm_max_retries=llm_max_retries,
+            llm_temperature=llm_temperature,
+            llm_max_tokens=llm_max_tokens,
+            llm_seed=llm_seed,
             embedding_timeout=embedding_timeout,
             embedding_max_retries=embedding_max_retries,
             retry_backoff=retry_backoff,
@@ -562,6 +649,27 @@ def validate_provider_fields(
             "CONFIG_INVALID",
             f"max_request_body_bytes={settings.max_request_body_bytes} 超出允许范围 [1024, 1048576]",
             details={"field": "API_MAX_REQUEST_BODY_BYTES"},
+        )
+    if not (0.0 <= float(settings.llm_temperature) <= 2.0):
+        raise CompassError(
+            "CONFIG_INVALID",
+            f"llm_temperature={settings.llm_temperature} 超出允许范围 [0, 2]",
+            details={"field": "LLM_TEMPERATURE", "value": settings.llm_temperature},
+        )
+    _max_tokens = int(settings.llm_max_tokens)
+    if _max_tokens != 0 and not (16 <= _max_tokens <= 16384):
+        raise CompassError(
+            "CONFIG_INVALID",
+            f"llm_max_tokens={_max_tokens} 不合法（0=不显式设置，或 16~16384）",
+            details={"field": "LLM_MAX_TOKENS", "value": _max_tokens},
+        )
+    if settings.llm_seed is not None and not (
+        -2147483648 <= int(settings.llm_seed) <= 2147483647
+    ):
+        raise CompassError(
+            "CONFIG_INVALID",
+            f"llm_seed={settings.llm_seed} 超出 32 位整数范围",
+            details={"field": "LLM_SEED", "value": settings.llm_seed},
         )
     if settings.embedding_backend not in EMBEDDING_BACKENDS:
         raise CompassError(

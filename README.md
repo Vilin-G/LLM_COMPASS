@@ -188,6 +188,10 @@ cp .env.example .env
 | `EMBEDDING_MODEL` | 嵌入模型名（provider 后端必填） | `qwen3.7-text-embedding` |
 | `LLM_TIMEOUT_SECONDS` | 聊天模型单次超时秒数（0.1~300） | `20` |
 | `LLM_MAX_RETRIES` | 聊天模型重试次数（0~5，不含首次） | `1` |
+| `LLM_TEMPERATURE` | 生成温度（0~2，真实评测固定 `0`） | `0` |
+| `LLM_MAX_TOKENS` | 生成最大 token（`0`=不显式设置，否则 16~16384） | `0` |
+| `LLM_SEED` | 生成随机种子（可空；支持的 provider 才发送，如 `42`） | 空 |
+| `OPENAI_API_KEY` / `LLM_API_KEY`、`OPENAI_BASE_URL` / `LLM_BASE_URL`、`LLM_MODEL` | 上述规范名的等价别名（规范名优先） | — |
 | `EMBEDDING_TIMEOUT_SECONDS` | 嵌入模型单次超时秒数（0.1~300） | `15` |
 | `EMBEDDING_MAX_RETRIES` | 嵌入模型重试次数（0~5，不含首次） | `1` |
 | `RETRY_BACKOFF_SECONDS` | 重试退避基准（0~10） | `0.5` |
@@ -581,6 +585,38 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 - **真实负结果**：14 个配置 keyword Hit@3 均为 8/8，但 keyword nDCG@3 最高 0.8914 < 0.9339（BM25 0.9539-0.02），**没有任何配置通过关键词硬约束**，所以按预登记规则 `selected=null`、建议保留 BM25（`keep_bm25_no_config_satisfied_keyword_constraint`）。语义 hybrid+rerank 的 answerable nDCG@3 0.7366 虽高于 BM25 0.6686，但未满足预登记约束，未强行上线复杂方案；也没有在看过 dev 结果后修改搜索空间/规则。
 - **Frozen 最终验收（只运行一次，`acceptance_run_number=1`）**：dev 方案/代码冻结后运行 `eval/run_frozen_acceptance.py --semantic-local-files-only` 一次，结果写入 `eval/FROZEN_ACCEPTANCE.md` / `eval/results/phase2_frozen_acceptance.json`（记录 commit、dataset_sha256、frozen 子集 sha256、模型精确 revision/config、全部分数与逐题证据；同 dataset 重复运行被 guard 拒绝）。frozen answerable n=16：hash vector Hit@3 5/16、语义 vector 8/16、BM25 10/16、hash hybrid 7/16、hash hybrid+rerank 8/16、语义 hybrid 11/16（nDCG@3 0.6101）、语义 hybrid+rerank 9/16（nDCG@3 0.4539）、`selected_dev_plan`（规则 fallback BM25）10/16（nDCG@3 0.5164）。按预登记 dev 规则仍保留 BM25（未选出复杂方案）；frozen 观察到语义 hybrid 单次略高于 BM25，但只有 16 题且语义 hybrid+rerank 更低/出现 rerank 误排，**没有据此回改 dev 或参数**。**未运行真实生成模型，partial/unanswerable 的生成式拒答/处理结果明确未评测，不伪造**；静态检索只覆盖检索指标，不评价生成答案质量。
 - **测试**：新增 `tests/test_semantic.py`（语义配置指纹、依赖缺失/下载失败/加载/维度不兼容/推理超时、不静默回退、索引不兼容）与 `tests/test_phase2_retrieval.py`（dev/frozen 隔离、归因、融合选择规则与负结果、预登记有限空间、逐题证据、frozen 一次性 guard）；CI 不下载模型，真实模型测试用 `COMPASS_RUN_REAL_SEMANTIC_TESTS=1` 显式开启。
+
+### 第四阶段：真实模型端到端问答与拒答评测
+
+评测入口：`eval/run_real_eval.py`（真实调用 `RAGService`：检索→证据评估→LLM 生成→结构化答案与引用）。报告与机器可读结果见下表，逐题保存原始答案、检索证据、引用、token usage、延迟、重试与系统错误，可按相同配置复现。
+
+| 范围 | 机器可读结果 | 中文报告 |
+| --- | --- | --- |
+| dev 冒烟（分层抽样） | `eval/results/phase4_dev_smoke_real_eval.json` | `eval/PHASE4_DEV_SMOKE_REPORT.md` |
+| frozen 32 最终问答/拒答验收 | `eval/results/phase4_frozen_real_eval.json` | `eval/PHASE4_REAL_EVAL.md` |
+
+固定口径（评测前确定，未用 frozen 结果调提示词、拒答阈值或检索参数）：
+
+- 生成模型 `qwen-plus`（temperature=0、max_tokens=1024、seed=42，超时/重试沿用配置并记录到结果）；LLM judge 固定 `qwen-max` 与 rubric 版本 `real-judge-rubric-v1`，judge 输出逐题理由，标注为模型评审、不冒充人工事实。
+- 检索不变：本地语义嵌入 `BAAI/bge-small-zh-v1.5`（固定 revision）+ BM25 hybrid（服务默认 top_k=3/candidate_k=20/rrf_k=60）。因此这是“本地检索 + 真实生成”的混合配置，不声称全云端同一 provider；云端 embedding 检索评测仍未运行。
+- 拒答/部分回答：unanswerable 统计正确拒答率与违规作答率；answerable 统计正常回答率、误拒率；partial 区分恰当部分回答、过度扩展/编造、完全拒答；系统故障与语义拒答分开，系统错误不进语义分母。引用准确性用确定性文件级口径（引用文件是否在实际检索证据内、是否覆盖 gold 文件），语义正确性/忠实度由 LLM judge 评。
+- 成本：未取得可核验价格依据时只报告 token 总量、调用/重试与平均/p95 延迟，不估算金额；评测顺序执行、不做高并发真实压测。
+- frozen 生成式评测同一数据集只完成一次（脚本 guard 拒绝重复运行；显式 `--allow-frozen-rerun` 会在报告中如实记录）。这与第二阶段 frozen 检索一次性验收是两个不同对象，未重复第二阶段检索验收、未修改 frozen 题目/gold。
+
+运行方式（密钥只从本机环境变量或根目录 `.env` 读取：规范名 `DASHSCOPE_API_KEY`，等价别名 `OPENAI_API_KEY`/`LLM_API_KEY`；报告只记录来源类型与 base_url 来源类型，不记录密钥或私有主机）：
+
+```powershell
+# 1) 单次低成本连通性检查
+.\.venv\Scripts\python.exe eval\run_real_eval.py --probe-only
+# 2) dev 小规模冒烟（每组首题，共 5 题）
+.\.venv\Scripts\python.exe eval\run_real_eval.py --split dev --smoke
+# 3) frozen 32 最终评测（参数与 dev 冒烟时固定，不再调整）
+.\.venv\Scripts\python.exe eval\run_real_eval.py --split frozen
+```
+
+安全注意：不要把 `.env`、真实 API Key 或含私有 `base_url` 的配置提交到 git，也不要把密钥贴到聊天/PR；结果 JSON 只含脱敏后的配置摘要与逐题答案/证据。真实 API 冒烟测试（`tests/test_real_api.py`）默认 skip，仅在显式设置 `LLM_COMPASS_RUN_REAL_API=1` 后运行一次极小调用。
+
+本分支实测关键指标见 `eval/PHASE4_REAL_EVAL.md`（以该报告中的 frozen 32 结果为准；dev 仅冒烟验证链路而非最终验收）。
 
 ## 已知限制与后续计划
 
