@@ -1,0 +1,138 @@
+# LLM Compass Compose 配置。
+#
+# 默认 app 服务（真实 provider）：密钥仅经环境变量/.env 注入（Compose 用项目 .env
+# 或 shell 环境做变量替换），不写进镜像。未提供密钥时 app 进程可存活（/livez=200），
+# 但 /readyz=503 且 /ask 拒绝——fail-closed，不会静默使用任何假密钥。
+#
+# 本地演示/压测（deterministic fake provider，非生成质量验证）：
+#   docker compose --profile demo up --build app-fake fake-provider
+# fake provider 仅用于验证服务链路、吞吐与故障恢复，详见 README。
+#
+# 可选真实语义嵌入（本地模型，默认不启用）：镜像构建不下载模型。
+#   1) 本机先下载固定 revision 到缓存：python eval/download_semantic_model.py
+#   2) 构建时 INSTALL_SEMANTIC=1（只装依赖），并把缓存只读挂到 /opt/hf：
+#        volumes: [ ./hf_cache:/opt/hf:ro ]
+#        environment: EMBEDDING_BACKEND=semantic, SEMANTIC_CACHE_DIR=/opt/hf,
+#                     SEMANTIC_LOCAL_FILES_ONLY=1
+#   镜像不会在构建阶段回退或改动模型 hash（revision 固定在 llm_compass/config.py）。
+
+name: llm-compass
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        INSTALL_SEMANTIC: ${INSTALL_SEMANTIC:-0}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+    image: llm-compass:phase3
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+      DASHSCOPE_BASE_URL: ${DASHSCOPE_BASE_URL:-}
+      CHAT_MODEL: ${CHAT_MODEL:-}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-}
+      EMBEDDING_BACKEND: ${EMBEDDING_BACKEND:-provider}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-20}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-1}
+      EMBEDDING_TIMEOUT_SECONDS: ${EMBEDDING_TIMEOUT_SECONDS:-15}
+      EMBEDDING_MAX_RETRIES: ${EMBEDDING_MAX_RETRIES:-1}
+      RETRY_BACKOFF_SECONDS: ${RETRY_BACKOFF_SECONDS:-0.5}
+      API_REQUEST_TIMEOUT_SECONDS: ${API_REQUEST_TIMEOUT_SECONDS:-180}
+      API_MAX_CONCURRENT_REQUESTS: ${API_MAX_CONCURRENT_REQUESTS:-20}
+      API_MAX_REQUEST_BODY_BYTES: ${API_MAX_REQUEST_BODY_BYTES:-32768}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - llm-compass-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+  # --- 仅本地演示/压测 profile：deterministic fake provider，不是真实模型 ---
+  fake-provider:
+    profiles: ["demo"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+    image: llm-compass:phase3
+    command: ["python", "scripts/fake_provider.py", "--host", "0.0.0.0", "--port", "8765", "--enable-admin"]
+    ports:
+      - "${FAKE_PROVIDER_PORT:-8765}:8765"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://fake-provider:8765/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  app-fake:
+    profiles: ["demo"]
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-}
+    image: llm-compass:phase3
+    depends_on:
+      fake-provider:
+        condition: service_healthy
+    ports:
+      - "${APP_FAKE_PORT:-8001}:8000"
+    environment:
+      # 下述 fake 值仅供本机 fake provider 联调，禁止用于真实部署。
+      DASHSCOPE_API_KEY: fake-local-key
+      DASHSCOPE_BASE_URL: http://fake-provider:8765/v1
+      CHAT_MODEL: fake-chat
+      EMBEDDING_MODEL: fake-embedding
+      EMBEDDING_BACKEND: provider
+      LLM_TIMEOUT_SECONDS: "10"
+      LLM_MAX_RETRIES: "1"
+      EMBEDDING_TIMEOUT_SECONDS: "10"
+      EMBEDDING_MAX_RETRIES: "1"
+      RETRY_BACKOFF_SECONDS: "0.1"
+      API_REQUEST_TIMEOUT_SECONDS: "60"
+      # 20 并发压测时留足槽位，避免把服务上限误测为吞吐瓶颈；背压本身另有单测覆盖。
+      API_MAX_CONCURRENT_REQUESTS: "64"
+      API_MAX_REQUEST_BODY_BYTES: "32768"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - llm-compass-fake-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  llm-compass-data:
+  llm-compass-fake-data:
+

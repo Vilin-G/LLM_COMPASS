@@ -84,6 +84,10 @@ class Settings:
     embedding_max_retries: int = 1
     retry_backoff: float = 0.5
     auto_rebuild_on_config_change: bool = False
+    # 第三阶段服务韧性边界：端到端请求超时（0=禁用）、并发上限/背压、请求体上限。
+    request_timeout_seconds: float = 180.0
+    max_concurrent_requests: int = 20
+    max_request_body_bytes: int = 32768
 
     @classmethod
     def offline(
@@ -192,6 +196,9 @@ class Settings:
             "distance_space": self.distance_space,
             "notes_dir": str(self.notes_dir),
             "chroma_dir": str(self.chroma_dir),
+            "request_timeout_seconds": self.request_timeout_seconds,
+            "max_concurrent_requests": self.max_concurrent_requests,
+            "max_request_body_bytes": self.max_request_body_bytes,
         }
 
     @classmethod
@@ -391,6 +398,23 @@ class Settings:
             "EMBEDDING_MAX_RETRIES", 1, minimum=0, maximum=5
         )
         auto_rebuild = parse_bool("INDEX_REBUILD_ON_CONFIG_CHANGE", False)
+        # request_timeout=0 表示禁用端到端超时；parse_float 下限放到 0 后再校验取值。
+        request_timeout = parse_float(
+            "API_REQUEST_TIMEOUT_SECONDS", 180.0, minimum=0.0, maximum=600.0
+        )
+        if 0 < request_timeout < 0.1:
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"API_REQUEST_TIMEOUT_SECONDS={request_timeout} 超出允许范围 [0, 0.1) 或 >= 0.1",
+                details={"field": "API_REQUEST_TIMEOUT_SECONDS", "value": request_timeout},
+                hint="请设置为 0（禁用）或 0.1 到 600 之间的秒数。",
+            )
+        max_concurrent = parse_int(
+            "API_MAX_CONCURRENT_REQUESTS", 20, minimum=1, maximum=256
+        )
+        max_body_bytes = parse_int(
+            "API_MAX_REQUEST_BODY_BYTES", 32768, minimum=1024, maximum=1048576
+        )
         semantic_normalize = parse_bool(
             "SEMANTIC_NORMALIZE", DEFAULT_SEMANTIC_NORMALIZE
         )
@@ -453,6 +477,9 @@ class Settings:
             embedding_max_retries=embedding_max_retries,
             retry_backoff=retry_backoff,
             auto_rebuild_on_config_change=auto_rebuild,
+            request_timeout_seconds=request_timeout,
+            max_concurrent_requests=max_concurrent,
+            max_request_body_bytes=max_body_bytes,
         )
 
 
@@ -516,6 +543,26 @@ def validate_provider_fields(
                 details={"invalid": ["DASHSCOPE_BASE_URL"]},
                 hint="示例：DASHSCOPE_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1",
             )
+    if not (0.0 <= float(settings.request_timeout_seconds) <= 600.0) or (
+        0 < float(settings.request_timeout_seconds) < 0.1
+    ):
+        raise CompassError(
+            "CONFIG_INVALID",
+            f"request_timeout_seconds={settings.request_timeout_seconds} 不合法（0=禁用，或 0.1~600）",
+            details={"field": "API_REQUEST_TIMEOUT_SECONDS"},
+        )
+    if not (1 <= int(settings.max_concurrent_requests) <= 256):
+        raise CompassError(
+            "CONFIG_INVALID",
+            f"max_concurrent_requests={settings.max_concurrent_requests} 超出允许范围 [1, 256]",
+            details={"field": "API_MAX_CONCURRENT_REQUESTS"},
+        )
+    if not (1024 <= int(settings.max_request_body_bytes) <= 1048576):
+        raise CompassError(
+            "CONFIG_INVALID",
+            f"max_request_body_bytes={settings.max_request_body_bytes} 超出允许范围 [1024, 1048576]",
+            details={"field": "API_MAX_REQUEST_BODY_BYTES"},
+        )
     if settings.embedding_backend not in EMBEDDING_BACKENDS:
         raise CompassError(
             "CONFIG_INVALID",

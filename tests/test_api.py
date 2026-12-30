@@ -147,7 +147,7 @@ def test_api_maps_compass_errors_to_stable_status_and_code(
 ):
     service = make_service(sample_settings, llm=FakeLLM())
 
-    def failing_ask(question, request_id=None):
+    def failing_ask(question, request_id=None, **kwargs):
         raise CompassError(
             code,
             f"模拟错误 {code}",
@@ -181,7 +181,7 @@ def test_api_error_redacts_secret_and_request_id_consistency(sample_settings, mo
     settings = replace(sample_settings, api_key=secret)
     service = make_service(settings, llm=FakeLLM())
 
-    def failing_ask(question, request_id=None):
+    def failing_ask(question, request_id=None, **kwargs):
         raise CompassError(
             "MODEL_ERROR",
             f"upstream failed with key {secret}",

@@ -82,7 +82,7 @@ flowchart TD
 ```text
 .
 ├── app.py                     # CLI 入口（兼容旧函数薄封装）
-├── api.py                     # FastAPI 入口：/ask、/health、网页入口
+├── api.py                     # FastAPI 入口：/ask、/livez、/readyz、/health、/metrics、网页入口
 ├── llm_compass/
 │   ├── config.py              # 环境加载、配置校验、索引配置指纹
 │   ├── errors.py              # 错误码、HTTP 状态、密钥脱敏
@@ -91,7 +91,8 @@ flowchart TD
 │   ├── semantic.py            # 本地真实语义嵌入（固定模型/revision/指令/归一化/超时/错误边界）
 │   ├── indexing.py            # 加载/切块、Chroma 索引版本、状态与安全重建
 │   ├── retrieval.py           # 向量、BM25、RRF、可插拔 rerank 与统一命中定义
-│   ├── service.py             # RAGService 与 LangGraph 图流程
+│   ├── service.py             # RAGService 与 LangGraph 图流程（端到端超时/并发背压）
+│   ├── metrics.py             # 轻量进程内指标（/metrics 计数与延迟汇总）
 │   ├── evaluation.py          # 评测集校验、Hit/MRR/nDCG/延迟计算、answerability 分母与拒答/系统错误分离
 │   ├── eval_schema.py         # v3 题集治理 schema、旧格式迁移、gold/chunk/split/frozen 校验
 │   ├── audit.py               # 词面/实体重合、近重复、溯源与复核清单
@@ -117,7 +118,11 @@ flowchart TD
 │   ├── REPORT.md              # 离线复现评测报告与旧材料口径核对
 │   ├── FROZEN_ACCEPTANCE.md   # frozen 一次性最终验收报告
 │   └── *_30_k*.json           # 历史 provider 评测归档（只读对照，不修改）
-├── scripts/fake_provider.py   # 本地 OpenAI 兼容 fake provider（无密钥冒烟）
+├── scripts/fake_provider.py   # 本地 OpenAI 兼容 fake provider（无密钥冒烟 + 受控故障注入，admin 默认关闭）
+├── scripts/load_test.py       # 20 并发压测（预热 + 测量 + 可选 fake 故障场景，输出 JSON）
+├── Dockerfile                 # 多阶段镜像（非 root、readyz 健康检查、语义依赖默认不装）
+├── compose.yaml               # 真实服务（默认无密钥 fail-closed）与 demo profile（fake provider）
+├── .dockerignore              # 构建上下文排除（密钥/数据/评测大文件不进镜像）
 ├── tests/                     # pytest 测试集（外部服务全部使用可控 fake）
 ├── .github/workflows/ci.yml   # GitHub Actions CI（Python 3.12 / Linux）
 ├── requirements.txt           # 顶层依赖固定版本
@@ -415,6 +420,91 @@ Chroma collection metadata 记录：
 3. 笔记变化、状态非 `ready`、数量不一致时自动安全重建；
 4. 重建先标记 `building`，全部批次成功且数量校验通过后才写 `ready`；失败标记 `incomplete` 并返回 `INDEX_WRITE_FAILED` 或原始嵌入错误码；
 5. 允许显式 `--rebuild-index` 或环境变量自动重建，不存在“静默复用不兼容旧索引”。
+
+## Docker 部署、故障注入与压测（第三阶段）
+
+镜像为多阶段构建（Python 3.12-slim），以非 root 用户 `appuser` 运行，索引通过命名卷 `llm-compass-data` 持久化到 `/data/chroma_db`。密钥只通过环境变量或项目根 `.env`（Compose 变量替换用，不进镜像、不提交仓库）注入。
+
+### 本地演示（deterministic fake provider，无真实密钥）
+
+> ⚠️ `fake-provider` 与 `app-fake` 只是 deterministic 本地演示/压测组件，用来验证服务链路、吞吐、错误分类与故障恢复，**不是生成质量验证，也不能代表真实模型端到端性能或单次调用成本**。
+
+```bash
+docker compose --profile demo up --build -d app-fake fake-provider
+# 等待就绪（或看容器 healthy）：
+curl http://127.0.0.1:8001/readyz
+curl -X POST http://127.0.0.1:8001/ask -H 'Content-Type: application/json' \
+  -d '{"question": "BM25 的 b 参数默认值是多少？"}'
+docker compose --profile demo down          # 停止（保留数据卷）
+docker compose --profile demo down -v       # 停止并删除本项目数据卷（仅限本项目卷）
+```
+
+Windows PowerShell 与 Linux 的 `docker compose` 命令相同；环境变量推荐直接使用根目录 `.env` 文件，两平台一致（`.env.example` 为模板）。Windows 需先启动 Docker Desktop；Linux 确保当前用户可用 Docker daemon（必要时用 `sudo`）。
+
+### 真实 provider 部署
+
+```bash
+cp .env.example .env   # Windows: Copy-Item .env.example .env
+# 在 .env 填写真实 DASHSCOPE_* / CHAT_MODEL / EMBEDDING_MODEL（切勿提交 .env）
+docker compose up --build -d app
+curl http://127.0.0.1:8000/readyz
+docker compose logs -f app
+docker compose down
+```
+
+未提供密钥时服务 **fail-closed**：进程存活（`/livez` 返回 200），但 `/readyz` 与 `/health` 返回 503，`/ask` 明确拒绝——不会回退到任何假密钥。端口被占用可改 `APP_PORT`（PowerShell：`$env:APP_PORT="18000"`；Linux：`export APP_PORT=18000`）后重新 `up`。
+
+索引初始化：首次启动自动在命名卷内建索引；手动安全重建：
+
+```bash
+docker compose run --rm app python app.py --rebuild-index
+docker compose --profile demo run --rm app-fake python app.py --rebuild-index
+```
+
+真实语义嵌入是**可选**的：默认镜像不装语义依赖、构建时不下载模型。离线部署方式：先在本机运行 `python eval/download_semantic_model.py` 预下载固定 revision（见 `llm_compass/config.py`，不会静默回退 hash），构建时传 `INSTALL_SEMANTIC=1`（只装依赖），再把模型缓存只读挂载（如 `./hf_cache:/opt/hf:ro`）并设 `EMBEDDING_BACKEND=semantic`、`SEMANTIC_CACHE_DIR=/opt/hf`、`SEMANTIC_LOCAL_FILES_ONLY=1`，细节见 `compose.yaml` 顶部注释。
+
+### 健康检查、指标与韧性边界
+
+| 端点 | 语义 |
+| --- | --- |
+| `GET /livez` | liveness：进程活着即 200，不依赖配置/索引/上游 |
+| `GET /readyz` | readiness：配置合法且索引就绪才 200；缺配置/索引未就绪 503（进程仍存活）；语义拒答不影响就绪 |
+| `GET /health` | 兼容旧路径，与 readiness 同语义（就绪 200 / 未就绪 503） |
+| `GET /metrics` | 轻量进程内指标：请求总数、错误数、`by_code`/`by_http_status`、延迟汇总、在途/峰值并发（无密钥、无请求明细） |
+
+可调边界（环境变量，见 `.env.example`）：`API_REQUEST_TIMEOUT_SECONDS`（端到端超时，0=禁用）、`API_MAX_CONCURRENT_REQUESTS`（并发上限，满载立即 `SERVICE_BUSY` 背压，不无界排队）、`API_MAX_REQUEST_BODY_BYTES`（请求体上限，超过返回 413）。每次请求日志含 `request_id` 与耗时且不记录问题原文/密钥。
+
+### 故障注入（仅 fake provider，生产 API 无此开关）
+
+生产 API（`api.py`/`llm_compass`）**没有**任何故障注入接口。故障只能注入本地 fake provider（进程内 fake 替身或 `scripts/fake_provider.py`）：chat/embedding 分别可设 `status:<code>[:<times>]`、`delay:<秒>[:<times>]`、`drop[:<times>]`（断连）、常态延迟；次数用尽自动恢复。运行时控制端点 `/__admin/faults|state|reset` 默认关闭（403），仅 `--enable-admin`/`FAKE_PROVIDER_ENABLE_ADMIN=1` 的本地进程可用。完整矩阵见 `eval/PHASE3_REPORT.md`。
+
+### 20 并发压测
+
+```bash
+# 服务已就绪且 /readyz=200 后（Docker 演示服务在 8001 端口）：
+python scripts/load_test.py --base-url http://127.0.0.1:8001 \
+  --concurrency 20 --requests 200 --warmup 40 \
+  --output eval/results/phase3_load_test.json
+
+# 故障注入场景：注入 chat 429（有限次后自动恢复），测错误分类与恢复性
+python scripts/load_test.py --base-url http://127.0.0.1:8001 \
+  --scenario fault429 --fake-admin-url http://127.0.0.1:8765 --fault-times 40 \
+  --concurrency 20 --requests 200 --warmup 40 \
+  --output eval/results/phase3_load_test_fault429.json
+```
+
+脚本先预热再测量，记录场景、git commit、机器/Docker 资源、吞吐、平均/p50/p95/p99 延迟、错误率与 HTTP/业务错误分布到 JSON。
+
+### 故障排查
+
+| 现象 | 排查 |
+| --- | --- |
+| 容器 `unhealthy` 但进程在 | 看 `/readyz` 响应码与 `docker compose logs app`：缺配置（`CONFIG_MISSING`）/索引不兼容（`INDEX_INCOMPATIBLE`，按提示 `--rebuild-index`）时本就应 unhealthy，`/livez` 应仍 200 |
+| `/ask` 503 `SERVICE_BUSY` | 并发已达 `API_MAX_CONCURRENT_REQUESTS`，属背压；客户端退避重试或调大上限（并同时评估线程池资源） |
+| `/ask` 504 `REQUEST_TIMEOUT` | 端到端超时；看 `/metrics` 的 `by_code` 与日志中同 `request_id` 的 provider 重试记录 |
+| 索引目录损坏/权限 | `docker compose down -v` 仅删除本项目卷后重建，或 `run --rm ... --rebuild-index` |
+| 端口占用 | 改 `APP_PORT` / `APP_FAKE_PORT` / `FAKE_PROVIDER_PORT` 后重新 `up` |
+| Windows 找不到 docker | 先启动 Docker Desktop；Linux 检查 daemon：`docker info` |
 
 ## 评测结果（可复现）
 

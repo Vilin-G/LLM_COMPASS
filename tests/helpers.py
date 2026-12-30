@@ -119,6 +119,9 @@ def make_service(
 
 
 def close_service(service: RAGService) -> None:
+    close = getattr(service, "close", None)
+    if callable(close):
+        close()
     close_vector_store(service.vector_store)
     gc.collect()
 

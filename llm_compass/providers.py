@@ -10,7 +10,7 @@ from langchain_core.embeddings import Embeddings
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 
 from .config import Settings, validate_provider_fields
-from .errors import CompassError, redact_secrets
+from .errors import CompassError, get_request_id, redact_secrets
 from .offline import DeterministicHashEmbeddings
 
 logger = logging.getLogger("llm_compass.providers")
@@ -160,7 +160,8 @@ def call_with_retry(
                 delay = min(max(backoff, 0.0) * (2 ** (attempt - 1)), MAX_BACKOFF_SECONDS)
                 safe_message = redact_secrets(error.message, [secret])
                 logger.warning(
-                    "外部调用失败 stage=%s code=%s attempt=%d/%d retry_in=%.2fs message=%s",
+                    "外部调用失败 request_id=%s stage=%s code=%s attempt=%d/%d retry_in=%.2fs message=%s",
+                    get_request_id() or "-",
                     stage,
                     error.code,
                     attempt,

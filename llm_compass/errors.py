@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import re
+from contextvars import ContextVar, Token
 from dataclasses import dataclass
 from typing import Any, Iterable
 
@@ -56,9 +57,28 @@ ERROR_SPECS: dict[str, ErrorSpec] = {
     "EMPTY_KNOWLEDGE_BASE": _spec(200, False, "知识库为空"),
     "NO_RETRIEVAL_RESULT": _spec(200, False, "未检索到相关片段"),
     "INSUFFICIENT_EVIDENCE": _spec(200, False, "证据不足"),
+    # 本地服务韧性边界（第三阶段：端到端超时 / 背压 / 请求体上限）
+    "REQUEST_TIMEOUT": _spec(504, True, "请求处理超时"),
+    "SERVICE_BUSY": _spec(503, True, "服务繁忙，暂时拒绝新请求"),
+    "REQUEST_TOO_LARGE": _spec(413, False, "请求体过大"),
     # 兜底
     "INTERNAL_ERROR": _spec(500, False, "服务内部错误"),
 }
+
+# request_id 上下文：服务层设置后，provider 重试日志等下游日志可串联同一请求。
+_request_id_var: ContextVar[str] = ContextVar("llm_compass_request_id", default="")
+
+
+def set_request_id(request_id: str) -> Token:
+    return _request_id_var.set(request_id)
+
+
+def reset_request_id(token: Token) -> None:
+    _request_id_var.reset(token)
+
+
+def get_request_id() -> str:
+    return _request_id_var.get()
 
 
 class CompassError(Exception):

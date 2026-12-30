@@ -1,0 +1,121 @@
+{
+  "schema_version": "phase3-load-test/v1",
+  "generated_at": "2026-12-30T15:50:15.351519+00:00",
+  "scenario": "fault429",
+  "provider_label": "fake deterministic provider（本地演示，非真实模型端到端性能）",
+  "note": "fake provider 结果只代表服务吞吐/韧性边界，不是真实模型端到端性能或单次真实模型成本。",
+  "base_url": "http://127.0.0.1:8001",
+  "concurrency": 20,
+  "warmup_requests": 40,
+  "measured_requests": 200,
+  "client_timeout_seconds": 30.0,
+  "fault_spec": {
+    "mode": "status",
+    "status": 429,
+    "times": 40,
+    "delay_seconds": 0
+  },
+  "git": {
+    "commit": "83f97be42705d8b6b1b9dbdb6764509621ad8707",
+    "dirty": true
+  },
+  "machine": {
+    "platform": "Windows-10-10.0.19045-SP0",
+    "machine": "AMD64",
+    "cpu_count": 12,
+    "python_version": "3.12.2",
+    "docker_server_version": "29.8.1"
+  },
+  "warmup": {
+    "requests": 40,
+    "errors": 0,
+    "error_rate": 0.0,
+    "duration_seconds": 0.412,
+    "throughput_rps": 97.094,
+    "latency_ms": {
+      "avg": 184.191,
+      "p50": 177.217,
+      "p95": 249.368,
+      "p99": 266.519,
+      "max": 266.519
+    },
+    "by_http_status": {
+      "200": 40
+    },
+    "by_code": {
+      "OK": 40
+    }
+  },
+  "measured": {
+    "requests": 200,
+    "errors": 16,
+    "error_rate": 0.08,
+    "duration_seconds": 2.22,
+    "throughput_rps": 90.106,
+    "latency_ms": {
+      "avg": 217.701,
+      "p50": 216.986,
+      "p95": 298.299,
+      "p99": 339.011,
+      "max": 343.719
+    },
+    "by_http_status": {
+      "200": 184,
+      "429": 16
+    },
+    "by_code": {
+      "MODEL_RATE_LIMITED": 16,
+      "OK": 184
+    }
+  },
+  "recovery": {
+    "requests": 20,
+    "errors": 0,
+    "error_rate": 0.0,
+    "duration_seconds": 0.208,
+    "throughput_rps": 96.01,
+    "latency_ms": {
+      "avg": 173.66,
+      "p50": 184.173,
+      "p95": 202.24,
+      "p99": 202.505,
+      "max": 202.505
+    },
+    "by_http_status": {
+      "200": 20
+    },
+    "by_code": {
+      "OK": 20
+    },
+    "recovered": true
+  },
+  "fake_provider_state_after": {
+    "admin_enabled": true,
+    "chat_calls": 56,
+    "embedding_calls": 16,
+    "fault_hits": {
+      "chat": 0,
+      "embedding": 0
+    },
+    "faults": {
+      "chat": {
+        "mode": "none",
+        "status": 500,
+        "remaining": 0,
+        "delay_seconds": 0.0,
+        "message": "injected fault"
+      },
+      "embedding": {
+        "mode": "none",
+        "status": 500,
+        "remaining": 0,
+        "delay_seconds": 0.0,
+        "message": "injected fault"
+      }
+    },
+    "delay_seconds": {
+      "chat": 0.0,
+      "embedding": 0.0
+    }
+  }
+}

@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import logging
+import threading
+import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturesTimeoutError
+from contextvars import copy_context
 from dataclasses import asdict, dataclass
 from typing import Any, TypedDict
 
@@ -11,8 +16,9 @@ from langchain_core.documents import Document
 from langgraph.graph import END, START, StateGraph
 
 from .config import Settings, validate_provider_fields
-from .errors import CompassError, redact_secrets
+from .errors import CompassError, redact_secrets, reset_request_id, set_request_id
 from .indexing import IndexInfo, IndexManager, load_and_split
+from .metrics import MetricsRegistry
 from .providers import build_chat_model, build_embeddings
 from .retrieval import (
     Retriever,
@@ -137,7 +143,38 @@ class RAGService:
         self.bm25 = bm25
         self.retriever = retriever
         self.index_info = index_info
+        # 韧性边界：并发上限用信号量+固定大小线程池双重约束，慢依赖不会无界占用线程。
+        max_concurrent = int(settings.max_concurrent_requests)
+        if not (1 <= max_concurrent <= 256):
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"max_concurrent_requests={max_concurrent} 超出允许范围 [1, 256]",
+                details={"field": "API_MAX_CONCURRENT_REQUESTS"},
+            )
+        request_timeout = float(settings.request_timeout_seconds)
+        if not (0.0 <= request_timeout <= 600.0) or (0 < request_timeout < 0.1):
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"request_timeout_seconds={request_timeout} 不合法（0=禁用，或 0.1~600）",
+                details={"field": "API_REQUEST_TIMEOUT_SECONDS"},
+            )
+        self.max_concurrent_requests = max_concurrent
+        self.request_timeout_seconds = request_timeout
+        self.metrics = MetricsRegistry()
+        self._slots = threading.BoundedSemaphore(max_concurrent)
+        self._executor = ThreadPoolExecutor(
+            max_workers=max_concurrent, thread_name_prefix="rag-ask"
+        )
+        self._closed = False
         self.graph = self._build_graph()
+
+    def close(self) -> None:
+        """关闭问答线程池（不等待在途慢请求；线程池固定大小，退出时由解释器收尾）。"""
+
+        if self._closed:
+            return
+        self._closed = True
+        self._executor.shutdown(wait=False, cancel_futures=True)
 
     @classmethod
     def create(
@@ -336,6 +373,11 @@ class RAGService:
                 "rrf_k": self.settings.rrf_k,
             },
             "config": self.settings.public_dict(),
+            "concurrency": {
+                "max_concurrent_requests": self.max_concurrent_requests,
+                "in_flight": self.metrics.in_flight(),
+                "request_timeout_seconds": self.request_timeout_seconds,
+            },
         }
 
     def retrieve(
@@ -357,30 +399,128 @@ class RAGService:
             trace=trace,
         )
 
-    def ask(self, question: str, request_id: str | None = None) -> AskResult:
+    def ask(
+        self,
+        question: str,
+        request_id: str | None = None,
+        *,
+        timeout_seconds: float | None = None,
+        slot_wait_seconds: float | None = None,
+    ) -> AskResult:
+        """执行问答；受并发上限与端到端超时约束。
+
+        ``timeout_seconds`` 为 None 时用配置值（0=禁用）；``slot_wait_seconds``
+        为 None 时最多等待可用槽位 timeout 时长，API 层传 0 表示满载立即以
+        SERVICE_BUSY 背压拒绝，不在队列里无界堆积。
+        """
+
         request_id = request_id or uuid.uuid4().hex
-        if not isinstance(question, str):
-            raise CompassError(
-                "INVALID_PARAMETER",
-                "question 必须是字符串",
-                details={"field": "question"},
-                hint="请求体示例：{\"question\": \"什么是 RRF？\"}",
+        started = time.perf_counter()
+        code_for_metrics = "INTERNAL_ERROR"
+        http_for_metrics: int | None = None
+        try:
+            if not isinstance(question, str):
+                raise CompassError(
+                    "INVALID_PARAMETER",
+                    "question 必须是字符串",
+                    details={"field": "question"},
+                    hint="请求体示例：{\"question\": \"什么是 RRF？\"}",
+                )
+            cleaned = question.strip()
+            if not cleaned:
+                raise CompassError(
+                    "INVALID_PARAMETER",
+                    "question 不能为空",
+                    details={"field": "question"},
+                    hint="请输入一个非空的学习类问题。",
+                )
+            if len(cleaned) > MAX_QUESTION_LENGTH:
+                raise CompassError(
+                    "INVALID_PARAMETER",
+                    f"question 超过最大长度 {MAX_QUESTION_LENGTH} 字符",
+                    details={"field": "question", "max_length": MAX_QUESTION_LENGTH},
+                    hint="请缩短问题后重试。",
+                )
+            effective_timeout = (
+                self.request_timeout_seconds if timeout_seconds is None else float(timeout_seconds)
             )
-        cleaned = question.strip()
-        if not cleaned:
-            raise CompassError(
-                "INVALID_PARAMETER",
-                "question 不能为空",
-                details={"field": "question"},
-                hint="请输入一个非空的学习类问题。",
+            timeout_value: float | None = None if effective_timeout == 0 else effective_timeout
+            if slot_wait_seconds is None:
+                slot_wait: float = timeout_value if timeout_value is not None else 30.0
+            else:
+                slot_wait = float(slot_wait_seconds)
+            if not self._slots.acquire(timeout=max(slot_wait, 0.0)):
+                raise CompassError(
+                    "SERVICE_BUSY",
+                    "当前并发请求已达上限，已拒绝新请求（背压）",
+                    details={
+                        "max_concurrent_requests": self.max_concurrent_requests,
+                        "in_flight": self.metrics.in_flight(),
+                    },
+                    hint="稍后重试；该错误可重试，不会在服务端无限排队。",
+                )
+            self.metrics.request_started()
+            slot_transferred = False
+            try:
+                def _run() -> AskResult:
+                    try:
+                        return self._ask_inner(cleaned, request_id)
+                    finally:
+                        self.metrics.request_finished()
+                        self._slots.release()
+
+                token = set_request_id(request_id)
+                try:
+                    ctx = copy_context()
+                finally:
+                    reset_request_id(token)
+                try:
+                    future = self._executor.submit(ctx.run, _run)
+                except RuntimeError as exc:
+                    raise CompassError(
+                        "DEPENDENCY_UNAVAILABLE",
+                        "问答服务正在关闭或线程池不可用",
+                        details={"error_type": type(exc).__name__},
+                        hint="检查服务端日志；重启服务后重试。",
+                    ) from exc
+                slot_transferred = True
+                try:
+                    result = future.result(timeout=timeout_value)
+                except FuturesTimeoutError as exc:
+                    # 工作线程仍在执行且继续持有槽位，直到慢调用真正返回，
+                    # 因此线程/协程数量不会随超时请求无界增长。
+                    raise CompassError(
+                        "REQUEST_TIMEOUT",
+                        f"请求处理超时（端到端超时 {timeout_value:g} 秒）",
+                        details={
+                            "timeout_seconds": timeout_value,
+                            "max_concurrent_requests": self.max_concurrent_requests,
+                        },
+                        hint="上游模型/嵌入可能响应缓慢；可稍后重试，或调大 API_REQUEST_TIMEOUT_SECONDS。",
+                    ) from exc
+            finally:
+                if not slot_transferred:
+                    # 提交前失败：槽位所有权仍在本调用方，必须释放。
+                    # 提交成功后由工作线程在 _run 的 finally 释放（超时也不例外）。
+                    self.metrics.request_finished()
+                    self._slots.release()
+            code_for_metrics = result.code
+            http_for_metrics = 200
+            return result
+        except CompassError as exc:
+            code_for_metrics = exc.code
+            http_for_metrics = exc.http_status
+            raise
+        finally:
+            # by_http_status 由 API 中间件统一记录，这里只记业务码避免双计数；
+            # CLI 调用无 HTTP 状态时 http_for_metrics 仅用于错误分类展示。
+            self.metrics.record_ask(
+                code_for_metrics,
+                (time.perf_counter() - started) * 1000.0,
+                http_status=None,
             )
-        if len(cleaned) > MAX_QUESTION_LENGTH:
-            raise CompassError(
-                "INVALID_PARAMETER",
-                f"question 超过最大长度 {MAX_QUESTION_LENGTH} 字符",
-                details={"field": "question", "max_length": MAX_QUESTION_LENGTH},
-                hint="请缩短问题后重试。",
-            )
+
+    def _ask_inner(self, cleaned: str, request_id: str) -> AskResult:
         try:
             state = self.graph.invoke({"question": cleaned})
         except CompassError as exc:
