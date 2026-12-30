@@ -1,10 +1,10 @@
 {
   "schema_version": "llm-compass-review-checklist-v1",
-  "dataset_version": "phase2-frozen-v1",
-  "dataset_sha256": "dbbe56d7c0a0603d184963976426b8c4489005ba431a9a4a4f536c91be4d5cd1",
+  "dataset_version": "phase2-frozen-v1-dev1",
+  "dataset_sha256": "95a90b188dab1a36043f8a6ac8e9ba5770536d0b0b0070c2a1d1735493917250",
   "split_counts": {
     "legacy": 60,
-    "dev": 0,
+    "dev": 32,
     "frozen": 32
   },
   "review_status_counts": {
@@ -12,6 +12,8 @@
     "candidate": 0,
     "review_pending": 0,
     "human_reviewed": 32,
+    "machine_reviewed": 32,
+    "dev_unreviewed": 0,
     "rejected": 0
   },
   "frozen_review": {
@@ -114,7 +116,7 @@
     "c31",
     "c32"
   ],
-  "pending_human_review_count": 60,
+  "pending_human_review_count": 92,
   "pending_ids": [
     "q01",
     "q02",
@@ -175,7 +177,39 @@
     "q57",
     "q58",
     "q59",
-    "q60"
+    "q60",
+    "d01",
+    "d02",
+    "d03",
+    "d04",
+    "d05",
+    "d06",
+    "d07",
+    "d08",
+    "d09",
+    "d10",
+    "d11",
+    "d12",
+    "d13",
+    "d14",
+    "d15",
+    "d16",
+    "d17",
+    "d18",
+    "d19",
+    "d20",
+    "d21",
+    "d22",
+    "d23",
+    "d24",
+    "d25",
+    "d26",
+    "d27",
+    "d28",
+    "d29",
+    "d30",
+    "d31",
+    "d32"
   ],
   "items": [
     {
@@ -4270,6 +4304,1509 @@
       "reviewed_at": "2026-12-30",
       "review_scope": "holistic_32_candidates",
       "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
+    },
+    {
+      "id": "d01",
+      "split": "dev",
+      "query": "Document 对象含有哪两个属性，各自保存什么？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "Document对象含有连个属性：page\\_content、metadata,原始内容，元数据"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "Document对象含有连个属性：page\\_content、metadata,原始内容，元数据",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 653,
+          "char_end": 701,
+          "line_start": 55,
+          "line_end": 55,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.5,
+        "token_jaccard": 0.222222,
+        "key_entity_recall": 0.375,
+        "matched_key_entities": [
+          "document",
+          "对象",
+          "属性"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "Document 对象含 page_content（原始内容）和 metadata（元数据）两个属性。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d02",
+      "split": "dev",
+      "query": "摘要应该与文本块保持什么对应关系？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "摘要应该与文本块一一对应"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "摘要应该与文本块一一对应",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 4707,
+          "char_end": 4719,
+          "line_start": 277,
+          "line_end": 277,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.571429,
+        "token_jaccard": 0.5,
+        "key_entity_recall": 1.0,
+        "matched_key_entities": [
+          "文本"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "摘要应该与文本块一一对应。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d03",
+      "split": "dev",
+      "query": "用 @tool 装饰器声明工具时，工具说明必须放在什么位置，否则会怎样？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "必须放在首行，否则报错"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "必须放在首行，否则报错",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2709,
+          "char_end": 2720,
+          "line_start": 176,
+          "line_end": 176,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "partial_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.230769,
+        "token_jaccard": 0.1875,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "工具说明必须放在函数首行，否则报错。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d04",
+      "split": "dev",
+      "query": "自定义中间件的类声明示例中，类名和继承的基类是什么？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "class LoggingMiddleware(AgentMiddleware):"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "class LoggingMiddleware(AgentMiddleware):",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2903,
+          "char_end": 2944,
+          "line_start": 195,
+          "line_end": 195,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "示例类为 LoggingMiddleware，继承 AgentMiddleware。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d05",
+      "split": "dev",
+      "query": "EmbeddingsFilter 示例里设置的相似度阈值是多少？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "relevant_filter = EmbeddingsFilter(embeddings=embeddings_model, similarity_threshold=0.6)"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "relevant_filter = EmbeddingsFilter(embeddings=embeddings_model, similarity_threshold=0.6)",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 11679,
+          "char_end": 11768,
+          "line_start": 622,
+          "line_end": 622,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.142857,
+        "token_jaccard": 0.066667,
+        "key_entity_recall": 0.125,
+        "matched_key_entities": [
+          "embeddingsfilter"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "相似度阈值设为 0.6。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d06",
+      "split": "dev",
+      "query": "LangGraph 图编译成功的条件是什么？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "编译成功条件：图是完整的，没有孤立节点存在的，否则对应报错。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "编译成功条件：图是完整的，没有孤立节点存在的，否则对应报错。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 25315,
+          "char_end": 25345,
+          "line_start": 1154,
+          "line_end": 1154,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.6,
+        "token_jaccard": 0.230769,
+        "key_entity_recall": 0.5,
+        "matched_key_entities": [
+          "条件"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "图必须完整、不能存在孤立节点，否则报错。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d07",
+      "split": "dev",
+      "query": "第一种上下文压缩器 LLMChainExtractor 是如何处理检索到的文档的？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "利用大语言模型（LLM）从检索到的文档中提取与查询相关的信息"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "利用大语言模型（LLM）从检索到的文档中提取与查询相关的信息",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 10143,
+          "char_end": 10173,
+          "line_start": 554,
+          "line_end": 554,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.375,
+        "token_jaccard": 0.166667,
+        "key_entity_recall": 0.166667,
+        "matched_key_entities": [
+          "文档"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "利用 LLM 从检索到的文档中提取与查询相关的信息。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d08",
+      "split": "dev",
+      "query": "RAG-Fusion 注释里 RRF 的平滑参数 k 默认取多少，值越小会怎样？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "k: 融合公式中的平滑参数（默认60），值越小排名影响越大"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "k: 融合公式中的平滑参数（默认60），值越小排名影响越大",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 9060,
+          "char_end": 9089,
+          "line_start": 502,
+          "line_end": 502,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.384615,
+        "token_jaccard": 0.25,
+        "key_entity_recall": 0.5,
+        "matched_key_entities": [
+          "k",
+          "参数"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "默认 k=60，k 值越小排名的影响越大。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d09",
+      "split": "dev",
+      "query": "处理同时包含文字和表格的半结构化文档时，切分和直接嵌入表格各会带来什么问题？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "文本拆分可能会分解表，从而损坏检索中的数据；嵌入表可能会给语义相似性搜索带来挑战。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "文本拆分可能会分解表，从而损坏检索中的数据；嵌入表可能会给语义相似性搜索带来挑战。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 4627,
+          "char_end": 4668,
+          "line_start": 273,
+          "line_end": 273,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "partial_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.133333,
+        "token_jaccard": 0.068966,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "文本拆分可能分解表损坏检索数据；直接嵌入表会给语义相似性搜索带来挑战。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d10",
+      "split": "dev",
+      "query": "想让被切碎的小块既能准确命中，又能把完整上下文交给模型，笔记把哪种索引称为高阶策略？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "父子索引技术：让RAG同时兼顾检索精度与上下文完整性的高阶策略。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "父子索引技术：让RAG同时兼顾检索精度与上下文完整性的高阶策略。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 5093,
+          "char_end": 5125,
+          "line_start": 321,
+          "line_end": 321,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.277778,
+        "token_jaccard": 0.192308,
+        "key_entity_recall": 0.375,
+        "matched_key_entities": [
+          "策略",
+          "索引",
+          "高阶"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "父子索引技术。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d11",
+      "split": "dev",
+      "query": "只想让模型逐条判断文档该不该保留、不要求从里面摘句子的压缩器是哪一个？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "第二种：LLMChainFilter压缩"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "第二种：LLMChainFilter压缩",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 10260,
+          "char_end": 10280,
+          "line_start": 561,
+          "line_end": 561,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "LLMChainFilter 压缩器。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d12",
+      "split": "dev",
+      "query": "重启金融助手脚本时，已经处理过的文件会触发哪条提示并省掉什么操作？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "print(f\"找到 {len(processed_files)} 个已处理的文件，跳过解析步骤。\")"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "print(f\"找到 {len(processed_files)} 个已处理的文件，跳过解析步骤。\")",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 13333,
+          "char_end": 13384,
+          "line_start": 674,
+          "line_end": 674,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.142857,
+        "token_jaccard": 0.076923,
+        "key_entity_recall": 0.142857,
+        "matched_key_entities": [
+          "文件"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "脚本会提示找到已处理文件，并跳过解析步骤。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d13",
+      "split": "dev",
+      "query": "碰到续写合同或分析财报这类高风险工作，反思模式建议做几轮、要不要人把关？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "对于高价值任务（如生成合同、分析财报），反思多轮，甚至引入人工审核"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "对于高价值任务（如生成合同、分析财报），反思多轮，甚至引入人工审核",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 34288,
+          "char_end": 34321,
+          "line_start": 1858,
+          "line_end": 1858,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.25,
+        "token_jaccard": 0.148148,
+        "key_entity_recall": 0.25,
+        "matched_key_entities": [
+          "财报"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "反思多轮，甚至引入人工审核。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d14",
+      "split": "dev",
+      "query": "多个节点先后写入同一个 State 字段时，由什么决定旧值和新值如何合并？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "**Reducer（归约器）用于定义：当 State 中某个字段收到新的更新时，应该如何将“旧值”和“新值”合并。**"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "**Reducer（归约器）用于定义：当 State 中某个字段收到新的更新时，应该如何将“旧值”和“新值”合并。**",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 25380,
+          "char_end": 25439,
+          "line_start": 1160,
+          "line_end": 1160,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.384615,
+        "token_jaccard": 0.185185,
+        "key_entity_recall": 0.6,
+        "matched_key_entities": [
+          "state",
+          "新值",
+          "旧值"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "由 Reducer（归约器）决定新旧值如何合并。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d15",
+      "split": "dev",
+      "query": "为什么 RAG 不能像传统程序那样只靠简单数值断言验收，而需要更智能的评判方式？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "RAG 应用的输入和输出都是自然语言，其输出一般是一段文字，无法通过简单的定量判断评估其相关性与准确性等，往往需要借助更智能的工具与评估模型。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "RAG 应用的输入和输出都是自然语言，其输出一般是一段文字，无法通过简单的定量判断评估其相关性与准确性等，往往需要借助更智能的工具与评估模型。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 19870,
+          "char_end": 19941,
+          "line_start": 895,
+          "line_end": 895,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.25,
+        "token_jaccard": 0.111111,
+        "key_entity_recall": 0.25,
+        "matched_key_entities": [
+          "rag",
+          "智能"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "因为 RAG 输入输出都是自然语言，难以用简单定量判断评估相关性与准确性，需要更智能的工具与评估模型。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d16",
+      "split": "dev",
+      "query": "金融助手调用 MinerU 解析 PDF 时，把文件参数做成列表是为了做到什么？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "答：使用列表可以批量的处理多个文件"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "答：使用列表可以批量的处理多个文件",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 14032,
+          "char_end": 14049,
+          "line_start": 707,
+          "line_end": 707,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.153846,
+        "token_jaccard": 0.105263,
+        "key_entity_recall": 0.666667,
+        "matched_key_entities": [
+          "列表",
+          "文件"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "为了批量处理多个文件。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d17",
+      "split": "dev",
+      "query": "LangGraph 中条件边和 Command 都能决定下一步，它们在更新 State 上有什么区别？",
+      "suggested_query_type": "multi_hop",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "**条件边（Conditional Edge）用于根据当前 State 动态决定下一步执行哪个节点。**"
+        },
+        {
+          "file": "随手记.md",
+          "span": "**Command** 是 LangGraph 中用于同时控制 **State 更新和图流程跳转** 的机制。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "**条件边（Conditional Edge）用于根据当前 State 动态决定下一步执行哪个节点。**",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 30284,
+          "char_end": 30336,
+          "line_start": 1685,
+          "line_end": 1685,
+          "occurrences": 1
+        },
+        {
+          "file": "随手记.md",
+          "span": "**Command** 是 LangGraph 中用于同时控制 **State 更新和图流程跳转** 的机制。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 31322,
+          "char_end": 31377,
+          "line_start": 1733,
+          "line_end": 1733,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.75,
+        "token_jaccard": 0.333333,
+        "key_entity_recall": 0.4,
+        "matched_key_entities": [
+          "command",
+          "langgraph",
+          "state",
+          "条件"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "条件边只根据 State 动态路由下一步；Command 可以在更新 State 的同时指定下一步节点。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d18",
+      "split": "dev",
+      "query": "LangGraph 里 MapReduce 和 Reducer 分别是什么层面的概念？",
+      "suggested_query_type": "multi_hop",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "**MapReduce** 是一种“分而治之”的任务处理模式"
+        },
+        {
+          "file": "随手记.md",
+          "span": "Reducer 是一种“更新 State 字段时如何合并新旧值的机制”。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "**MapReduce** 是一种“分而治之”的任务处理模式",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 30638,
+          "char_end": 30668,
+          "line_start": 1712,
+          "line_end": 1712,
+          "occurrences": 1
+        },
+        {
+          "file": "随手记.md",
+          "span": "Reducer 是一种“更新 State 字段时如何合并新旧值的机制”。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 29231,
+          "char_end": 29267,
+          "line_start": 1591,
+          "line_end": 1591,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.333333,
+        "token_jaccard": 0.105263,
+        "key_entity_recall": 0.25,
+        "matched_key_entities": [
+          "mapreduce",
+          "reducer"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "MapReduce 是分而治之的任务处理模式；Reducer 是 State 字段更新时的合并机制。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d19",
+      "split": "dev",
+      "query": "按笔记，哪种 Agent 模式规划一次就能反复执行、成本低且可预测，哪种在执行过程中会动态调整策略？",
+      "suggested_query_type": "multi_hop",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "优点：效率高（规划一次，执行多次）、成本低（可以不用或者用便宜的小模型去规划）、可预测"
+        },
+        {
+          "file": "随手记.md",
+          "span": "优点：执行过程中动态调整策略"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "优点：效率高（规划一次，执行多次）、成本低（可以不用或者用便宜的小模型去规划）、可预测",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 33695,
+          "char_end": 33738,
+          "line_start": 1816,
+          "line_end": 1816,
+          "occurrences": 1
+        },
+        {
+          "file": "随手记.md",
+          "span": "优点：执行过程中动态调整策略",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 31694,
+          "char_end": 31708,
+          "line_start": 1742,
+          "line_end": 1742,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.526316,
+        "token_jaccard": 0.333333,
+        "key_entity_recall": 0.625,
+        "matched_key_entities": [
+          "动态",
+          "成本低",
+          "策略",
+          "规划",
+          "过程"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "Plan-and-Execute 规划一次、执行多次且成本低可预测；ReAct 在执行过程中动态调整策略。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d20",
+      "split": "dev",
+      "query": "笔记建议的 RAG 分阶段优化里，第一、第二阶段各自的目标和手段是什么？",
+      "suggested_query_type": "multi_hop",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "第一阶段：只优化检索。目标是 Context Recall 和 Context Precision 上升，手段是切块、混合检索、重排。"
+        },
+        {
+          "file": "RAG评估.md",
+          "span": "第二阶段：再优化生成。目标是 Faithfulness 和 Answer Relevancy 上升，手段是提示词、上下文压缩、输出结构约束。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "第一阶段：只优化检索。目标是 Context Recall 和 Context Precision 上升，手段是切块、混合检索、重排。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 5059,
+          "char_end": 5126,
+          "line_start": 206,
+          "line_end": 206,
+          "occurrences": 1
+        },
+        {
+          "file": "RAG评估.md",
+          "span": "第二阶段：再优化生成。目标是 Faithfulness 和 Answer Relevancy 上升，手段是提示词、上下文压缩、输出结构约束。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 5128,
+          "char_end": 5198,
+          "line_start": 208,
+          "line_end": 208,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.4,
+        "token_jaccard": 0.125,
+        "key_entity_recall": 0.2,
+        "matched_key_entities": [
+          "手段",
+          "目标"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "第一阶段优化检索的 Context Recall/Precision（切块、混合检索、重排）；第二阶段优化生成的 Faithfulness/Answer Relevancy（提示词、上下文压缩、输出结构约束）。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d21",
+      "split": "dev",
+      "query": "Databricks 和 LlamaIndex 分别对分块大小给出什么实验结论？",
+      "suggested_query_type": "multi_hop",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "Databricks 实验使用 512 tokens 块大小和 256 tokens 重叠步幅，在长上下文场景中表现优异。"
+        },
+        {
+          "file": "随手记.md",
+          "span": "1024 tokens：LlamaIndex 测试显示，该大小在响应时间和质量（忠实度、相关性）之间取得最佳平衡，尤其适合需要更多上下文的复杂任务。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "Databricks 实验使用 512 tokens 块大小和 256 tokens 重叠步幅，在长上下文场景中表现优异。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 22842,
+          "char_end": 22903,
+          "line_start": 1022,
+          "line_end": 1022,
+          "occurrences": 1
+        },
+        {
+          "file": "随手记.md",
+          "span": "1024 tokens：LlamaIndex 测试显示，该大小在响应时间和质量（忠实度、相关性）之间取得最佳平衡，尤其适合需要更多上下文的复杂任务。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 22905,
+          "char_end": 22979,
+          "line_start": 1024,
+          "line_end": 1024,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.5,
+        "token_jaccard": 0.102564,
+        "key_entity_recall": 0.181818,
+        "matched_key_entities": [
+          "databricks",
+          "llamaindex"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "Databricks 用 512 tokens 块配 256 tokens 重叠；LlamaIndex 认为 1024 tokens 在响应时间与质量间平衡最佳。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d22",
+      "split": "dev",
+      "query": "笔记怎样概括 BM25 与 embedding 的分工，并举了什么同义词例子说明 BM25 的短板？",
+      "suggested_query_type": "multi_hop",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "一句话记忆：BM25 认得字，embedding 认得意思。"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "缺点：完全不懂同义词。“电脑”和“计算机”在它眼里是两个无关的词。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "一句话记忆：BM25 认得字，embedding 认得意思。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 649,
+          "char_end": 679,
+          "line_start": 21,
+          "line_end": 21,
+          "occurrences": 1
+        },
+        {
+          "file": "检索算法.md",
+          "span": "缺点：完全不懂同义词。“电脑”和“计算机”在它眼里是两个无关的词。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2140,
+          "char_end": 2173,
+          "line_start": 92,
+          "line_end": 92,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.272727,
+        "token_jaccard": 0.111111,
+        "key_entity_recall": 0.375,
+        "matched_key_entities": [
+          "bm25",
+          "embedding",
+          "同义词"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "BM25 认得字、embedding 认得意思；BM25 不懂同义词，例如“电脑”和“计算机”。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d23",
+      "split": "dev",
+      "query": "向量库过滤功能按什么缩小范围，过滤字段必须什么时候写进 metadata、事后还能补吗？",
+      "suggested_query_type": "multi_hop",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "按元数据缩小范围，比如只在某个文件里找。"
+        },
+        {
+          "file": "Chroma与向量库.md",
+          "span": "过滤字段必须在入库时就写进 metadata，事后无法凭空补。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "按元数据缩小范围，比如只在某个文件里找。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 362,
+          "char_end": 382,
+          "line_start": 13,
+          "line_end": 13,
+          "occurrences": 1
+        },
+        {
+          "file": "Chroma与向量库.md",
+          "span": "过滤字段必须在入库时就写进 metadata，事后无法凭空补。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1789,
+          "char_end": 1820,
+          "line_start": 77,
+          "line_end": 77,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.6875,
+        "token_jaccard": 0.407407,
+        "key_entity_recall": 0.285714,
+        "matched_key_entities": [
+          "metadata",
+          "范围"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "按元数据缩小范围；过滤字段必须在入库时写入 metadata，事后无法补。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d24",
+      "split": "dev",
+      "query": "MinerU 的表格切块函数从哪一行取表头，换行时怎么拼下一个分块的开头？",
+      "suggested_query_type": "multi_hop",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "table_head = rows[1]"
+        },
+        {
+          "file": "随手记.md",
+          "span": "current_chunk = '<table>' + table_head + row_content"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "table_head = rows[1]",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 16971,
+          "char_end": 16991,
+          "line_start": 788,
+          "line_end": 788,
+          "occurrences": 1
+        },
+        {
+          "file": "随手记.md",
+          "span": "current_chunk = '<table>' + table_head + row_content",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 17359,
+          "char_end": 17411,
+          "line_start": 798,
+          "line_end": 798,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "表头取 rows[1]；新分块以 '<table>' + table_head + 当前行内容 开头。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d25",
+      "split": "dev",
+      "query": "摘要索引主要用于处理什么类型的数据？笔记里有没有给出它在纯扫描图片 PDF 上的 OCR 实施步骤？",
+      "suggested_query_type": "partial",
+      "suggested_answerability": "partial",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "摘要索引可以用来处理半结构化数据，比如许多文档包含多种内容类型，包括文本和表格。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "摘要索引可以用来处理半结构化数据，比如许多文档包含多种内容类型，包括文本和表格。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 4560,
+          "char_end": 4600,
+          "line_start": 273,
+          "line_end": 273,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.277778,
+        "token_jaccard": 0.16129,
+        "key_entity_recall": 0.375,
+        "matched_key_entities": [
+          "数据",
+          "类型",
+          "索引"
+        ]
+      },
+      "answerability_basis": "notes 的摘要索引段只说明它处理半结构化数据（文本和表格），未给出扫描图片 PDF 的 OCR 流程",
+      "missing_aspects": [
+        "纯扫描图片 PDF 的 OCR 实施步骤"
+      ],
+      "reference_answer": "支持部分：摘要索引用于半结构化数据（文本+表格）；OCR 实施步骤笔记未给出。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d26",
+      "split": "dev",
+      "query": "父子索引的 ParentDocumentRetriever 用哪个参数指定子文档分割器？笔记里有没有给出不同 chunk_size 下的召回率对比数据？",
+      "suggested_query_type": "partial",
+      "suggested_answerability": "partial",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "child_splitter=child_splitter, # 子文档分割器，子文档存储到向量数据库"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "child_splitter=child_splitter, # 子文档分割器，子文档存储到向量数据库",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 5495,
+          "char_end": 5546,
+          "line_start": 337,
+          "line_end": 337,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.181818,
+        "token_jaccard": 0.142857,
+        "key_entity_recall": 0.333333,
+        "matched_key_entities": [
+          "分割器",
+          "文档"
+        ]
+      },
+      "answerability_basis": "notes 的 ParentDocumentRetriever 代码只给出 child_splitter 参数，没有不同 chunk_size 的召回率对比数据",
+      "missing_aspects": [
+        "不同 chunk_size 下的召回率对比数据"
+      ],
+      "reference_answer": "支持部分：child_splitter 指定子文档分割器；不同 chunk_size 的召回率对比数据笔记未给出。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d27",
+      "split": "dev",
+      "query": "RAGAs 支持与哪些生态集成？笔记里有没有给出它在中文笔记上的实际评测分数或运行耗时？",
+      "suggested_query_type": "partial",
+      "suggested_answerability": "partial",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "RAGAs特别适用于那些结合了检索（Retrieval）和生成（Generation）两个主要组件的RAG系统，支持Langchain和Llama\\-Index。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "RAGAs特别适用于那些结合了检索（Retrieval）和生成（Generation）两个主要组件的RAG系统，支持Langchain和Llama\\-Index。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 21201,
+          "char_end": 21282,
+          "line_start": 961,
+          "line_end": 961,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.133333,
+        "token_jaccard": 0.064516,
+        "key_entity_recall": 0.111111,
+        "matched_key_entities": [
+          "ragas"
+        ]
+      },
+      "answerability_basis": "notes 只说明 RAGAs 适用于检索+生成系统并支持 LangChain/LlamaIndex，没有中文笔记评测分数或运行耗时",
+      "missing_aspects": [
+        "在中文笔记上的实际评测分数或运行耗时"
+      ],
+      "reference_answer": "支持部分：RAGAs 支持 LangChain 和 LlamaIndex；中文笔记上的评测分数或耗时笔记未给出。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d28",
+      "split": "dev",
+      "query": "Self-Ask 模式把回答过程分成哪几步？笔记里有没有给出它在真实多跳问答数据集上的准确率提升数据？",
+      "suggested_query_type": "partial",
+      "suggested_answerability": "partial",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "第一步：拆解。模型将原始问题分解成一系列子问题（Follow-up Questions）"
+        },
+        {
+          "file": "随手记.md",
+          "span": "第二步：检索。对每个子问题，调用外部工具获取答案。"
+        },
+        {
+          "file": "随手记.md",
+          "span": "第三步：综合。模型根据所有子问题的答案，推理出原始问题的最终答案"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "第一步：拆解。模型将原始问题分解成一系列子问题（Follow-up Questions）",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 34060,
+          "char_end": 34104,
+          "line_start": 1842,
+          "line_end": 1842,
+          "occurrences": 1
+        },
+        {
+          "file": "随手记.md",
+          "span": "第二步：检索。对每个子问题，调用外部工具获取答案。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 34106,
+          "char_end": 34131,
+          "line_start": 1844,
+          "line_end": 1844,
+          "occurrences": 1
+        },
+        {
+          "file": "随手记.md",
+          "span": "第三步：综合。模型根据所有子问题的答案，推理出原始问题的最终答案",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 34133,
+          "char_end": 34165,
+          "line_start": 1846,
+          "line_end": 1846,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": "notes 只给出 Self-Ask 的拆解/检索/综合三步流程和适用场景，没有真实多跳问答数据集上的准确率提升数据",
+      "missing_aspects": [
+        "真实多跳问答数据集上的准确率提升数据"
+      ],
+      "reference_answer": "支持部分：拆解、检索、综合三步；真实多跳数据集准确率提升数据笔记未给出。",
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d29",
+      "split": "dev",
+      "query": "MCP 和 A2A 分别采用什么传输协议，各自的核心消息格式是什么？",
+      "suggested_query_type": "unanswerable",
+      "suggested_answerability": "unanswerable",
+      "suggested_gold": [],
+      "gold_trace": [],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": "notes 只有 MCP 和 A2A 的标题，没有协议传输方式或消息格式正文，无法回答",
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d30",
+      "split": "dev",
+      "query": "BAAI/bge-small-zh-v1.5 的输出向量维度是多少，最大输入序列长度是多少 tokens？",
+      "suggested_query_type": "unanswerable",
+      "suggested_answerability": "unanswerable",
+      "suggested_gold": [],
+      "gold_trace": [],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": "notes 未提及 BAAI/bge-small-zh-v1.5 模型、其输出维度或最大输入长度",
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d31",
+      "split": "dev",
+      "query": "Ollama 在 Windows 上默认把模型缓存放在哪个目录，如何配置并发请求数？",
+      "suggested_query_type": "unanswerable",
+      "suggested_answerability": "unanswerable",
+      "suggested_gold": [],
+      "gold_trace": [],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": "notes 未提及 Ollama、模型缓存目录或并发请求配置",
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
+    },
+    {
+      "id": "d32",
+      "split": "dev",
+      "query": "Docker 部署本应用时，镜像的基础 Python 版本和容器暴露端口分别是多少？",
+      "suggested_query_type": "unanswerable",
+      "suggested_answerability": "unanswerable",
+      "suggested_gold": [],
+      "gold_trace": [],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": "notes 未提及 Docker 镜像、基础 Python 镜像版本或容器端口配置",
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "machine_reviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收"
     }
   ]
 }

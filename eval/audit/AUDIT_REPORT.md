@@ -1,8 +1,8 @@
 # LLM Compass 题集审计报告
 
 - 审计版本：`lexical-audit-v1`
-- 数据版本：`phase2-frozen-v1`（dataset_sha256 `dbbe56d7c0a0603d184963976426b8c4489005ba431a9a4a4f536c91be4d5cd1`）
-- 题目总数：92 (legacy 60, dev 0, frozen 32)
+- 数据版本：`phase2-frozen-v1-dev1`（dataset_sha256 `95a90b188dab1a36043f8a6ac8e9ba5770536d0b0b0070c2a1d1735493917250`）
+- 题目总数：124 (legacy 60, dev 32, frozen 32)
 - 自动 schema/gold 校验错误数：0
 - split 隔离校验错误数：0
 
@@ -33,18 +33,18 @@
 
 | answerability | 数量 |
 | --- | ---: |
-| answerable | 76 |
-| partial | 8 |
-| unanswerable | 8 |
+| answerable | 100 |
+| partial | 12 |
+| unanswerable | 12 |
 
 ### 2.3 题型/拆分/复核状态分布
 
 | 维度 | 分布 |
 | --- | --- |
-| split | {'legacy': 60, 'dev': 0, 'frozen': 32} |
-| query_type | {'keyword': 28, 'paraphrase': 27, 'multi_hop': 8, 'mixed': 13, 'partial': 8, 'unanswerable': 8} |
+| split | {'legacy': 60, 'dev': 32, 'frozen': 32} |
+| query_type | {'keyword': 36, 'paraphrase': 35, 'multi_hop': 16, 'mixed': 13, 'partial': 12, 'unanswerable': 12} |
 | legacy_type（原 60 题） | {'keyword': 28, 'semantic': 19, 'both': 13} |
-| review_status | {'legacy_unreviewed': 60, 'candidate': 0, 'review_pending': 0, 'human_reviewed': 32, 'rejected': 0} |
+| review_status | {'legacy_unreviewed': 60, 'candidate': 0, 'review_pending': 0, 'human_reviewed': 32, 'machine_reviewed': 32, 'dev_unreviewed': 0, 'rejected': 0} |
 | frozen reviewed_by | ['Vilin-G'] |
 | frozen reviewed_at | ['2026-12-30'] |
 | frozen 复核口径 | ['holistic_32_candidates'] |
@@ -55,10 +55,10 @@
 
 | 来源文件 | gold 出现题数 |
 | --- | ---: |
-| 检索算法.md | 29 |
-| 随手记.md | 25 |
-| Chroma与向量库.md | 19 |
-| RAG评估.md | 16 |
+| 随手记.md | 57 |
+| 检索算法.md | 31 |
+| Chroma与向量库.md | 21 |
+| RAG评估.md | 18 |
 | LangGraph补充.md | 5 |
 
 ## 3. 词面重合与关键实体审计
@@ -75,12 +75,12 @@
 
 | query_type | 题数 | query 词覆盖率均值 | zero/low/medium/high | 强/部分/无锚点 | 实体锚点题数 |
 | --- | ---: | ---: | --- | --- | ---: |
-| keyword | 28 | 0.322 | 4/14/7/3 | 23/1/4 | 22 |
-| paraphrase | 27 | 0.234 | 4/16/7/0 | 18/5/4 | 18 |
-| multi_hop | 8 | 0.292 | 0/6/2/0 | 7/1/0 | 7 |
+| keyword | 36 | 0.328 | 5/16/12/3 | 29/2/5 | 28 |
+| paraphrase | 35 | 0.226 | 5/22/8/0 | 24/6/5 | 24 |
+| multi_hop | 16 | 0.363 | 1/8/5/2 | 14/1/1 | 14 |
 | mixed | 13 | 0.244 | 3/6/3/1 | 9/1/3 | 9 |
-| partial | 8 | 0.171 | 1/7/0/0 | 7/0/1 | 7 |
-| unanswerable | 8 | 0.000 | 8/0/0/0 | 0/0/8 | 0 |
+| partial | 12 | 0.163 | 2/10/0/0 | 10/0/2 | 10 |
+| unanswerable | 12 | 0.000 | 12/0/0/0 | 0/0/12 | 0 |
 
 ### 3.3 Legacy 旧标签 × 词面锚点交叉（仅提示）
 
@@ -108,7 +108,9 @@
 | 题号 A | 题号 B | 相似度 |
 | --- | --- | ---: |
 | q01 | q02 | 0.545 |
+| q52 | d14 | 0.529 |
 | q05 | q19 | 0.500 |
+| q03 | d18 | 0.486 |
 | q20 | q45 | 0.400 |
 | q20 | q47 | 0.400 |
 
@@ -124,10 +126,11 @@
 ## 5. 结论与冻结状态
 
 - 原 60 题仍全部保留为 legacy 历史基线（`review_status=legacy_unreviewed`，未重审）；其中可回答标签：{'answerable': 60, 'partial': 0, 'unanswerable': 0}。
-- 治理题集全量可回答标签：{'answerable': 76, 'partial': 8, 'unanswerable': 8}（含冻结的新候选）。
+- 治理题集全量可回答标签：{'answerable': 100, 'partial': 12, 'unanswerable': 12}（含冻结的新候选）。
 - frozen 当前 32 条；review_status：{'human_reviewed': 32}；reviewed_by：['Vilin-G']；reviewed_at：['2026-12-30']；answerability：{'answerable': 16, 'partial': 8, 'unanswerable': 8}。
 - owner 确认依据：owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。
-- dev 当前 0 条；32 道候选已全部转入 frozen，后续调参需另建开发集，不得直接拿 frozen 调参。
+- dev 当前 32 条（review_status：32 machine_reviewed / 0 dev_unreviewed）；dev 为 worker 基于 notes 构造并通过自动校验的开发集，**不是 owner 人工审核**，只用于迭代与调参，不进入 frozen 最终验收。
+- dev/frozen 隔离检查：错误数 0，shared_id=0，shared_gold=0，shared_query=0，最大跨 split query 相似度 0.227273。
 - 本次整体确认不包含 legacy 60 的逐题重审；legacy 旧 `semantic` 标签是否需重标仍待 owner 决定。
 - 逐题机器可读数据见 `eval/audit/per_question.json`；人工复核表格见 `eval/audit/REVIEW_CHECKLIST.md`；分层检索基线见 `eval/audit/STRATIFIED_BASELINE.md`。
 - 冻结后的正式验收基线（离线检索静态规则口径，未运行真实生成模型，不伪造拒答结果）见 `eval/audit/STRATIFIED_BASELINE.md` / `eval/audit/stratified_baseline.json`；冻结记录见 `eval/audit/FREEZE_RECORD.md`。

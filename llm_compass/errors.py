@@ -44,6 +44,13 @@ ERROR_SPECS: dict[str, ErrorSpec] = {
     "EMBEDDING_UNAVAILABLE": _spec(503, True, "嵌入服务不可用"),
     "EMBEDDING_AUTH_FAILED": _spec(502, False, "嵌入服务认证失败"),
     "EMBEDDING_ERROR": _spec(502, False, "嵌入调用失败"),
+    # 本地语义嵌入（固定在 CPU 上运行）
+    "SEMANTIC_DEPENDENCY_MISSING": _spec(503, False, "语义嵌入依赖缺失"),
+    "SEMANTIC_MODEL_DOWNLOAD_FAILED": _spec(503, True, "语义模型下载失败"),
+    "SEMANTIC_MODEL_LOAD_FAILED": _spec(503, False, "语义模型加载失败"),
+    "SEMANTIC_MODEL_INCOMPATIBLE": _spec(409, False, "语义模型与配置不兼容"),
+    "SEMANTIC_INFERENCE_TIMEOUT": _spec(504, True, "语义推理超时"),
+    "SEMANTIC_INFERENCE_FAILED": _spec(502, False, "语义推理失败"),
     # 语义结果（HTTP 200）
     "OK": _spec(200, False, "OK"),
     "EMPTY_KNOWLEDGE_BASE": _spec(200, False, "知识库为空"),

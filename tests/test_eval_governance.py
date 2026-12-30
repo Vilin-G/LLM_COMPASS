@@ -24,6 +24,7 @@ from llm_compass.eval_schema import (
     load_governed_dataset,
     pending_human_review,
     project_legacy_questions,
+    validate_dev_frozen_isolation,
     validate_governed_questions,
     validate_split_leakage,
 )
@@ -70,7 +71,7 @@ def test_repo_governed_dataset_schema_and_distribution():
     dataset = load_governed_dataset(GOVERNED)
     assert dataset["schema_version"] == "llm-compass-question-set-v3"
     questions = dataset["questions"]
-    assert len(questions) == 92
+    assert len(questions) == 124
     assert validate_governed_questions(questions, ROOT / "notes") == []
     assert validate_split_leakage(questions) == []
 
@@ -81,12 +82,16 @@ def test_repo_governed_dataset_schema_and_distribution():
         splits[item["split"]] = splits.get(item["split"], 0) + 1
         statuses[item["review_status"]] = statuses.get(item["review_status"], 0) + 1
         answerability[item["answerability"]] = answerability.get(item["answerability"], 0) + 1
-    assert splits == {"legacy": 60, "frozen": 32}
-    assert splits.get("dev", 0) == 0
-    assert statuses == {"legacy_unreviewed": 60, "human_reviewed": 32}
-    assert answerability == {"answerable": 76, "partial": 8, "unanswerable": 8}
+    assert splits == {"legacy": 60, "dev": 32, "frozen": 32}
+    assert statuses == {
+        "legacy_unreviewed": 60,
+        "human_reviewed": 32,
+        "machine_reviewed": 32,
+    }
+    assert answerability == {"answerable": 100, "partial": 12, "unanswerable": 12}
     candidates = [item for item in questions if item["id"].startswith("c")]
     legacy = [item for item in questions if item["id"].startswith("q")]
+    dev_items = [item for item in questions if item["id"].startswith("d")]
     assert len(candidates) == 32
     assert all(item["split"] == "frozen" for item in candidates)
     assert all(item["review_status"] == "human_reviewed" for item in candidates)
@@ -97,6 +102,18 @@ def test_repo_governed_dataset_schema_and_distribution():
     assert all(item["split"] == "legacy" for item in legacy)
     assert all(item["review_status"] == "legacy_unreviewed" for item in legacy)
     assert not any(item["review_status"] == "human_reviewed" for item in legacy)
+    assert len(dev_items) == 32
+    assert all(item["split"] == "dev" for item in dev_items)
+    assert all(item["review_status"] == "machine_reviewed" for item in dev_items)
+    assert all(not item.get("reviewed_by") for item in dev_items)
+    assert all(not can_enter_frozen(item) for item in dev_items)
+    assert dataset["metadata"]["dev_policy"]["dev_is_human_reviewed"] is False
+    dev_iso = validate_dev_frozen_isolation(questions)
+    assert dev_iso["isolated"] is True
+    assert dev_iso["dev_count"] == 32
+    assert dev_iso["frozen_count"] == 32
+    assert dev_iso["shared_gold_count"] == 0
+    assert dev_iso["dev_review_status_counts"] == {"machine_reviewed": 32}
 
 
 def test_legacy_60_unchanged_and_governed_projection_matches():
@@ -503,13 +520,13 @@ def test_multi_hop_rank_requires_all_evidence():
 def test_audit_outputs_are_reproducible_and_include_per_question_data():
     assert audit_main(["--check"]) == 0
     audit = json.loads((AUDIT_DIR / "per_question.json").read_text(encoding="utf-8"))
-    assert len(audit["questions"]) == 92
-    assert audit["summary"]["total_questions"] == 92
-    assert audit["summary"]["by_split"] == {"legacy": 60, "dev": 0, "frozen": 32}
+    assert len(audit["questions"]) == 124
+    assert audit["summary"]["total_questions"] == 124
+    assert audit["summary"]["by_split"] == {"legacy": 60, "dev": 32, "frozen": 32}
     assert audit["summary"]["by_answerability"] == {
-        "answerable": 76,
-        "partial": 8,
-        "unanswerable": 8,
+        "answerable": 100,
+        "partial": 12,
+        "unanswerable": 12,
     }
     assert audit["summary"]["source_coverage"]["notes_files_covered"] == 5
     assert audit["summary"]["source_coverage"]["notes_files_total"] == 5
@@ -550,12 +567,21 @@ def test_audit_outputs_are_reproducible_and_include_per_question_data():
     ids = {(pair["left_id"], pair["right_id"]) for pair in audit["summary"]["near_duplicate_pairs"]}
     assert ("q45", "47") not in ids and ("q45", "q47") in ids
     checklist = json.loads((AUDIT_DIR / "review_checklist.json").read_text(encoding="utf-8"))
-    assert checklist["pending_human_review_count"] == 60
-    assert len(checklist["items"]) == 92
+    assert checklist["pending_human_review_count"] == 92
+    assert len(checklist["items"]) == 124
     assert sum(1 for item in checklist["items"] if item["split"] == "frozen") == 32
-    assert sum(1 for item in checklist["items"] if item["split"] == "dev") == 0
+    assert sum(1 for item in checklist["items"] if item["split"] == "dev") == 32
     assert checklist["frozen_count"] == 32
-    assert all(item_id.startswith("q") for item_id in checklist["pending_ids"])
+    assert all(
+        item_id.startswith("q") or item_id.startswith("d")
+        for item_id in checklist["pending_ids"]
+    )
+    assert all(
+        item["review_status"] == "machine_reviewed"
+        and not item.get("reviewed_by")
+        for item in checklist["items"]
+        if item["split"] == "dev"
+    )
     assert all(
         item["review_status"] == "human_reviewed"
         for item in checklist["items"]
@@ -573,7 +599,9 @@ def test_audit_outputs_are_reproducible_and_include_per_question_data():
     assert "Vilin-G" in freeze_record and "2026-12-30" in freeze_record
     assert "整体确认" in freeze_record
     assert "legacy_unreviewed" in freeze_record
-    assert "dev 状态：当前 0 条" in freeze_record
+    assert "dev 状态：当前 32 条" in freeze_record
+    assert "machine_reviewed=32" in freeze_record
+    assert audit["summary"]["dev_isolation"]["isolated"] is True
 
 
 def test_audit_lexical_and_entity_rules_and_near_duplicates(tmp_path: Path):
@@ -608,21 +636,33 @@ def test_audit_lexical_and_entity_rules_and_near_duplicates(tmp_path: Path):
     audit = build_audit(dataset, ROOT / "notes")
     assert audit["summary"]["manual_topic_overlap_notes"]
     checklist_json = build_review_checklist_json(audit)
-    assert checklist_json["pending_human_review_count"] == 60
+    assert checklist_json["pending_human_review_count"] == 92
 
 
 def test_pending_review_and_freeze_state_is_honest():
     dataset = load_governed_dataset(GOVERNED)
     pending = pending_human_review(dataset["questions"])
-    assert len(pending) == 60
-    assert all(item["split"] == "legacy" for item in pending)
-    assert all(item["review_status"] == "legacy_unreviewed" for item in pending)
+    assert len(pending) == 92
+    assert sum(1 for item in pending if item["split"] == "legacy") == 60
+    assert sum(1 for item in pending if item["split"] == "dev") == 32
+    assert all(
+        item["review_status"] == "legacy_unreviewed"
+        for item in pending
+        if item["split"] == "legacy"
+    )
+    assert all(
+        item["review_status"] == "machine_reviewed"
+        for item in pending
+        if item["split"] == "dev"
+    )
     candidates = [item for item in dataset["questions"] if item["id"].startswith("c")]
     legacy = [item for item in dataset["questions"] if item["id"].startswith("q")]
+    dev_items = [item for item in dataset["questions"] if item["id"].startswith("d")]
     assert len(candidates) == 32
     assert all(can_enter_frozen(item) for item in candidates)
     assert all(not can_enter_frozen(item) for item in legacy)
-    assert not any(item["split"] == "dev" for item in dataset["questions"])
+    assert len(dev_items) == 32
+    assert all(not can_enter_frozen(item) for item in dev_items)
     assert not any(item["review_status"] == "review_pending" for item in dataset["questions"])
 
 
@@ -632,7 +672,7 @@ def test_frozen_owner_metadata_and_candidate_content_preserved():
     candidates = [item for item in questions if item["id"].startswith("c")]
     legacy = [item for item in questions if item["id"].startswith("q")]
     assert [item["id"] for item in candidates] == [f"c{i:02d}" for i in range(1, 33)]
-    assert dataset["dataset_version"] == "phase2-frozen-v1"
+    assert dataset["dataset_version"] == "phase2-frozen-v1-dev1"
     assert dataset["freeze_policy"]["frozen_status"] == "frozen"
     assert dataset["freeze_policy"]["owner_review"]["reviewer"] == "Vilin-G"
 
@@ -680,7 +720,7 @@ def test_frozen_owner_metadata_and_candidate_content_preserved():
 
 def test_repo_stratified_baseline_legacy_compatibility_and_denominators():
     payload = json.loads((AUDIT_DIR / "stratified_baseline.json").read_text(encoding="utf-8"))
-    assert payload["split_counts"] == {"legacy": 60, "dev": 0, "frozen": 32}
+    assert payload["split_counts"] == {"legacy": 60, "dev": 32, "frozen": 32}
     assert payload["legacy_compatibility"]["all_legacy_modes_match_stored"] is True
     assert payload["legacy_compatibility"]["governed_legacy_projection_matches_legacy_file"] is True
     assert payload["frozen"]["count"] == 32
@@ -712,15 +752,19 @@ def test_repo_stratified_baseline_legacy_compatibility_and_denominators():
         assert frozen_summary["unanswerable"]["outcomes"]["outcomes_evaluated"] is False
         assert frozen_summary["partial"]["retrieval_support"]["count"] == 8
         dev_summary = payload["splits"]["dev"]["modes"][mode]["summary"]
-        assert dev_summary["denominators"]["retrieval_hit_k_mrr_ndcg"] == 0
-        assert dev_summary["answerable_retrieval"]["count"] == 0
+        assert dev_summary["denominators"]["answerable_total"] == 24
+        assert dev_summary["denominators"]["retrieval_hit_k_mrr_ndcg"] == 24
+        assert dev_summary["denominators"]["partial_total"] == 4
+        assert dev_summary["denominators"]["unanswerable_total"] == 4
+        assert dev_summary["answerable_retrieval"]["count"] == 24
         # partial/unanswerable 不进入 Hit@k 分母
         assert frozen_summary["answerable_retrieval"]["count"] != 32
     report = (AUDIT_DIR / "STRATIFIED_BASELINE.md").read_text(encoding="utf-8")
     assert "Frozen 正式验收基线" in report
     assert "frozen` 当前 32 条" in report
-    assert "Dev 集状态（当前为空）" in report
-    assert "后续调参需另建开发集" in report
+    assert "Dev 集（开发迭代，不用于最终验收）" in report
+    assert "只用于开发迭代与调参" in report
+    assert "machine_reviewed" in report
     assert "review_pending" not in report
     assert "均值" in report
     assert "不能据此断言" in report
@@ -832,7 +876,7 @@ def test_frozen_baseline_is_reproducible_and_separates_refusal_and_system_errors
     first_sig = _frozen_metric_signature(first)
     assert first_sig == _frozen_metric_signature(second)
     assert first_sig == _frozen_metric_signature(stored)
-    assert first["split_counts"] == {"legacy": 60, "dev": 0, "frozen": 32}
+    assert first["split_counts"] == {"legacy": 60, "dev": 32, "frozen": 32}
     assert first["frozen"]["all_human_reviewed"] is True
     assert first["frozen"]["status"] == "frozen_formal_baseline"
     assert first["frozen"]["reviewed_by"] == ["Vilin-G"]
@@ -862,7 +906,7 @@ def test_frozen_baseline_is_reproducible_and_separates_refusal_and_system_errors
     assert "不运行 LLM grade/生成" in report
     assert "未评测" in report
     assert "system_error" in report
-    assert "后续调参需另建开发集" in report
+    assert "只用于开发迭代与调参" in report
     assert "review_pending" not in report
 
 

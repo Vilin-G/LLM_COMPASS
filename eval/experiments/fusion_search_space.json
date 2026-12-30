@@ -1,0 +1,102 @@
+{
+  "config_version": "phase2-dev-fusion-space-v1",
+  "scope": "dev_only",
+  "registered_before_results": true,
+  "notes": [
+    "本文件在运行任何 dev 融合实验前登记；只允许在 dev 上迭代，不得用 frozen 调参。",
+    "frozen 只有在 dev 方案与代码冻结后才做一次最终验收，详见 eval/FREEZE_RULES.md 与 eval/FROZEN_ACCEPTANCE.md。"
+  ],
+  "data": {
+    "dataset": "eval/questions_governed.json",
+    "split": "dev",
+    "notes_dir": "notes",
+    "chunk_size": 500,
+    "chunk_overlap": 60,
+    "distance_space": "l2",
+    "cutoff": 4,
+    "candidate_pool_default": 20
+  },
+  "model": {
+    "embedding_backend": "semantic",
+    "model_id": "BAAI/bge-small-zh-v1.5",
+    "revision": "7999e1d3359715c523056ef9478215996d62a620",
+    "query_instruction": "为这个句子生成表示以用于检索相关文章：",
+    "document_instruction": "",
+    "normalize_embeddings": true,
+    "device": "cpu"
+  },
+  "baselines": [
+    {
+      "config_id": "hash_vector",
+      "backend": "offline",
+      "mode": "vector",
+      "params": {"candidate_k": 20}
+    },
+    {
+      "config_id": "semantic_vector",
+      "backend": "semantic",
+      "mode": "vector",
+      "params": {"candidate_k": 20}
+    },
+    {
+      "config_id": "bm25",
+      "backend": "none",
+      "mode": "bm25",
+      "params": {"candidate_k": 20}
+    },
+    {
+      "config_id": "hash_hybrid_default",
+      "backend": "offline",
+      "mode": "hybrid",
+      "params": {"candidate_k": 20, "rrf_k": 60}
+    },
+    {
+      "config_id": "hash_hybrid_rerank_default",
+      "backend": "offline",
+      "mode": "hybrid+rerank",
+      "params": {"candidate_k": 20, "rrf_k": 60, "rerank_input_k": 20}
+    },
+    {
+      "config_id": "semantic_hybrid_default",
+      "backend": "semantic",
+      "mode": "hybrid",
+      "params": {"candidate_k": 20, "rrf_k": 60}
+    },
+    {
+      "config_id": "semantic_hybrid_rerank_default",
+      "backend": "semantic",
+      "mode": "hybrid+rerank",
+      "params": {"candidate_k": 20, "rrf_k": 60, "rerank_input_k": 20}
+    }
+  ],
+  "search_space": {
+    "family": "semantic_hybrid_rrf_and_rerank",
+    "backend": "semantic",
+    "reranker": "deterministic-lexical-overlap",
+    "hybrid_rrf": {
+      "candidate_k": [10, 20, 30],
+      "rrf_k": [10, 60]
+    },
+    "hybrid_rerank": {
+      "candidate_k": [20, 30],
+      "rrf_k": [10, 60],
+      "rerank_input_k": [10, 20]
+    }
+  },
+  "selection_rule": {
+    "primary_metric": "dev answerable nDCG@3",
+    "tie_breakers": [
+      "dev answerable Hit@3",
+      "dev answerable MRR@3",
+      "lower dev answerable latency_mean_ms",
+      "config_id ascending"
+    ],
+    "hard_constraint": {
+      "keyword_hit_at_3": ">= bm25 keyword Hit@3",
+      "keyword_ndcg_at_3": ">= bm25 keyword nDCG@3 - 0.02",
+      "rationale": "关键词类不得明显退化；Hit@3 不允许低于 BM25，nDCG@3 最多允许 0.02 的排序波动。"
+    },
+    "adoption_rule": "在满足关键词硬约束的有限配置中按上述规则选最佳；若最佳配置未优于 BM25（answerable nDCG@3 不更高，或相等但 Hit@3 不更高），如实保留负结果并建议保留 BM25，不强行上线复杂方案。",
+    "fallback": "若没有任何配置满足关键词硬约束，selected=null，建议保留 BM25，并报告负结果。"
+  }
+}

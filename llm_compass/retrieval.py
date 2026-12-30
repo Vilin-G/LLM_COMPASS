@@ -173,6 +173,20 @@ class HybridRRFRetriever:
                 pool[key] = {"doc": doc, "score": 0.0}
             pool[key]["score"] += 1.0 / (self.rrf_k + rank)
         ranked = sorted(pool.values(), key=lambda item: item["score"], reverse=True)
+        if trace is not None:
+            trace["fusion_candidates"] = [
+                {
+                    "document": item["doc"],
+                    "score": item["score"],
+                    "vector_rank": trace.get("vector_rank", {}).get(
+                        item["doc"].page_content
+                    ),
+                    "bm25_rank": trace.get("bm25_rank", {}).get(
+                        item["doc"].page_content
+                    ),
+                }
+                for item in ranked
+            ]
         return [item["doc"] for item in ranked[:k]]
 
 
@@ -265,7 +279,18 @@ class RerankedRetriever:
         candidates = self.base_retriever.retrieve(
             question, max(self.candidate_k, k), trace=trace
         )
-        return self.reranker.rerank(question, candidates, k)
+        reranked = self.reranker.rerank(question, candidates, k)
+        if trace is not None:
+            trace["pre_rerank_docs"] = list(candidates)
+            trace["pre_rerank_rank"] = {
+                doc.page_content: rank
+                for rank, doc in enumerate(candidates, start=1)
+            }
+            trace["post_rerank_rank"] = {
+                doc.page_content: rank
+                for rank, doc in enumerate(reranked, start=1)
+            }
+        return reranked
 
 
 def build_retriever(

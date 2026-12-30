@@ -34,6 +34,8 @@ REVIEW_STATUSES = (
     "candidate",
     "review_pending",
     "human_reviewed",
+    "machine_reviewed",
+    "dev_unreviewed",
     "rejected",
 )
 EXPECTED_BEHAVIORS = ("answer", "partial_answer", "refuse")
@@ -486,6 +488,134 @@ def validate_split_leakage(
                     f"相似度 {similarity:.3f}"
                 )
     return errors
+
+
+def validate_dev_frozen_isolation(
+    questions: Sequence[Mapping[str, Any]],
+    *,
+    near_duplicate_threshold: float = 0.8,
+) -> dict[str, Any]:
+    """显式核对 dev 与 frozen 的隔离性，并输出可审计的机器可读摘要。
+
+    隔离口径：
+    - ``id`` / 归一化 query / gold(file, span) 不得在 dev 与 frozen 间重复；
+    - dev 与 frozen 的 query 字符二元组 Jaccard 不得达到近重复阈值；
+    - dev 条目不得是 ``human_reviewed``（worker/LLM 生成的 dev 只能是
+      ``machine_reviewed`` 或 ``dev_unreviewed``），也不得通过 ``can_enter_frozen``；
+    - frozen 条目仍必须满足 owner 人工确认规则。
+    """
+
+    normalized = [normalize_governed_item(item) for item in questions]
+    dev = [item for item in normalized if item.get("split") == "dev"]
+    frozen = [item for item in normalized if item.get("split") == "frozen"]
+    errors: list[str] = []
+
+    dev_ids = {str(item["id"]) for item in dev}
+    frozen_ids = {str(item["id"]) for item in frozen}
+    shared_ids = sorted(dev_ids & frozen_ids)
+    if shared_ids:
+        errors.append(f"dev/frozen id 重复: {shared_ids}")
+
+    def _norm_query(item: Mapping[str, Any]) -> str:
+        return normalize_query_text(str(item.get("query", "")))
+
+    dev_query_map = {_norm_query(item): str(item["id"]) for item in dev}
+    frozen_query_map = {_norm_query(item): str(item["id"]) for item in frozen}
+    shared_queries = sorted(set(dev_query_map) & set(frozen_query_map))
+    if shared_queries:
+        errors.append(
+            "dev/frozen query 完全相同: "
+            + ", ".join(
+                f"{dev_query_map[key]}~{frozen_query_map[key]}" for key in shared_queries
+            )
+        )
+
+    dev_gold = {
+        (str(evidence.get("file", "")), str(evidence.get("span", ""))): str(item["id"])
+        for item in dev
+        for evidence in item.get("gold", [])
+        if isinstance(evidence, Mapping)
+    }
+    frozen_gold = {
+        (str(evidence.get("file", "")), str(evidence.get("span", ""))): str(item["id"])
+        for item in frozen
+        for evidence in item.get("gold", [])
+        if isinstance(evidence, Mapping)
+    }
+    shared_gold = sorted(set(dev_gold) & set(frozen_gold))
+    if shared_gold:
+        errors.append(
+            "dev/frozen gold 重复: "
+            + ", ".join(
+                f"{dev_gold[key]}~{frozen_gold[key]}:{key[0]}:{key[1][:30]}"
+                for key in shared_gold
+            )
+        )
+
+    max_similarity = 0.0
+    max_pair: list[str] | None = None
+    near_duplicates: list[dict[str, Any]] = []
+    for left in dev:
+        for right in frozen:
+            similarity = query_similarity(str(left["query"]), str(right["query"]))
+            if similarity > max_similarity:
+                max_similarity = similarity
+                max_pair = [str(left["id"]), str(right["id"])]
+            if similarity >= near_duplicate_threshold:
+                near_duplicates.append(
+                    {
+                        "dev_id": str(left["id"]),
+                        "frozen_id": str(right["id"]),
+                        "similarity": round(similarity, 6),
+                    }
+                )
+    if near_duplicates:
+        errors.append(
+            f"dev/frozen 近重复 query（阈值 {near_duplicate_threshold}）: "
+            + ", ".join(
+                f"{pair['dev_id']}~{pair['frozen_id']}({pair['similarity']:.3f})"
+                for pair in near_duplicates
+            )
+        )
+
+    dev_review_status_counts: dict[str, int] = {}
+    for item in dev:
+        status = str(item.get("review_status"))
+        dev_review_status_counts[status] = dev_review_status_counts.get(status, 0) + 1
+        if status == "human_reviewed":
+            errors.append(
+                f"{item.get('id')}: dev 条目不得冒充 owner human_reviewed（需改用 machine_reviewed/dev_unreviewed）"
+            )
+        if can_enter_frozen(item):
+            errors.append(f"{item.get('id')}: dev 条目不得具备 frozen 资格")
+
+    for item in frozen:
+        if not can_enter_frozen(item):
+            errors.append(
+                f"{item.get('id')}: frozen 条目必须 owner 人工确认（human_reviewed + reviewed_by）"
+            )
+
+    return {
+        "dev_count": len(dev),
+        "frozen_count": len(frozen),
+        "dev_ids": sorted(dev_ids),
+        "frozen_ids": sorted(frozen_ids),
+        "shared_ids": shared_ids,
+        "shared_queries": shared_queries,
+        "shared_gold": [
+            {"file": key[0], "span": key[1], "dev_id": dev_gold[key], "frozen_id": frozen_gold[key]}
+            for key in shared_gold
+        ],
+        "shared_gold_count": len(shared_gold),
+        "near_duplicate_threshold": near_duplicate_threshold,
+        "max_query_similarity": round(max_similarity, 6),
+        "max_query_similarity_pair": max_pair,
+        "near_duplicates": near_duplicates,
+        "dev_review_status_counts": dev_review_status_counts,
+        "frozen_only_final_acceptance": True,
+        "errors": errors,
+        "isolated": not errors,
+    }
 
 
 def project_legacy_questions(

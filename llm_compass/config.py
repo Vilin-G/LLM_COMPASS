@@ -27,8 +27,18 @@ DEFAULT_RRF_K = 60
 DEFAULT_DISTANCE_SPACE = "l2"
 DEFAULT_OFFLINE_EMBEDDING_MODEL = "hash-embed-v1"
 DEFAULT_OFFLINE_EMBEDDING_DIM = 256
+DEFAULT_SEMANTIC_MODEL_ID = "BAAI/bge-small-zh-v1.5"
+DEFAULT_SEMANTIC_MODEL_REVISION = "7999e1d3359715c523056ef9478215996d62a620"
+DEFAULT_SEMANTIC_QUERY_INSTRUCTION = "为这个句子生成表示以用于检索相关文章："
+DEFAULT_SEMANTIC_DOC_INSTRUCTION = ""
+DEFAULT_SEMANTIC_NORMALIZE = True
+DEFAULT_SEMANTIC_DEVICE = "cpu"
+DEFAULT_SEMANTIC_BATCH_SIZE = 32
+DEFAULT_SEMANTIC_TIMEOUT_SECONDS = 60.0
+DEFAULT_SEMANTIC_EMBEDDING_DIM = 512
+SEMANTIC_DEVICES = ("cpu", "cuda", "auto")
 
-EMBEDDING_BACKENDS = ("provider", "offline")
+EMBEDDING_BACKENDS = ("provider", "offline", "semantic")
 DISTANCE_SPACES = ("l2", "cosine")
 
 _PLACEHOLDER_VALUES = {
@@ -58,6 +68,16 @@ class Settings:
     rrf_k: int = DEFAULT_RRF_K
     distance_space: str = DEFAULT_DISTANCE_SPACE
     offline_embedding_dim: int = DEFAULT_OFFLINE_EMBEDDING_DIM
+    semantic_model_revision: str = DEFAULT_SEMANTIC_MODEL_REVISION
+    semantic_query_instruction: str = DEFAULT_SEMANTIC_QUERY_INSTRUCTION
+    semantic_doc_instruction: str = DEFAULT_SEMANTIC_DOC_INSTRUCTION
+    semantic_normalize: bool = DEFAULT_SEMANTIC_NORMALIZE
+    semantic_device: str = DEFAULT_SEMANTIC_DEVICE
+    semantic_batch_size: int = DEFAULT_SEMANTIC_BATCH_SIZE
+    semantic_timeout: float = DEFAULT_SEMANTIC_TIMEOUT_SECONDS
+    semantic_cache_dir: str = ""
+    semantic_local_files_only: bool = False
+    semantic_embedding_dim: int = DEFAULT_SEMANTIC_EMBEDDING_DIM
     llm_timeout: float = 20.0
     llm_max_retries: int = 1
     embedding_timeout: float = 15.0
@@ -87,10 +107,39 @@ class Settings:
         values.update(overrides)
         return cls(**values)
 
+    @classmethod
+    def semantic(
+        cls,
+        *,
+        notes_dir: Path | str | None = None,
+        chroma_dir: Path | str | None = None,
+        **overrides: Any,
+    ) -> "Settings":
+        """构造本地真实语义嵌入配置（BAAI/bge-small-zh-v1.5，CPU）。"""
+
+        values: dict[str, Any] = {
+            "embedding_backend": "semantic",
+            "embedding_model": DEFAULT_SEMANTIC_MODEL_ID,
+            "semantic_model_revision": DEFAULT_SEMANTIC_MODEL_REVISION,
+            "semantic_query_instruction": DEFAULT_SEMANTIC_QUERY_INSTRUCTION,
+            "semantic_doc_instruction": DEFAULT_SEMANTIC_DOC_INSTRUCTION,
+            "semantic_normalize": DEFAULT_SEMANTIC_NORMALIZE,
+            "semantic_device": DEFAULT_SEMANTIC_DEVICE,
+            "semantic_batch_size": DEFAULT_SEMANTIC_BATCH_SIZE,
+            "semantic_timeout": DEFAULT_SEMANTIC_TIMEOUT_SECONDS,
+            "semantic_embedding_dim": DEFAULT_SEMANTIC_EMBEDDING_DIM,
+        }
+        if notes_dir is not None:
+            values["notes_dir"] = Path(notes_dir)
+        if chroma_dir is not None:
+            values["chroma_dir"] = Path(chroma_dir)
+        values.update(overrides)
+        return cls(**values)
+
     def index_config(self) -> dict[str, Any]:
         """影响向量索引兼容性的全部配置。"""
 
-        return {
+        config: dict[str, Any] = {
             "schema_version": INDEX_SCHEMA_VERSION,
             "collection_name": COLLECTION_NAME,
             "embedding_backend": self.embedding_backend,
@@ -102,6 +151,20 @@ class Settings:
             "chunk_overlap": self.chunk_overlap,
             "distance_space": self.distance_space,
         }
+        if self.embedding_backend == "semantic":
+            from .semantic import semantic_runtime_versions
+
+            config.update(
+                {
+                    "semantic_model_revision": self.semantic_model_revision,
+                    "semantic_query_instruction": self.semantic_query_instruction,
+                    "semantic_doc_instruction": self.semantic_doc_instruction,
+                    "semantic_normalize": self.semantic_normalize,
+                    "semantic_embedding_dim": self.semantic_embedding_dim,
+                    "semantic_dependencies": semantic_runtime_versions(),
+                }
+            )
+        return config
 
     def config_fingerprint(self) -> str:
         payload = json.dumps(
@@ -115,6 +178,11 @@ class Settings:
         return {
             "embedding_backend": self.embedding_backend,
             "embedding_model": self.embedding_model,
+            "semantic_model_revision": (
+                self.semantic_model_revision
+                if self.embedding_backend == "semantic"
+                else None
+            ),
             "chat_model": self.chat_model,
             "chunk_size": self.chunk_size,
             "chunk_overlap": self.chunk_overlap,
@@ -142,6 +210,10 @@ class Settings:
         def get(name: str, default: str = "") -> str:
             value = env.get(name, default)
             return value.strip() if isinstance(value, str) else str(value).strip()
+
+        def get_raw(name: str, default: str = "") -> str:
+            value = env.get(name, default)
+            return value if isinstance(value, str) else str(value)
 
         embedding_backend = get("EMBEDDING_BACKEND", "provider").lower() or "provider"
         if embedding_backend not in EMBEDDING_BACKENDS:
@@ -220,6 +292,10 @@ class Settings:
             ):
                 invalid.append("EMBEDDING_MODEL")
                 invalid_messages.append("EMBEDDING_MODEL 仍是模板占位值")
+        elif embedding_backend == "semantic":
+            embedding_model = (
+                get("SEMANTIC_MODEL_ID") or DEFAULT_SEMANTIC_MODEL_ID
+            )
         else:
             embedding_model = get("EMBEDDING_MODEL") or DEFAULT_OFFLINE_EMBEDDING_MODEL
 
@@ -315,6 +391,38 @@ class Settings:
             "EMBEDDING_MAX_RETRIES", 1, minimum=0, maximum=5
         )
         auto_rebuild = parse_bool("INDEX_REBUILD_ON_CONFIG_CHANGE", False)
+        semantic_normalize = parse_bool(
+            "SEMANTIC_NORMALIZE", DEFAULT_SEMANTIC_NORMALIZE
+        )
+        semantic_local_files_only = parse_bool("SEMANTIC_LOCAL_FILES_ONLY", False)
+        semantic_timeout = parse_float(
+            "SEMANTIC_TIMEOUT_SECONDS",
+            DEFAULT_SEMANTIC_TIMEOUT_SECONDS,
+            minimum=0.1,
+            maximum=300.0,
+        )
+        semantic_batch_size = parse_int(
+            "SEMANTIC_BATCH_SIZE", DEFAULT_SEMANTIC_BATCH_SIZE, minimum=1, maximum=128
+        )
+        semantic_device = (get("SEMANTIC_DEVICE") or DEFAULT_SEMANTIC_DEVICE).lower()
+        if semantic_device not in SEMANTIC_DEVICES:
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"SEMANTIC_DEVICE={semantic_device!r} 不受支持，只能是 "
+                + " / ".join(SEMANTIC_DEVICES),
+                details={
+                    "field": "SEMANTIC_DEVICE",
+                    "value": semantic_device,
+                    "allowed": list(SEMANTIC_DEVICES),
+                },
+                hint="本机 CPU 运行请保持默认 cpu；无 GPU 时不要设为 cuda。",
+            )
+        semantic_cache_dir = get("SEMANTIC_CACHE_DIR")
+        if semantic_cache_dir:
+            cache_path = Path(semantic_cache_dir)
+            if not cache_path.is_absolute():
+                cache_path = BASE_DIR / cache_path
+            semantic_cache_dir = str(cache_path)
 
         return cls(
             api_key=api_key,
@@ -324,6 +432,21 @@ class Settings:
             embedding_backend=embedding_backend,
             notes_dir=parse_path("NOTES_DIR", BASE_DIR / "notes"),
             chroma_dir=parse_path("CHROMA_DIR", BASE_DIR / "chroma_db"),
+            semantic_model_revision=(
+                get("SEMANTIC_MODEL_REVISION") or DEFAULT_SEMANTIC_MODEL_REVISION
+            ),
+            semantic_query_instruction=get_raw(
+                "SEMANTIC_QUERY_INSTRUCTION", DEFAULT_SEMANTIC_QUERY_INSTRUCTION
+            ),
+            semantic_doc_instruction=get_raw(
+                "SEMANTIC_DOC_INSTRUCTION", DEFAULT_SEMANTIC_DOC_INSTRUCTION
+            ),
+            semantic_normalize=semantic_normalize,
+            semantic_device=semantic_device,
+            semantic_batch_size=semantic_batch_size,
+            semantic_timeout=semantic_timeout,
+            semantic_cache_dir=semantic_cache_dir,
+            semantic_local_files_only=semantic_local_files_only,
             llm_timeout=llm_timeout,
             llm_max_retries=llm_max_retries,
             embedding_timeout=embedding_timeout,
@@ -405,6 +528,39 @@ def validate_provider_fields(
             f"distance_space={settings.distance_space!r} 不受支持",
             details={"field": "distance_space", "allowed": list(DISTANCE_SPACES)},
         )
+    if settings.embedding_backend == "semantic":
+        if not str(settings.embedding_model).strip():
+            raise CompassError(
+                "CONFIG_INVALID",
+                "semantic 后端需要非空的模型 ID",
+                details={"field": "SEMANTIC_MODEL_ID"},
+                hint=f"默认模型为 {DEFAULT_SEMANTIC_MODEL_ID}。",
+            )
+        if not str(settings.semantic_model_revision).strip():
+            raise CompassError(
+                "CONFIG_INVALID",
+                "semantic 后端必须固定模型 revision",
+                details={"field": "SEMANTIC_MODEL_REVISION"},
+                hint=f"默认固定 revision 为 {DEFAULT_SEMANTIC_MODEL_REVISION}。",
+            )
+        if settings.semantic_device not in SEMANTIC_DEVICES:
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"semantic_device={settings.semantic_device!r} 不受支持",
+                details={"field": "SEMANTIC_DEVICE", "allowed": list(SEMANTIC_DEVICES)},
+            )
+        if not (0.1 <= float(settings.semantic_timeout) <= 300.0):
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"semantic_timeout={settings.semantic_timeout} 超出允许范围 [0.1, 300]",
+                details={"field": "SEMANTIC_TIMEOUT_SECONDS"},
+            )
+        if not (1 <= int(settings.semantic_batch_size) <= 128):
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"semantic_batch_size={settings.semantic_batch_size} 超出允许范围 [1, 128]",
+                details={"field": "SEMANTIC_BATCH_SIZE"},
+            )
 
 
 def with_index_dirs(settings: Settings, notes_dir: Path, chroma_dir: Path) -> Settings:

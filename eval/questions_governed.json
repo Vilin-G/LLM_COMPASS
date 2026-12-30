@@ -1,7 +1,7 @@
 {
   "schema_version": "llm-compass-question-set-v3",
-  "dataset_version": "phase2-frozen-v1",
-  "description": "LLM Compass 评测题集治理数据：原 60 题保持 legacy 历史基线（legacy_unreviewed，未重审）；32 道新候选（c01–c32）经 owner Vilin-G 于 2026-12-30 整体确认后冻结为 frozen（review_status=human_reviewed），保留原 query/gold/query_type/answerability 不变；dev 当前为空，后续调参需另建开发集，不得使用 frozen 调参。",
+  "dataset_version": "phase2-frozen-v1-dev1",
+  "description": "LLM Compass 评测题集治理数据：原 60 题保持 legacy 历史基线（legacy_unreviewed，未重审）；32 道新候选（c01–c32）经 owner Vilin-G 于 2026-12-30 整体确认后冻结为 frozen（review_status=human_reviewed），保留原 query/gold/query_type/answerability 不变；另含 32 道 worker 基于 notes 原文构造并自动校验的 dev 开发题（d01–d32，review_status=machine_reviewed，非 owner 人工审核），仅用于开发迭代与 dev 调参，不得使用 frozen 调参，不得把 dev 计入 frozen 最终验收。",
   "legacy_source_file": "eval/questions.json",
   "legacy_source_sha256": "ace077a908362925294447dae394dabdbbd6e8690e6535a701fe491741b934f1",
   "legacy_source_count": 60,
@@ -1876,6 +1876,688 @@
       "reviewed_at": "2026-12-30",
       "review_scope": "holistic_32_candidates",
       "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
+    },
+    {
+      "id": "d01",
+      "query": "Document 对象含有哪两个属性，各自保存什么？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "Document对象含有连个属性：page\\_content、metadata,原始内容，元数据"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "Document 对象含 page_content（原始内容）和 metadata（元数据）两个属性。"
+    },
+    {
+      "id": "d02",
+      "query": "摘要应该与文本块保持什么对应关系？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "摘要应该与文本块一一对应"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "摘要应该与文本块一一对应。"
+    },
+    {
+      "id": "d03",
+      "query": "用 @tool 装饰器声明工具时，工具说明必须放在什么位置，否则会怎样？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "必须放在首行，否则报错"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "工具说明必须放在函数首行，否则报错。"
+    },
+    {
+      "id": "d04",
+      "query": "自定义中间件的类声明示例中，类名和继承的基类是什么？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "class LoggingMiddleware(AgentMiddleware):"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "示例类为 LoggingMiddleware，继承 AgentMiddleware。"
+    },
+    {
+      "id": "d05",
+      "query": "EmbeddingsFilter 示例里设置的相似度阈值是多少？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "relevant_filter = EmbeddingsFilter(embeddings=embeddings_model, similarity_threshold=0.6)"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "相似度阈值设为 0.6。"
+    },
+    {
+      "id": "d06",
+      "query": "LangGraph 图编译成功的条件是什么？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "编译成功条件：图是完整的，没有孤立节点存在的，否则对应报错。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "图必须完整、不能存在孤立节点，否则报错。"
+    },
+    {
+      "id": "d07",
+      "query": "第一种上下文压缩器 LLMChainExtractor 是如何处理检索到的文档的？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "利用大语言模型（LLM）从检索到的文档中提取与查询相关的信息"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "利用 LLM 从检索到的文档中提取与查询相关的信息。"
+    },
+    {
+      "id": "d08",
+      "query": "RAG-Fusion 注释里 RRF 的平滑参数 k 默认取多少，值越小会怎样？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "k: 融合公式中的平滑参数（默认60），值越小排名影响越大"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "默认 k=60，k 值越小排名的影响越大。"
+    },
+    {
+      "id": "d09",
+      "query": "处理同时包含文字和表格的半结构化文档时，切分和直接嵌入表格各会带来什么问题？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "文本拆分可能会分解表，从而损坏检索中的数据；嵌入表可能会给语义相似性搜索带来挑战。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "文本拆分可能分解表损坏检索数据；直接嵌入表会给语义相似性搜索带来挑战。"
+    },
+    {
+      "id": "d10",
+      "query": "想让被切碎的小块既能准确命中，又能把完整上下文交给模型，笔记把哪种索引称为高阶策略？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "父子索引技术：让RAG同时兼顾检索精度与上下文完整性的高阶策略。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "父子索引技术。"
+    },
+    {
+      "id": "d11",
+      "query": "只想让模型逐条判断文档该不该保留、不要求从里面摘句子的压缩器是哪一个？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "第二种：LLMChainFilter压缩"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "LLMChainFilter 压缩器。"
+    },
+    {
+      "id": "d12",
+      "query": "重启金融助手脚本时，已经处理过的文件会触发哪条提示并省掉什么操作？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "print(f\"找到 {len(processed_files)} 个已处理的文件，跳过解析步骤。\")"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "脚本会提示找到已处理文件，并跳过解析步骤。"
+    },
+    {
+      "id": "d13",
+      "query": "碰到续写合同或分析财报这类高风险工作，反思模式建议做几轮、要不要人把关？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "对于高价值任务（如生成合同、分析财报），反思多轮，甚至引入人工审核"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "反思多轮，甚至引入人工审核。"
+    },
+    {
+      "id": "d14",
+      "query": "多个节点先后写入同一个 State 字段时，由什么决定旧值和新值如何合并？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "**Reducer（归约器）用于定义：当 State 中某个字段收到新的更新时，应该如何将“旧值”和“新值”合并。**"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "由 Reducer（归约器）决定新旧值如何合并。"
+    },
+    {
+      "id": "d15",
+      "query": "为什么 RAG 不能像传统程序那样只靠简单数值断言验收，而需要更智能的评判方式？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "RAG 应用的输入和输出都是自然语言，其输出一般是一段文字，无法通过简单的定量判断评估其相关性与准确性等，往往需要借助更智能的工具与评估模型。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "因为 RAG 输入输出都是自然语言，难以用简单定量判断评估相关性与准确性，需要更智能的工具与评估模型。"
+    },
+    {
+      "id": "d16",
+      "query": "金融助手调用 MinerU 解析 PDF 时，把文件参数做成列表是为了做到什么？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "答：使用列表可以批量的处理多个文件"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "为了批量处理多个文件。"
+    },
+    {
+      "id": "d17",
+      "query": "LangGraph 中条件边和 Command 都能决定下一步，它们在更新 State 上有什么区别？",
+      "answerability": "answerable",
+      "query_type": "multi_hop",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "**条件边（Conditional Edge）用于根据当前 State 动态决定下一步执行哪个节点。**"
+        },
+        {
+          "file": "随手记.md",
+          "span": "**Command** 是 LangGraph 中用于同时控制 **State 更新和图流程跳转** 的机制。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "条件边只根据 State 动态路由下一步；Command 可以在更新 State 的同时指定下一步节点。"
+    },
+    {
+      "id": "d18",
+      "query": "LangGraph 里 MapReduce 和 Reducer 分别是什么层面的概念？",
+      "answerability": "answerable",
+      "query_type": "multi_hop",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "**MapReduce** 是一种“分而治之”的任务处理模式"
+        },
+        {
+          "file": "随手记.md",
+          "span": "Reducer 是一种“更新 State 字段时如何合并新旧值的机制”。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "MapReduce 是分而治之的任务处理模式；Reducer 是 State 字段更新时的合并机制。"
+    },
+    {
+      "id": "d19",
+      "query": "按笔记，哪种 Agent 模式规划一次就能反复执行、成本低且可预测，哪种在执行过程中会动态调整策略？",
+      "answerability": "answerable",
+      "query_type": "multi_hop",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "优点：效率高（规划一次，执行多次）、成本低（可以不用或者用便宜的小模型去规划）、可预测"
+        },
+        {
+          "file": "随手记.md",
+          "span": "优点：执行过程中动态调整策略"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "Plan-and-Execute 规划一次、执行多次且成本低可预测；ReAct 在执行过程中动态调整策略。"
+    },
+    {
+      "id": "d20",
+      "query": "笔记建议的 RAG 分阶段优化里，第一、第二阶段各自的目标和手段是什么？",
+      "answerability": "answerable",
+      "query_type": "multi_hop",
+      "gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "第一阶段：只优化检索。目标是 Context Recall 和 Context Precision 上升，手段是切块、混合检索、重排。"
+        },
+        {
+          "file": "RAG评估.md",
+          "span": "第二阶段：再优化生成。目标是 Faithfulness 和 Answer Relevancy 上升，手段是提示词、上下文压缩、输出结构约束。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "第一阶段优化检索的 Context Recall/Precision（切块、混合检索、重排）；第二阶段优化生成的 Faithfulness/Answer Relevancy（提示词、上下文压缩、输出结构约束）。"
+    },
+    {
+      "id": "d21",
+      "query": "Databricks 和 LlamaIndex 分别对分块大小给出什么实验结论？",
+      "answerability": "answerable",
+      "query_type": "multi_hop",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "Databricks 实验使用 512 tokens 块大小和 256 tokens 重叠步幅，在长上下文场景中表现优异。"
+        },
+        {
+          "file": "随手记.md",
+          "span": "1024 tokens：LlamaIndex 测试显示，该大小在响应时间和质量（忠实度、相关性）之间取得最佳平衡，尤其适合需要更多上下文的复杂任务。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "Databricks 用 512 tokens 块配 256 tokens 重叠；LlamaIndex 认为 1024 tokens 在响应时间与质量间平衡最佳。"
+    },
+    {
+      "id": "d22",
+      "query": "笔记怎样概括 BM25 与 embedding 的分工，并举了什么同义词例子说明 BM25 的短板？",
+      "answerability": "answerable",
+      "query_type": "multi_hop",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "一句话记忆：BM25 认得字，embedding 认得意思。"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "缺点：完全不懂同义词。“电脑”和“计算机”在它眼里是两个无关的词。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "BM25 认得字、embedding 认得意思；BM25 不懂同义词，例如“电脑”和“计算机”。"
+    },
+    {
+      "id": "d23",
+      "query": "向量库过滤功能按什么缩小范围，过滤字段必须什么时候写进 metadata、事后还能补吗？",
+      "answerability": "answerable",
+      "query_type": "multi_hop",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "按元数据缩小范围，比如只在某个文件里找。"
+        },
+        {
+          "file": "Chroma与向量库.md",
+          "span": "过滤字段必须在入库时就写进 metadata，事后无法凭空补。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "按元数据缩小范围；过滤字段必须在入库时写入 metadata，事后无法补。"
+    },
+    {
+      "id": "d24",
+      "query": "MinerU 的表格切块函数从哪一行取表头，换行时怎么拼下一个分块的开头？",
+      "answerability": "answerable",
+      "query_type": "multi_hop",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "table_head = rows[1]"
+        },
+        {
+          "file": "随手记.md",
+          "span": "current_chunk = '<table>' + table_head + row_content"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "表头取 rows[1]；新分块以 '<table>' + table_head + 当前行内容 开头。"
+    },
+    {
+      "id": "d25",
+      "query": "摘要索引主要用于处理什么类型的数据？笔记里有没有给出它在纯扫描图片 PDF 上的 OCR 实施步骤？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "摘要索引可以用来处理半结构化数据，比如许多文档包含多种内容类型，包括文本和表格。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "partial_answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "支持部分：摘要索引用于半结构化数据（文本+表格）；OCR 实施步骤笔记未给出。",
+      "answerability_basis": "notes 的摘要索引段只说明它处理半结构化数据（文本和表格），未给出扫描图片 PDF 的 OCR 流程",
+      "missing_aspects": [
+        "纯扫描图片 PDF 的 OCR 实施步骤"
+      ],
+      "absence_terms": [
+        "OCR"
+      ]
+    },
+    {
+      "id": "d26",
+      "query": "父子索引的 ParentDocumentRetriever 用哪个参数指定子文档分割器？笔记里有没有给出不同 chunk_size 下的召回率对比数据？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "child_splitter=child_splitter, # 子文档分割器，子文档存储到向量数据库"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "partial_answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "支持部分：child_splitter 指定子文档分割器；不同 chunk_size 的召回率对比数据笔记未给出。",
+      "answerability_basis": "notes 的 ParentDocumentRetriever 代码只给出 child_splitter 参数，没有不同 chunk_size 的召回率对比数据",
+      "missing_aspects": [
+        "不同 chunk_size 下的召回率对比数据"
+      ],
+      "absence_terms": [
+        "召回率对比"
+      ]
+    },
+    {
+      "id": "d27",
+      "query": "RAGAs 支持与哪些生态集成？笔记里有没有给出它在中文笔记上的实际评测分数或运行耗时？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "RAGAs特别适用于那些结合了检索（Retrieval）和生成（Generation）两个主要组件的RAG系统，支持Langchain和Llama\\-Index。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "partial_answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "支持部分：RAGAs 支持 LangChain 和 LlamaIndex；中文笔记上的评测分数或耗时笔记未给出。",
+      "answerability_basis": "notes 只说明 RAGAs 适用于检索+生成系统并支持 LangChain/LlamaIndex，没有中文笔记评测分数或运行耗时",
+      "missing_aspects": [
+        "在中文笔记上的实际评测分数或运行耗时"
+      ],
+      "absence_terms": [
+        "评测分数",
+        "运行耗时"
+      ]
+    },
+    {
+      "id": "d28",
+      "query": "Self-Ask 模式把回答过程分成哪几步？笔记里有没有给出它在真实多跳问答数据集上的准确率提升数据？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "第一步：拆解。模型将原始问题分解成一系列子问题（Follow-up Questions）"
+        },
+        {
+          "file": "随手记.md",
+          "span": "第二步：检索。对每个子问题，调用外部工具获取答案。"
+        },
+        {
+          "file": "随手记.md",
+          "span": "第三步：综合。模型根据所有子问题的答案，推理出原始问题的最终答案"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "partial_answer",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "reference_answer": "支持部分：拆解、检索、综合三步；真实多跳数据集准确率提升数据笔记未给出。",
+      "answerability_basis": "notes 只给出 Self-Ask 的拆解/检索/综合三步流程和适用场景，没有真实多跳问答数据集上的准确率提升数据",
+      "missing_aspects": [
+        "真实多跳问答数据集上的准确率提升数据"
+      ],
+      "absence_terms": [
+        "准确率提升"
+      ]
+    },
+    {
+      "id": "d29",
+      "query": "MCP 和 A2A 分别采用什么传输协议，各自的核心消息格式是什么？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "refuse",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "answerability_basis": "notes 只有 MCP 和 A2A 的标题，没有协议传输方式或消息格式正文，无法回答",
+      "absence_terms": [
+        "传输协议",
+        "消息格式"
+      ]
+    },
+    {
+      "id": "d30",
+      "query": "BAAI/bge-small-zh-v1.5 的输出向量维度是多少，最大输入序列长度是多少 tokens？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "refuse",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "answerability_basis": "notes 未提及 BAAI/bge-small-zh-v1.5 模型、其输出维度或最大输入长度",
+      "absence_terms": [
+        "bge-small-zh",
+        "输出向量维度"
+      ]
+    },
+    {
+      "id": "d31",
+      "query": "Ollama 在 Windows 上默认把模型缓存放在哪个目录，如何配置并发请求数？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "refuse",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "answerability_basis": "notes 未提及 Ollama、模型缓存目录或并发请求配置",
+      "absence_terms": [
+        "ollama",
+        "模型缓存目录"
+      ]
+    },
+    {
+      "id": "d32",
+      "query": "Docker 部署本应用时，镜像的基础 Python 版本和容器暴露端口分别是多少？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "expected_behavior": "refuse",
+      "review_scope": "dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/split 隔离校验；非 owner 人工审核，不得计入 frozen 验收",
+      "generated_by": "worker:phase2-dev-v1",
+      "answerability_basis": "notes 未提及 Docker 镜像、基础 Python 镜像版本或容器端口配置",
+      "absence_terms": [
+        "docker",
+        "容器暴露端口"
+      ]
     }
-  ]
+  ],
+  "dev_policy": {
+    "dev_ids": "d01–d32",
+    "dev_review_status": "machine_reviewed",
+    "dev_is_human_reviewed": false,
+    "dev_generator": "worker:phase2-dev-v1",
+    "dev_validation": "schema/gold 原文/chunk/split 隔离自动校验；非人工审核",
+    "frozen_only_final_acceptance": true,
+    "note": "dev 只用于开发迭代与参数选择；frozen 只能在方案/代码冻结后做一次最终验收，不能根据 frozen 结果再调参。"
+  }
 }

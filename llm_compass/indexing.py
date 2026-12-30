@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import logging
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -34,6 +35,12 @@ KEY_MODEL = "compass_embedding_model"
 KEY_CHUNK_SIZE = "compass_chunk_size"
 KEY_CHUNK_OVERLAP = "compass_chunk_overlap"
 KEY_DISTANCE = "compass_distance_space"
+KEY_SEMANTIC_REVISION = "compass_semantic_model_revision"
+KEY_SEMANTIC_QUERY = "compass_semantic_query_instruction"
+KEY_SEMANTIC_DOC = "compass_semantic_doc_instruction"
+KEY_SEMANTIC_NORMALIZE = "compass_semantic_normalize"
+KEY_SEMANTIC_DIM = "compass_semantic_embedding_dim"
+KEY_SEMANTIC_DEPS = "compass_semantic_dependencies"
 
 
 @dataclass(frozen=True)
@@ -46,6 +53,10 @@ class IndexInfo:
     distance_space: str
     rebuilt: bool
     rebuild_reason: str | None
+    semantic_model_revision: str = ""
+    semantic_query_instruction: str = ""
+    semantic_doc_instruction: str = ""
+    semantic_normalize: bool = False
 
     def as_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -119,7 +130,7 @@ def _metadata_for(
     # 注意：Chroma 不允许在 modify(metadata=...) 中再次传入 hnsw:space，
     # 距离函数由 collection 创建时的 configuration 固定保存；这里用
     # compass_distance_space 记录并与 config fingerprint 绑定。
-    return {
+    metadata: dict[str, Any] = {
         KEY_SCHEMA: INDEX_SCHEMA_VERSION,
         KEY_STATUS: status,
         KEY_CONFIG_FP: settings.config_fingerprint(),
@@ -131,10 +142,26 @@ def _metadata_for(
         KEY_CHUNK_OVERLAP: int(settings.chunk_overlap),
         KEY_DISTANCE: settings.distance_space,
     }
+    if settings.embedding_backend == "semantic":
+        metadata.update(
+            {
+                KEY_SEMANTIC_REVISION: settings.semantic_model_revision,
+                KEY_SEMANTIC_QUERY: settings.semantic_query_instruction,
+                KEY_SEMANTIC_DOC: settings.semantic_doc_instruction,
+                KEY_SEMANTIC_NORMALIZE: bool(settings.semantic_normalize),
+                KEY_SEMANTIC_DIM: int(settings.semantic_embedding_dim),
+                KEY_SEMANTIC_DEPS: json.dumps(
+                    settings.index_config().get("semantic_dependencies", {}),
+                    ensure_ascii=False,
+                    sort_keys=True,
+                ),
+            }
+        )
+    return metadata
 
 
 def _stored_summary(meta: dict[str, Any]) -> dict[str, Any]:
-    return {
+    summary: dict[str, Any] = {
         "schema_version": meta.get(KEY_SCHEMA),
         "status": meta.get(KEY_STATUS),
         "embedding_backend": meta.get(KEY_BACKEND),
@@ -144,10 +171,22 @@ def _stored_summary(meta: dict[str, Any]) -> dict[str, Any]:
         "distance_space": meta.get(KEY_DISTANCE),
         "chunk_count": meta.get(KEY_CHUNK_COUNT),
     }
+    if meta.get(KEY_BACKEND) == "semantic":
+        summary.update(
+            {
+                "semantic_model_revision": meta.get(KEY_SEMANTIC_REVISION),
+                "semantic_query_instruction": meta.get(KEY_SEMANTIC_QUERY),
+                "semantic_doc_instruction": meta.get(KEY_SEMANTIC_DOC),
+                "semantic_normalize": meta.get(KEY_SEMANTIC_NORMALIZE),
+                "semantic_embedding_dim": meta.get(KEY_SEMANTIC_DIM),
+                "semantic_dependencies": meta.get(KEY_SEMANTIC_DEPS),
+            }
+        )
+    return summary
 
 
 def _current_summary(settings: Settings) -> dict[str, Any]:
-    return {
+    summary: dict[str, Any] = {
         "schema_version": INDEX_SCHEMA_VERSION,
         "status": "ready",
         "embedding_backend": settings.embedding_backend,
@@ -156,6 +195,22 @@ def _current_summary(settings: Settings) -> dict[str, Any]:
         "chunk_overlap": settings.chunk_overlap,
         "distance_space": settings.distance_space,
     }
+    if settings.embedding_backend == "semantic":
+        summary.update(
+            {
+                "semantic_model_revision": settings.semantic_model_revision,
+                "semantic_query_instruction": settings.semantic_query_instruction,
+                "semantic_doc_instruction": settings.semantic_doc_instruction,
+                "semantic_normalize": settings.semantic_normalize,
+                "semantic_embedding_dim": settings.semantic_embedding_dim,
+                "semantic_dependencies": json.dumps(
+                    settings.index_config().get("semantic_dependencies", {}),
+                    ensure_ascii=False,
+                    sort_keys=True,
+                ),
+            }
+        )
+    return summary
 
 
 def _changed_fields(meta: dict[str, Any], settings: Settings) -> list[str]:
@@ -169,7 +224,15 @@ def _changed_fields(meta: dict[str, Any], settings: Settings) -> list[str]:
         "chunk_size",
         "chunk_overlap",
         "distance_space",
+        "semantic_model_revision",
+        "semantic_query_instruction",
+        "semantic_doc_instruction",
+        "semantic_normalize",
+        "semantic_embedding_dim",
+        "semantic_dependencies",
     ):
+        if key not in stored and key not in current:
+            continue
         stored_value = stored.get(key)
         current_value = current.get(key)
         if key in {"chunk_size", "chunk_overlap"}:
@@ -252,6 +315,26 @@ class IndexManager:
                 distance_space=settings.distance_space,
                 rebuilt=False,
                 rebuild_reason=None,
+                semantic_model_revision=(
+                    settings.semantic_model_revision
+                    if settings.embedding_backend == "semantic"
+                    else ""
+                ),
+                semantic_query_instruction=(
+                    settings.semantic_query_instruction
+                    if settings.embedding_backend == "semantic"
+                    else ""
+                ),
+                semantic_doc_instruction=(
+                    settings.semantic_doc_instruction
+                    if settings.embedding_backend == "semantic"
+                    else ""
+                ),
+                semantic_normalize=(
+                    settings.semantic_normalize
+                    if settings.embedding_backend == "semantic"
+                    else False
+                ),
             )
         return self._rebuild(
             store=store,
@@ -468,6 +551,26 @@ class IndexManager:
             distance_space=settings.distance_space,
             rebuilt=True,
             rebuild_reason=reason,
+            semantic_model_revision=(
+                settings.semantic_model_revision
+                if settings.embedding_backend == "semantic"
+                else ""
+            ),
+            semantic_query_instruction=(
+                settings.semantic_query_instruction
+                if settings.embedding_backend == "semantic"
+                else ""
+            ),
+            semantic_doc_instruction=(
+                settings.semantic_doc_instruction
+                if settings.embedding_backend == "semantic"
+                else ""
+            ),
+            semantic_normalize=(
+                settings.semantic_normalize
+                if settings.embedding_backend == "semantic"
+                else False
+            ),
         )
 
 

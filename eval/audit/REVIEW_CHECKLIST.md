@@ -1,13 +1,13 @@
 # 题集人工复核清单（Owner Review Checklist）
 
-- 数据版本：`phase2-frozen-v1`（dataset_sha256 `dbbe56d7c0a0603d…`）
-- 题目总数：92；legacy 60，dev 0，frozen 32
+- 数据版本：`phase2-frozen-v1-dev1`（dataset_sha256 `95a90b188dab1a36…`）
+- 题目总数：124；legacy 60，dev 32，frozen 32
 - Owner 已确认（`human_reviewed`）：**32** 条（frozen 32 条；reviewed_by `Vilin-G`；reviewed_at `2026-12-30`；确认方式为整体确认，非逐题逐字段重审）
-- 待 owner 人工确认（非 `human_reviewed`）：**60** 条（其中新候选 0 条；frozen 当前 32 条；legacy 60 条保持 `legacy_unreviewed`，本次不重审）
+- 待 owner 人工确认（非 `human_reviewed`）：**92** 条（其中新候选 32 条；frozen 当前 32 条；legacy 60 条保持 `legacy_unreviewed`，本次不重审）
 - **重要**：自动 schema/词面/引用校验只是 worker 自动检查，不等于 owner 人工审核。本次 32 条新候选由 owner 整体确认后冻结；后续任何未经 owner 确认的候选不得标为 `human_reviewed`，也不得进入最终 frozen 指标。
 - gold 溯源格式：`文件名:行号 :: 原文片段`；所有片段均已由脚本检查必须逐字出现在 notes 原文中。
 
-## A. 新候选与冻结题（split != legacy；当前 frozen 32、dev 0）
+## A. 新候选与冻结题（split != legacy；当前 frozen 32、dev 32）
 
 | id | query | query_type | answerability | gold / 原文溯源 | 依据（partial/unanswerable 必填） | split | review_status | reviewed_by | reviewed_at | 复核依据 / owner 决定 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -43,6 +43,38 @@
 | c30 | LangGraph 的生产就绪部署依赖哪类基础设施？官方是否给出了所需的节点数量或资源配额？ | partial | partial | LangGraph补充.md:L9 :: 利用可扩展的基础设施，自信地部署复杂的智能体系统 | notes LangGraph补充.md 说明生产就绪部署使用可扩展基础设施，但没有节点数量/资源配额要求；缺失部分：生产就绪部署所需节点数量/资源配额 | frozen | human_reviewed | Vilin-G | 2026-12-30 | owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。 |
 | c31 | 元数据索引里 SelfQueryRetriever 的自查询机制怎么工作？它支持哪些大模型作为底层？ | partial | partial | 随手记.md:L377 :: 通过标签先对文档进行过滤<br>随手记.md:L379 :: 结合向量检索进一步定位到最相关的前 K 个知识块 | notes 随手记.md 说明元数据索引先按标签过滤再向量检索，并提到 SelfQueryRetriever，但没有支持的大模型清单；缺失部分：SelfQueryRetriever 支持的大模型列表 | frozen | human_reviewed | Vilin-G | 2026-12-30 | owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。 |
 | c32 | 问题分解（Decomposition）如何处理复杂问题？笔记里是否有它在真实用户请求上的效果对比或延迟数据？ | partial | partial | 随手记.md:L415 :: 问题分解（Decomposition）将复杂问题拆分为多个子问题，依次或同步解决所有子问题从而获取最终答案。 | notes 随手记.md 描述 Decomposition 的拆分与依次/同步解决思路，但未提供真实用户日志上的效果对比或延迟数据；缺失部分：真实用户请求上的效果对比或延迟数据 | frozen | human_reviewed | Vilin-G | 2026-12-30 | owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。 |
+| d01 | Document 对象含有哪两个属性，各自保存什么？ | keyword | answerable | 随手记.md:L55 :: Document对象含有连个属性：page\_content、metadata,原始内容，元数据 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d02 | 摘要应该与文本块保持什么对应关系？ | keyword | answerable | 随手记.md:L277 :: 摘要应该与文本块一一对应 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d03 | 用 @tool 装饰器声明工具时，工具说明必须放在什么位置，否则会怎样？ | keyword | answerable | 随手记.md:L176 :: 必须放在首行，否则报错 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d04 | 自定义中间件的类声明示例中，类名和继承的基类是什么？ | keyword | answerable | 随手记.md:L195 :: class LoggingMiddleware(AgentMiddleware): | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d05 | EmbeddingsFilter 示例里设置的相似度阈值是多少？ | keyword | answerable | 随手记.md:L622 :: relevant_filter = EmbeddingsFilter(embeddings=embeddings_model, similarity_threshold=0.6) | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d06 | LangGraph 图编译成功的条件是什么？ | keyword | answerable | 随手记.md:L1154 :: 编译成功条件：图是完整的，没有孤立节点存在的，否则对应报错。 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d07 | 第一种上下文压缩器 LLMChainExtractor 是如何处理检索到的文档的？ | keyword | answerable | 随手记.md:L554 :: 利用大语言模型（LLM）从检索到的文档中提取与查询相关的信息 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d08 | RAG-Fusion 注释里 RRF 的平滑参数 k 默认取多少，值越小会怎样？ | keyword | answerable | 随手记.md:L502 :: k: 融合公式中的平滑参数（默认60），值越小排名影响越大 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d09 | 处理同时包含文字和表格的半结构化文档时，切分和直接嵌入表格各会带来什么问题？ | paraphrase | answerable | 随手记.md:L273 :: 文本拆分可能会分解表，从而损坏检索中的数据；嵌入表可能会给语义相似性搜索带来挑战。 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d10 | 想让被切碎的小块既能准确命中，又能把完整上下文交给模型，笔记把哪种索引称为高阶策略？ | paraphrase | answerable | 随手记.md:L321 :: 父子索引技术：让RAG同时兼顾检索精度与上下文完整性的高阶策略。 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d11 | 只想让模型逐条判断文档该不该保留、不要求从里面摘句子的压缩器是哪一个？ | paraphrase | answerable | 随手记.md:L561 :: 第二种：LLMChainFilter压缩 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d12 | 重启金融助手脚本时，已经处理过的文件会触发哪条提示并省掉什么操作？ | paraphrase | answerable | 随手记.md:L674 :: print(f"找到 {len(processed_files)} 个已处理的文件，跳过解析步骤。") | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d13 | 碰到续写合同或分析财报这类高风险工作，反思模式建议做几轮、要不要人把关？ | paraphrase | answerable | 随手记.md:L1858 :: 对于高价值任务（如生成合同、分析财报），反思多轮，甚至引入人工审核 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d14 | 多个节点先后写入同一个 State 字段时，由什么决定旧值和新值如何合并？ | paraphrase | answerable | 随手记.md:L1160 :: **Reducer（归约器）用于定义：当 State 中某个字段收到新的更新时，应该如何将“旧值”和“新值”合并。** | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d15 | 为什么 RAG 不能像传统程序那样只靠简单数值断言验收，而需要更智能的评判方式？ | paraphrase | answerable | 随手记.md:L895 :: RAG 应用的输入和输出都是自然语言，其输出一般是一段文字，无法通过简单的定量判断评估其相关性与准确性等，往往需要借助更智能的工具与评估模型。 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d16 | 金融助手调用 MinerU 解析 PDF 时，把文件参数做成列表是为了做到什么？ | paraphrase | answerable | 随手记.md:L707 :: 答：使用列表可以批量的处理多个文件 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d17 | LangGraph 中条件边和 Command 都能决定下一步，它们在更新 State 上有什么区别？ | multi_hop | answerable | 随手记.md:L1685 :: **条件边（Conditional Edge）用于根据当前 State 动态决定下一步执行哪个节点。**<br>随手记.md:L1733 :: **Command** 是 LangGraph 中用于同时控制 **State 更新和图流程跳转** 的机制。 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d18 | LangGraph 里 MapReduce 和 Reducer 分别是什么层面的概念？ | multi_hop | answerable | 随手记.md:L1712 :: **MapReduce** 是一种“分而治之”的任务处理模式<br>随手记.md:L1591 :: Reducer 是一种“更新 State 字段时如何合并新旧值的机制”。 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d19 | 按笔记，哪种 Agent 模式规划一次就能反复执行、成本低且可预测，哪种在执行过程中会动态调整策略？ | multi_hop | answerable | 随手记.md:L1816 :: 优点：效率高（规划一次，执行多次）、成本低（可以不用或者用便宜的小模型去规划）、可预测<br>随手记.md:L1742 :: 优点：执行过程中动态调整策略 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d20 | 笔记建议的 RAG 分阶段优化里，第一、第二阶段各自的目标和手段是什么？ | multi_hop | answerable | RAG评估.md:L206 :: 第一阶段：只优化检索。目标是 Context Recall 和 Context Precision 上升，手段是切块、混合检索、重排。<br>RAG评估.md:L208 :: 第二阶段：再优化生成。目标是 Faithfulness 和 Answer Relevancy 上升，手段是提示词、上下文压缩、输出结构约束。 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d21 | Databricks 和 LlamaIndex 分别对分块大小给出什么实验结论？ | multi_hop | answerable | 随手记.md:L1022 :: Databricks 实验使用 512 tokens 块大小和 256 tokens 重叠步幅，在长上下文场景中表现优异。<br>随手记.md:L1024 :: 1024 tokens：LlamaIndex 测试显示，该大小在响应时间和质量（忠实度、相关性）之间取得最佳平衡，尤其适合需要更多上下文的复杂任务。 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d22 | 笔记怎样概括 BM25 与 embedding 的分工，并举了什么同义词例子说明 BM25 的短板？ | multi_hop | answerable | 检索算法.md:L21 :: 一句话记忆：BM25 认得字，embedding 认得意思。<br>检索算法.md:L92 :: 缺点：完全不懂同义词。“电脑”和“计算机”在它眼里是两个无关的词。 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d23 | 向量库过滤功能按什么缩小范围，过滤字段必须什么时候写进 metadata、事后还能补吗？ | multi_hop | answerable | Chroma与向量库.md:L13 :: 按元数据缩小范围，比如只在某个文件里找。<br>Chroma与向量库.md:L77 :: 过滤字段必须在入库时就写进 metadata，事后无法凭空补。 | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d24 | MinerU 的表格切块函数从哪一行取表头，换行时怎么拼下一个分块的开头？ | multi_hop | answerable | 随手记.md:L788 :: table_head = rows[1]<br>随手记.md:L798 :: current_chunk = '<table>' + table_head + row_content | — | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d25 | 摘要索引主要用于处理什么类型的数据？笔记里有没有给出它在纯扫描图片 PDF 上的 OCR 实施步骤？ | partial | partial | 随手记.md:L273 :: 摘要索引可以用来处理半结构化数据，比如许多文档包含多种内容类型，包括文本和表格。 | notes 的摘要索引段只说明它处理半结构化数据（文本和表格），未给出扫描图片 PDF 的 OCR 流程；缺失部分：纯扫描图片 PDF 的 OCR 实施步骤 | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d26 | 父子索引的 ParentDocumentRetriever 用哪个参数指定子文档分割器？笔记里有没有给出不同 chunk_size 下的召回率对比数据？ | partial | partial | 随手记.md:L337 :: child_splitter=child_splitter, # 子文档分割器，子文档存储到向量数据库 | notes 的 ParentDocumentRetriever 代码只给出 child_splitter 参数，没有不同 chunk_size 的召回率对比数据；缺失部分：不同 chunk_size 下的召回率对比数据 | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d27 | RAGAs 支持与哪些生态集成？笔记里有没有给出它在中文笔记上的实际评测分数或运行耗时？ | partial | partial | 随手记.md:L961 :: RAGAs特别适用于那些结合了检索（Retrieval）和生成（Generation）两个主要组件的RAG系统，支持Langchain和Llama\-Index。 | notes 只说明 RAGAs 适用于检索+生成系统并支持 LangChain/LlamaIndex，没有中文笔记评测分数或运行耗时；缺失部分：在中文笔记上的实际评测分数或运行耗时 | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d28 | Self-Ask 模式把回答过程分成哪几步？笔记里有没有给出它在真实多跳问答数据集上的准确率提升数据？ | partial | partial | 随手记.md:L1842 :: 第一步：拆解。模型将原始问题分解成一系列子问题（Follow-up Questions）<br>随手记.md:L1844 :: 第二步：检索。对每个子问题，调用外部工具获取答案。<br>随手记.md:L1846 :: 第三步：综合。模型根据所有子问题的答案，推理出原始问题的最终答案 | notes 只给出 Self-Ask 的拆解/检索/综合三步流程和适用场景，没有真实多跳问答数据集上的准确率提升数据；缺失部分：真实多跳问答数据集上的准确率提升数据 | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d29 | MCP 和 A2A 分别采用什么传输协议，各自的核心消息格式是什么？ | unanswerable | unanswerable | （无 gold：不可回答） | notes 只有 MCP 和 A2A 的标题，没有协议传输方式或消息格式正文，无法回答 | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d30 | BAAI/bge-small-zh-v1.5 的输出向量维度是多少，最大输入序列长度是多少 tokens？ | unanswerable | unanswerable | （无 gold：不可回答） | notes 未提及 BAAI/bge-small-zh-v1.5 模型、其输出维度或最大输入长度 | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d31 | Ollama 在 Windows 上默认把模型缓存放在哪个目录，如何配置并发请求数？ | unanswerable | unanswerable | （无 gold：不可回答） | notes 未提及 Ollama、模型缓存目录或并发请求配置 | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
+| d32 | Docker 部署本应用时，镜像的基础 Python 版本和容器暴露端口分别是多少？ | unanswerable | unanswerable | （无 gold：不可回答） | notes 未提及 Docker 镜像、基础 Python 镜像版本或容器端口配置 | dev | machine_reviewed | — | — | 仅机器/开发集校验，待 owner 人工复核 |
 
 ## B. Legacy 60 题历史基线（review_status: `legacy_unreviewed`）
 
@@ -114,4 +146,4 @@
 1. 本次 `c01`–`c32` 已由 owner 整体确认并冻结为 `frozen`（`reviewed_by=Vilin-G`、`reviewed_at=2026-12-30`）；该确认是整体确认，不等于对 legacy 60 的逐题重审。
 2. legacy 60 条继续保留 `split=legacy`、`review_status=legacy_unreviewed`；如未来要将其纳入冻结，仍需 owner 人工复核并修改复核状态。
 3. 后续新增候选需复核 query、类型、answerability、gold 原文与依据；确认后在 `eval/questions_governed.json` 中设置 `review_status=human_reviewed`、`reviewed_by`、`reviewed_at`、`review_basis`，再把纳入最终验收的条目 `split` 改为 `frozen`。
-4. 参数/检索方案只能在 `dev` 上调整；当前 `dev` 为空，后续调参需另建开发集，不得直接拿 `frozen` 调参（详见 `eval/FREEZE_RULES.md`）。
+4. 参数/检索方案只能在 `dev` 上调整；当前 `dev` 共 32 条（worker 生成/机器校验，非 owner 人工审核），仅用于开发迭代，不得计入 `frozen` 最终验收；不得直接拿 `frozen` 调参（详见 `eval/FREEZE_RULES.md`）。

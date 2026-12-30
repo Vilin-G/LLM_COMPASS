@@ -274,12 +274,16 @@ def build_chat_model(settings: Settings) -> ResilientChatModel:
 
 
 def build_embeddings(settings: Settings) -> Embeddings:
+    validate_provider_fields(settings, need_chat=False, need_embedding=True)
     if settings.embedding_backend == "offline":
         return DeterministicHashEmbeddings(
             dimension=settings.offline_embedding_dim,
             model_id=settings.embedding_model or "hash-embed-v1",
         )
-    validate_provider_fields(settings, need_chat=False, need_embedding=True)
+    if settings.embedding_backend == "semantic":
+        from .semantic import build_semantic_embeddings
+
+        return build_semantic_embeddings(settings)
     inner = OpenAIEmbeddings(
         model=settings.embedding_model,
         api_key=settings.api_key,

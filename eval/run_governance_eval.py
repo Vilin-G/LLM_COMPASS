@@ -1066,7 +1066,12 @@ def render_stratified_report(payload: Mapping[str, Any]) -> str:
                 if frozen_count
                 else "- 当前无 frozen 题；未经 owner 人工确认的题不得进入 frozen。"
             ),
-            f"- Dev 当前 {dev_count} 条；后续参数/策略调参需另建开发集，不得直接拿 frozen 调参。",
+            (
+                f"- Dev 当前 {dev_count} 条（worker 生成/自动校验，非 owner 人工审核），"
+                "只用于开发迭代与调参；不得直接拿 frozen 调参。"
+                if dev_count
+                else "- Dev 当前 0 条；后续参数/策略调参需另建开发集，不得直接拿 frozen 调参。"
+            ),
             "- Legacy 60 保持 `legacy_unreviewed` 历史基线；若未来冻结需 owner 逐题确认。",
             "- 本阶段未更换 embedding、未调 RRF，也未运行真实生成模型；"
             "partial/unanswerable 的生成式拒答/处理结果未评测，不伪造；system_error 单独统计。",

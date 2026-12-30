@@ -21,6 +21,7 @@ from .eval_schema import (
     locate_span_in_note,
     normalize_governed_item,
     query_similarity,
+    validate_dev_frozen_isolation,
     validate_governed_questions,
     validate_split_leakage,
 )
@@ -309,6 +310,7 @@ def build_audit(
         chunk_overlap=chunk_overlap,
     )
     split_leakage_errors = validate_split_leakage(questions)
+    dev_isolation = validate_dev_frozen_isolation(questions)
 
     rows: list[dict[str, Any]] = []
     for item in questions:
@@ -518,6 +520,8 @@ def build_audit(
                 "candidate",
                 "review_pending",
                 "human_reviewed",
+                "machine_reviewed",
+                "dev_unreviewed",
                 "rejected",
             )
         },
@@ -565,6 +569,7 @@ def build_audit(
         "manual_topic_overlap_notes": MANUAL_TOPIC_OVERLAP_NOTES,
         "validation_errors": validation_errors,
         "split_leakage_errors": split_leakage_errors,
+        "dev_isolation": dev_isolation,
         "legacy_question_count": len(legacy_rows),
     }
 
@@ -646,6 +651,8 @@ def render_review_checklist(audit: Mapping[str, Any]) -> str:
         review_basis = str(row.get("review_basis") or "").strip()
         if row["review_status"] == "human_reviewed" and review_basis:
             owner_decision = review_basis
+        elif row["review_status"] in {"machine_reviewed", "dev_unreviewed"}:
+            owner_decision = "仅机器/开发集校验，待 owner 人工复核"
         else:
             owner_decision = "待填写"
         reviewed_by = str(row.get("reviewed_by") or "").strip() or "—"
@@ -715,7 +722,8 @@ def render_review_checklist(audit: Mapping[str, Any]) -> str:
         "3. 后续新增候选需复核 query、类型、answerability、gold 原文与依据；"
         "确认后在 `eval/questions_governed.json` 中设置 `review_status=human_reviewed`、"
         "`reviewed_by`、`reviewed_at`、`review_basis`，再把纳入最终验收的条目 `split` 改为 `frozen`。",
-        "4. 参数/检索方案只能在 `dev` 上调整；当前 `dev` 为空，后续调参需另建开发集，"
+        f"4. 参数/检索方案只能在 `dev` 上调整；当前 `dev` 共 {dev_count} 条"
+        "（worker 生成/机器校验，非 owner 人工审核），仅用于开发迭代，不得计入 `frozen` 最终验收；"
         "不得直接拿 `frozen` 调参（详见 `eval/FREEZE_RULES.md`）。",
     ]
     )
@@ -928,8 +936,16 @@ def render_audit_report(audit: Mapping[str, Any]) -> str:
             f"{frozen_review.get('reviewed_by')}；reviewed_at：{frozen_review.get('reviewed_at')}；"
             f"answerability：{frozen_review.get('answerability_counts')}。",
             f"- owner 确认依据：{frozen_review_bases}",
-            f"- dev 当前 {summary['by_split']['dev']} 条；32 道候选已全部转入 frozen，"
-            "后续调参需另建开发集，不得直接拿 frozen 调参。",
+            f"- dev 当前 {summary['by_split']['dev']} 条（review_status："
+            f"{summary['by_review_status'].get('machine_reviewed', 0)} machine_reviewed / "
+            f"{summary['by_review_status'].get('dev_unreviewed', 0)} dev_unreviewed）；"
+            "dev 为 worker 基于 notes 构造并通过自动校验的开发集，**不是 owner 人工审核**，"
+            "只用于迭代与调参，不进入 frozen 最终验收。",
+            f"- dev/frozen 隔离检查：错误数 {len(summary.get('dev_isolation', {}).get('errors', []))}，"
+            f"shared_id={len(summary.get('dev_isolation', {}).get('shared_ids', []))}，"
+            f"shared_gold={summary.get('dev_isolation', {}).get('shared_gold_count', 0)}，"
+            f"shared_query={len(summary.get('dev_isolation', {}).get('shared_queries', []))}，"
+            f"最大跨 split query 相似度 {summary.get('dev_isolation', {}).get('max_query_similarity', 0.0)}。",
             "- 本次整体确认不包含 legacy 60 的逐题重审；legacy 旧 `semantic` 标签是否需重标仍待 owner 决定。",
             "- 逐题机器可读数据见 `eval/audit/per_question.json`；人工复核表格见 "
             "`eval/audit/REVIEW_CHECKLIST.md`；分层检索基线见 `eval/audit/STRATIFIED_BASELINE.md`。",
@@ -967,8 +983,17 @@ def render_freeze_record(audit: Mapping[str, Any]) -> str:
         "自动校验只作冻结前技术前置，不替代 owner 人工确认。",
         f"- legacy 状态：{summary['legacy']['total']} 条全部保持 `split=legacy`、"
         "`review_status=legacy_unreviewed`，未标 `human_reviewed`。",
-        f"- dev 状态：当前 {summary['by_split']['dev']} 条（为空）；"
-        "后续参数/策略调优需另建新的开发集，不得拿 frozen 调参。",
+        f"- dev 状态：当前 {summary['by_split']['dev']} 条（"
+        + ", ".join(
+            f"{key}={value}"
+            for key, value in summary["by_review_status"].items()
+            if key in {"machine_reviewed", "dev_unreviewed"} and value
+        )
+        + "）；dev 为 worker 生成/自动校验，不是 owner 人工审核，"
+        "仅用于开发迭代，不进入 frozen 最终验收，不得拿 frozen 调参。",
+        f"- dev/frozen 隔离检查：{'通过' if summary.get('dev_isolation', {}).get('isolated') else '失败'}；"
+        f"最大跨 split query 相似度 {summary.get('dev_isolation', {}).get('max_query_similarity', 0.0)}"
+        f"（阈值 {summary.get('dev_isolation', {}).get('near_duplicate_threshold', SPLIT_LEAK_THRESHOLD)}）。",
         "- 冻结后使用规则：frozen 只用于最终验收；每次验收报告记录 commit、dataset_sha256、"
         "嵌入后端/模型版本与固定参数；不得根据 frozen 结果反复改题或调参。",
         "- 指标口径边界：当前离线基线仅覆盖检索静态规则（`hash-embed-v1`），"
