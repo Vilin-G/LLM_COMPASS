@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import secrets
+import sys
 from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
@@ -197,6 +198,29 @@ def test_enforced_mode_resolution_matrix():
 
     bind_env = AuthService(replace(base, bind_host="0.0.0.0"))
     assert bind_env.is_enforced(("127.0.0.1", 8000)) is True
+
+
+def test_enforced_detects_uvicorn_cli_nonloopback_host(monkeypatch):
+    # 真实 uvicorn 的 scope server 是连接本地地址：绑定 0.0.0.0 经
+    # loopback 访问时为 127.0.0.1。auto 必须靠 CLI --host 识别通配绑定，
+    # 否则 readyz/ask 会在公开绑定下无认证放行（验收实证）。
+    base = Settings.offline()
+    plain = AuthService(base)
+    monkeypatch.setattr(sys, "argv", ["uvicorn", "api:app", "--host", "0.0.0.0", "--port", "8000"])
+    assert plain.is_enforced(("127.0.0.1", 8000)) is True
+    assert plain.is_enforced(None) is True
+    monkeypatch.setattr(sys, "argv", ["uvicorn", "api:app", "--host=0.0.0.0"])
+    assert plain.is_enforced(("127.0.0.1", 8000)) is True
+    monkeypatch.setattr(sys, "argv", ["uvicorn", "api:app", "--host", "::"])
+    assert plain.is_enforced(("127.0.0.1", 8000)) is True
+    monkeypatch.setattr(sys, "argv", ["uvicorn", "api:app", "--host", "127.0.0.1"])
+    assert plain.is_enforced(("127.0.0.1", 8000)) is False
+    monkeypatch.setattr(sys, "argv", ["uvicorn", "api:app"])
+    assert plain.is_enforced(("127.0.0.1", 8000)) is False
+    # 显式模式仍优先于 CLI 绑定信号。
+    disabled = AuthService(replace(base, security_mode="disabled"))
+    monkeypatch.setattr(sys, "argv", ["uvicorn", "api:app", "--host", "0.0.0.0"])
+    assert disabled.is_enforced(("127.0.0.1", 8000)) is False
 
 
 def test_client_ip_trusts_xff_only_when_enabled():

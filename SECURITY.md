@@ -14,13 +14,21 @@
 | `SECURITY_MODE=required` | 强制认证（Docker 镜像与 compose 默认） |
 | `SECURITY_MODE=disabled` | 关闭认证（仅限本机 loopback 开发） |
 | `SECURITY_MODE=auto`（默认）且已配置管理员密码哈希或 API token 哈希 | 强制认证 |
-| `auto` 且 `LLM_COMPASS_BIND_HOST`/`APP_HOST`/`BIND_HOST` 为非 loopback（或进程实际绑定非 loopback、或 `LLM_COMPASS_IN_DOCKER=1`） | 强制认证 |
+| `auto` 且 `LLM_COMPASS_BIND_HOST`/`APP_HOST`/`BIND_HOST` 为非 loopback、或 uvicorn CLI 的 `--host` 为非 loopback（含 `0.0.0.0`/`::` 通配绑定）、或本次连接的 scope server 为非 loopback、或 `LLM_COMPASS_IN_DOCKER=1` | 强制认证 |
 | `auto`，未配置凭据且 loopback | 关闭认证（本机开发/pytest/CLI/fake 压测默认不坏） |
 
 强制认证但未配置管理员凭据时：问答服务不启动，`/readyz` 返回 503
 `AUTH_NOT_CONFIGURED`，`/livez` 仍 200。Dockerfile 默认 `SECURITY_MODE=required`
 且绑定 `0.0.0.0`，compose 同口径，所以容器部署未配置就会明确拒绝，不静默裸奔；
 本机手动用 `uvicorn --host 127.0.0.1`（auto、未配置）则为开发模式，窗口里访问只限本机。
+
+绑定识别的实证细节：uvicorn 的 ASGI scope `server` 是连接的本地套接字
+地址，绑定 `0.0.0.0` 时经 loopback 访问会显示 `127.0.0.1`，单靠它识别
+不了通配绑定。因此 auto 另外解析 uvicorn CLI 的 `--host` 参数
+（`llm_compass/security.py:_uvicorn_cli_bind_host`），文档化启动路径
+（`python -m uvicorn api:app --host ...`、Dockerfile CMD）均可识别。
+程序化 `uvicorn.run(host=...)` 启动看不到 CLI 参数，那种情形须用
+`LLM_COMPASS_BIND_HOST` 显式声明（见 §9）。
 
 注意：默认 `pytest` 不要求任何密码——测试构造的服务走 `auto`+未配置+loopback
 （TestClient 合成主机按 loopback 处理）。这不是隐蔽后门：模式、绑定与是否已配置
@@ -190,6 +198,9 @@ docker compose --profile demo down
 
 - 单实例：会话（未落盘时）、限流计数、指标均为进程内状态；多副本/多 worker
   不共享，不能宣称分布式限流或防暴力破解能力。Docker 固定单 worker。
+- 程序化启动（`uvicorn.run(host="0.0.0.0")` 等非 CLI 路径）的绑定无法从
+  CLI 参数识别：这类启动须设 `LLM_COMPASS_BIND_HOST` 声明绑定，或直接用
+  `SECURITY_MODE=required`；CLI 的 `--host` 与 Docker 路径不受此限。
 - 公网 TLS 由反向代理负责：Secure Cookie 在 HTTPS 或受信代理宣告 HTTPS 时自动开启；
   直接用 HTTP 暴露公网不可接受（Cookie/登录密码无加密传输）。
 - 防暴力仅“有限退避+短暂锁定窗口”：高强度在线爆破会被显著拖慢，但不是实时
@@ -198,3 +209,41 @@ docker compose --profile demo down
 - 无注册/找回密码/多用户/RBAC：忘记密码需本机改 `.env` 哈希重启（单管理员本就无门户）。
 - 无 CSRF token 字段：写操作靠 SameSite=Lax 会话 Cookie + 仅 JSON API 面；
   若将来接非同源前端需补 CSRF 防护。登录页自身走同源 fetch。
+
+## 10. 验收实证（2026-12-31，真实 uvicorn + fake provider）
+
+独立验收在实施树以真实 `uvicorn` 进程（fake provider 提供模型链路）复现：
+测试口令/会话/索引均为本进程临时生成并隔离（临时目录），报告不含任何
+口令、token、Cookie 值或秘密。生产限流默认值不变（300 次/60s）；矩阵中
+阈值 3 次、窗口 10s 只是测试进程的 `ASK_RATE_LIMIT`/`ASK_RATE_WINDOW_SECONDS`
+环境配置。结果（状态码为 HTTP status）：
+
+| 场景 | 期望 | 实测 |
+| --- | --- | --- |
+| `GET /livez` 未登录 | 200、最小信息 | 200，仅 `status/request_id/uptime_seconds` 三键，无路径/配置/密钥 |
+| `POST /ask` 未登录 | 401 `AUTH_REQUIRED` | 401 `AUTH_REQUIRED` |
+| `POST /login` 错误密码 | 401 `AUTH_FAILED`、不回显口令 | 401 `AUTH_FAILED`，响应不含所提交口令 |
+| `POST /login` 正确密码（PBKDF2-HMAC-SHA256 600,000 迭代生成哈希） | 200 + Cookie 属性 | 200；`HttpOnly`/`SameSite=Lax`/`Path=/` 均在，HTTP 本机连接下无 `Secure`（HTTPS/受信代理时自动加） |
+| `GET /readyz`、`GET /metrics` 登录后 | 200 且脱敏 | 200；响应不含密码哈希、Cookie token、问题正文、本机绝对路径；`/metrics` 未登录为 401 |
+| `POST /ask` 登录后第 1–3 次（测试阈值 3） | 200 | 200 / 200 / 200（`code=OK`） |
+| `POST /ask` 第 4 次 | 429 + `Retry-After` | 429 `REQUEST_RATE_LIMITED`，`Retry-After: 10`（与 10s 测试窗口一致） |
+| 等待窗口结束后再 `POST /ask` | 恢复 200 | 等待 12s 后 200 `code=OK`（固定窗口过期自动恢复） |
+| `POST /logout` 后复用旧 Cookie | 服务端撤销 → 401、readyz 最小状态 | logout 200；旧 Cookie `POST /ask` 401 `AUTH_REQUIRED`，`GET /readyz` 仅最小状态 |
+| 审计落盘（临时 JSONL） | 含登录成功/失败、登出、限流事件；不含正文/口令/token | 四类事件齐全；问题正文、口令、会话 token 均未出现 |
+| PUBLIC 绑定：`auto` + `--host 0.0.0.0` + 未配置管理员（经 127.0.0.1 访问） | fail-closed 503/401 | `GET /livez` 200 三键最小信息；`GET /readyz` 503 `AUTH_NOT_CONFIGURED`（仅最小状态）；`POST /ask` 401 `AUTH_REQUIRED` |
+| 容器未配置管理员：镜像默认 `SECURITY_MODE=required`（Dockerfile）+ fake provider、未设任何管理员哈希 | fail-closed | `GET /livez` 200 三键；`GET /readyz` 503 `AUTH_NOT_CONFIGURED`（仅最小状态）；`POST /ask`、`GET /metrics` 401 `AUTH_REQUIRED`；启动日志记录拒绝启动问答服务 |
+| 本机开发回归：`auto` + `--host 127.0.0.1` + 未配置 | 无需登录可用 | `/readyz` 200 ready；未登录 `POST /ask` 200 `code=OK` |
+
+验收中发现并修复一处真实绑定识别缺陷（修复前实测 `--host 0.0.0.0` 的
+PUBLIC/auto 场景 `/readyz` 为 200 ready 且未登录 `/ask` 为 200）：uvicorn
+scope `server` 在通配绑定经 loopback 访问时显示 loopback 地址。修复为
+在 auto 解析中增加 uvicorn CLI `--host` 识别（`_uvicorn_cli_bind_host`，
+见 §1），修复后上表 PUBLIC 行实测 fail-closed，并有单元测试
+`test_enforced_detects_uvicorn_cli_nonloopback_host` 固定该行为。
+
+注入与安全测试的覆盖范围：`tests/test_security.py` 固定密码哈希格式/迭代
+与独立盐、会话 idle/absolute/revoke 与轮换、Cookie 属性、错误口令统一
+401、登录/问答限流与恢复、伪造 XFF 不被信任、metrics/health 脱敏、审计
+无正文/无口令、提示注入三档（问题高风险 imperative 拦截且不调用模型、
+文档命中只告警、模型输出自报泄露拦截）与讨论型问题不误杀。以上为已测
+范围内的矩阵，不宣称对所有绕过手法的 100% 拦截（见 §6、§9）。

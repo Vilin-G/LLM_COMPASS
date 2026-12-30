@@ -29,6 +29,7 @@ import logging
 import math
 import os
 import secrets
+import sys
 import threading
 import time
 from dataclasses import dataclass
@@ -133,6 +134,26 @@ def is_loopback_host(host: Any) -> bool:
     except ValueError:
         return False
     return ip.is_loopback
+
+
+def _uvicorn_cli_bind_host(argv: list[str] | None = None) -> str:
+    """从 uvicorn CLI 参数中解析 ``--host``（文档化的启动路径均为 CLI）。
+
+    uvicorn 的 ASGI scope ``server`` 是连接的本地套接字地址：绑定
+    ``0.0.0.0`` 时经 loopback 访问该值会是 ``127.0.0.1``，单靠它无法
+    识别通配绑定。CLI 的 ``--host`` 出现在 ``sys.argv`` 中，可据此在
+    auto 模式下识别非 loopback 绑定（程序化 ``uvicorn.run(host=...)``
+    启动不在此列，那种情形须用 ``LLM_COMPASS_BIND_HOST`` 显式声明）。
+    """
+
+    args = list(sys.argv[1:] if argv is None else argv)
+    host = ""
+    for index, arg in enumerate(args):
+        if arg == "--host" and index + 1 < len(args):
+            host = args[index + 1]
+        elif arg.startswith("--host="):
+            host = arg.split("=", 1)[1]
+    return host.strip().strip("[]")
 
 
 @dataclass
@@ -392,7 +413,11 @@ class AuthService:
         1. ``AUTH_REQUIRED`` 显式设置时覆盖一切（1/true→强制，0/false→关闭）；
         2. ``SECURITY_MODE=required/disabled`` 直接生效；
         3. ``auto``：已配置管理员凭据 → 强制；或绑定主机非 loopback →
-           强制（未配置则由调用方 fail-closed）；Docker 镜像默认
+           强制（未配置则由调用方 fail-closed）。绑定主机的判定来源：
+           调用方传入的 hint（如 scope server 为本次连接本地地址）、
+           ``LLM_COMPASS_BIND_HOST`` 等环境声明、uvicorn CLI 的
+           ``--host`` 参数（识别 ``0.0.0.0`` 类通配绑定经 loopback
+           访问的情形）；Docker 镜像默认
            ``SECURITY_MODE=required``（且 ``LLM_COMPASS_IN_DOCKER=1``），
            本机 loopback 开发（auto 且未配置）→ 关闭，保证 CLI/测试/fake
            压测不因无条件认证而全坏。
@@ -415,6 +440,9 @@ class AuthService:
             return True
         env_bind = str(getattr(self.settings, "bind_host", "") or "")
         if env_bind and not is_loopback_host(env_bind):
+            return True
+        cli_bind = _uvicorn_cli_bind_host()
+        if cli_bind and not is_loopback_host(cli_bind):
             return True
         if os.getenv("LLM_COMPASS_IN_DOCKER", "") == "1":
             return True
