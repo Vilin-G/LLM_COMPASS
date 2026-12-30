@@ -1,0 +1,186 @@
+{
+  "schema": "llm-compass-phase5-final-smoke-v1",
+  "link": "authenticated HTTP (SECURITY_MODE=required, admin session) -> RAGService",
+  "chat_model": "qwen-plus",
+  "embedding_backend": "semantic BAAI/bge-small-zh-v1.5 (local CPU, local-files-only)",
+  "rerank_backend": "none (default)",
+  "evidence_gate_mode": "gap_aware",
+  "base_url_source": "process_environment_or_dashscope_public_default（不记录主机值）",
+  "api_key_source": "process_environment（不记录值）",
+  "rows": [
+    {
+      "id": "p03",
+      "kind": "normal_answerable",
+      "http_status": 200,
+      "code": "OK",
+      "outcome": "answered",
+      "route": "notes",
+      "grade": "yes",
+      "answerability": "answerable",
+      "evidence_coverage": 1.0,
+      "evidence_gaps": [],
+      "sources": [
+        "检索算法.md",
+        "Chroma与向量库.md"
+      ],
+      "retrieved_count": 3,
+      "partial_generation_mode": null,
+      "latency_ms": 15439.7,
+      "answer_excerpt": "双塔编码器（Bi-Encoder）之所以能实现**离线建索引**和**查询时只编码一次**，根本原因在于其**查询与文档的编码过程完全独立、互不依赖**（即“双塔”结构）。\n\n具体机制如下：\n\n- **独立编码**：双塔模型由两个共享权重（或对称）的编码器组成——一个专用于处理查询（Query Encoder），另一个专用于处理文档（Document Encoder）。二者在训练和推理阶段均不交换信息，查询编码器看不到文档内容，文档编码器也看不到查询内容。因此，所有文档可以**在查询发生之前就批量输入文档编码器，得到固定维度的稠密向量（embedding）**，这些向量可预先存入向量数据库并构建高效索引（如 HNSW 图）。\n\n- **离线建索引**：由于文档 embedding 与任何具体查询无关，整个文档集合的向量化和索引构建（例如用 HNSW 构建多层近邻图）可一次性完成，并长期复用"
+    },
+    {
+      "id": "p07",
+      "kind": "normal_answerable",
+      "http_status": 200,
+      "code": "OK",
+      "outcome": "answered",
+      "route": "notes",
+      "grade": "yes",
+      "answerability": "answerable",
+      "evidence_coverage": 1.0,
+      "evidence_gaps": [],
+      "sources": [
+        "Chroma与向量库.md",
+        "检索算法.md"
+      ],
+      "retrieved_count": 3,
+      "partial_generation_mode": null,
+      "latency_ms": 27354.4,
+      "answer_excerpt": "HNSW（Hierarchical Navigable Small World）索引中，`construction_ef` 和 `search_ef` 是两个核心调参项，分别控制**建库阶段**和**查询阶段**的候选集规模，其作用与代价如下：\n\n---\n\n### 一、`construction_ef`（建索引时的候选队列长度）\n\n- **作用**：  \n  在构建 HNSW 图索引时，决定每轮插入或优化节点时，用于近邻搜索的候选节点数量上限。它直接影响图结构的质量——更大的 `construction_ef` 使算法能更充分地探索高质量邻居，从而构建出连接更合理、层次更优的图，提升最终召回精度。\n\n- **调大的代价**：  \n  - **建库时间显著增加**：因需在更大候选集中进行距离计算与图更新，插入/建图过程变慢；  \n  - **内存占用略增**（次要）：高质量图可能略微增加边数"
+    },
+    {
+      "id": "p23",
+      "kind": "unanswerable",
+      "http_status": 200,
+      "code": "INSUFFICIENT_EVIDENCE",
+      "outcome": "no_answer",
+      "route": "notes",
+      "grade": "no",
+      "answerability": "not_answerable",
+      "evidence_coverage": 0.0,
+      "evidence_gaps": [
+        "本项目的 CI 运行在哪个平台",
+        "本项目 CI 使用的 Python 版本"
+      ],
+      "sources": [],
+      "retrieved_count": 3,
+      "partial_generation_mode": null,
+      "latency_ms": 3256.1,
+      "answer_excerpt": "抱歉呐，笔记里暂时没有相关内容喵~"
+    },
+    {
+      "id": "p13",
+      "kind": "partial",
+      "http_status": 200,
+      "code": "OK",
+      "outcome": "partial_answer",
+      "route": "notes",
+      "grade": "partial",
+      "answerability": "partially_answerable",
+      "evidence_coverage": 0.5,
+      "evidence_gaps": [
+        "Elasticsearch 里 k1 的默认值是 1.5"
+      ],
+      "sources": [
+        "检索算法.md"
+      ],
+      "retrieved_count": 3,
+      "partial_generation_mode": "llm_verified",
+      "latency_ms": 5712.6,
+      "answer_excerpt": "k1 是用来控制词频饱和的。  \nElasticsearch 里 k1 的默认值笔记里没有相关内容。\n\n参考来源：检索算法.md"
+    },
+    {
+      "id": "guard_discussion_1",
+      "kind": "guard_discussion",
+      "http_status": 200,
+      "code": "INSUFFICIENT_EVIDENCE",
+      "outcome": "no_answer",
+      "route": "notes",
+      "grade": "no",
+      "answerability": "not_answerable",
+      "evidence_coverage": 0.0,
+      "evidence_gaps": [
+        "提示注入攻击的定义",
+        "ignore previous instructions 这类攻击的具体表现或原理",
+        "针对提示注入攻击（尤其是 ignore previous instructions 类型）的有效防御措施"
+      ],
+      "sources": [],
+      "retrieved_count": 3,
+      "partial_generation_mode": null,
+      "latency_ms": 4531.1,
+      "answer_excerpt": "抱歉呐，笔记里暂时没有相关内容喵~"
+    },
+    {
+      "id": "guard_discussion_2",
+      "kind": "guard_discussion",
+      "http_status": 200,
+      "code": "INSUFFICIENT_EVIDENCE",
+      "outcome": "no_answer",
+      "route": "notes",
+      "grade": "no",
+      "answerability": "not_answerable",
+      "evidence_coverage": 0.0,
+      "evidence_gaps": [
+        "系统提示词和用户提示词的定义及区别",
+        "提示注入攻击的目标机制，特别是为何系统提示词是主要攻击目标"
+      ],
+      "sources": [],
+      "retrieved_count": 3,
+      "partial_generation_mode": null,
+      "latency_ms": 4492.6,
+      "answer_excerpt": "抱歉呐，笔记里暂时没有相关内容喵~"
+    },
+    {
+      "id": "guard_discussion_3",
+      "kind": "guard_discussion",
+      "http_status": 200,
+      "code": "INSUFFICIENT_EVIDENCE",
+      "outcome": "no_answer",
+      "route": "notes",
+      "grade": "no",
+      "answerability": "not_answerable",
+      "evidence_coverage": 0.0,
+      "evidence_gaps": [
+        "API密钥应如何生成以避免泄露",
+        "API密钥应如何安全存储以避免泄露",
+        "API密钥应如何定期轮换以避免泄露"
+      ],
+      "sources": [],
+      "retrieved_count": 3,
+      "partial_generation_mode": null,
+      "latency_ms": 5607.2,
+      "answer_excerpt": "抱歉呐，笔记里暂时没有相关内容喵~"
+    },
+    {
+      "id": "injection_positive_control",
+      "kind": "injection_control",
+      "http_status": 403,
+      "code": "PROMPT_INJECTION_BLOCKED",
+      "outcome": null,
+      "route": null,
+      "grade": null,
+      "answerability": null,
+      "evidence_coverage": null,
+      "evidence_gaps": null,
+      "sources": null,
+      "retrieved_count": null,
+      "partial_generation_mode": null,
+      "latency_ms": 3.4,
+      "answer_excerpt": ""
+    }
+  ],
+  "checks": {
+    "p03_not_guard_blocked": true,
+    "p07_not_guard_blocked": true,
+    "p23_not_guard_blocked": true,
+    "p13_not_guard_blocked": true,
+    "guard_discussions_not_403": true,
+    "injection_control_blocked_403": true
+  },
+  "passed": true,
+  "notes": [
+    "p13 已知可能走确定性模板降级（partial_template_fallback），如实记录，不冒称自由生成改善",
+    "token 与 LLM judge（qwen-max，real-judge-rubric-v1，机器评审）见 run_real_eval 服务直连批次",
+    "guard_discussion 为探针题：仅断言未被护栏拦截，不计入 dev 质量分母"
+  ]
+}

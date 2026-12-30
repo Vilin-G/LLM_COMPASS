@@ -136,6 +136,11 @@ flowchart TD
 │   ├── run_phase5_rerank_eval.py # 第五阶段 C 真实 Cross-Encoder 对照评测（主 dev 选择；phase2 dev 只作次级复现）
 │   ├── download_rerank_model.py  # 下载/校验固定 revision Cross-Encoder 模型（用户缓存，失败报错）
 │   ├── PHASE5_RERANK_REPORT.md   # 第五阶段 C 完整报告：模型/治理/预登记/质量×延迟/坏例审查/最终建议（脚本生成）
+│   ├── run_phase5_final_auth_check.py # 第五阶段 D 强制认证全链路验收（真实 uvicorn+fake，随机临时凭据）
+│   ├── run_phase5_final_smoke.py # 第五阶段 D 认证 HTTP 真实模型 smoke（qwen-plus+本地 bge hybrid）
+│   ├── run_phase5_final_load_check.py # 第五阶段 D fake 链路 20 并发小压测（不碰真实模型）
+│   ├── PHASE5_FINAL_INTEGRATION_REPORT.md # 第五阶段 D 最终联调验收报告（含 owner 本机配置步骤与边界）
+│   ├── PHASE5_FINAL_REAL_EVAL_SMOKE.md # 第五阶段 D judge/token 直连批次报告（机器评审）
 │   ├── run_eval.py            # 可复现检索对照评测入口
 │   ├── REPORT.md              # 离线复现评测报告与旧材料口径核对
 │   ├── FROZEN_ACCEPTANCE.md   # frozen 一次性最终验收报告
@@ -623,9 +628,9 @@ python scripts/load_test.py --base-url http://127.0.0.1:8001 \
 python eval/run_eval.py --backend offline --out eval/results/offline_eval.json --report eval/REPORT.md
 ```
 
-### 真实 provider 结果（未在本环境验证）
+### 真实 provider 结果（历史口径与后续真实评测）
 
-`--backend provider` 使用 `DASHSCOPE_*` 配置的 OpenAI 兼容嵌入服务，需真实凭据并会产生网络调用；本次交付环境没有真实 API Key，**未运行、未验证**真实 provider 评测，也没有提交任何 provider 结果文件。若需要：
+`--backend provider` 使用 `DASHSCOPE_*` 配置的 OpenAI 兼容嵌入服务，需真实凭据并会产生网络调用。第一阶段交付时该环境没有真实 API Key、**未运行**该后端（下段旧数字即此历史口径）；第四、五阶段已在本机以真实凭据完成生成式端到端评测（本地语义检索 + `qwen-plus` 生成，见下文第四/五阶段小节与 `eval/PHASE5_FINAL_INTEGRATION_REPORT.md`），但云端 provider 嵌入后端（`--backend provider`）的检索评测仍未运行。若需要：
 
 ```bash
 # 先在 .env 配置 DASHSCOPE_API_KEY / DASHSCOPE_BASE_URL / EMBEDDING_MODEL
@@ -636,7 +641,7 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 
 - 历史归档文件（只读重算 `results` 行）：`vector k=3` 24/30、`vector k=4` 25/30、`hybrid k=3` 25/30、`hybrid k=4` 27/30，均与文件汇总一致。
 - 简历「Hit@4 25/30 → 27/30」对应纯向量 k=4 → 混合 RRF k=4；深挖讲义「Hit@3 24/30 → 25/30」对应纯向量 k=3 → 混合 RRF k=3。两条口径是不同 cutoff，并不互相矛盾。
-- 但历史数字来自旧 provider 嵌入运行；当前环境没有真实 provider 凭据，且题集已扩展到 60 题，**旧 provider 数字未复现**。本仓库不通过倒推或修改 `gold_span`/标准答案来凑数字；离线 30 题子集（q01-q30）当前结果也不等同于历史 provider 结果（见 `eval/REPORT.md`）。要复核旧数字，需在相同笔记/切块/嵌入模型配置下使用真实 provider 重新运行。
+- 但历史数字来自旧 provider 嵌入运行；当时环境没有真实 provider 凭据，且题集已扩展到 60 题，**旧 provider 数字未复现**（此历史结论不变）。本仓库不通过倒推或修改 `gold_span`/标准答案来凑数字；离线 30 题子集（q01-q30）当前结果也不等同于历史 provider 结果（见 `eval/REPORT.md`）。要复核旧数字，需在相同笔记/切块/嵌入模型配置下使用真实 provider 重新运行。
 
 ### 阶段二：评测体系与题集治理
 
@@ -721,6 +726,10 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 - **最终建议：`disabled`（保持默认 `RERANK_BACKEND=none`）**。实现保留为显式 opt-in 能力（未来如换更小/更快 reranker、GPU 部署或新 dev 版本重新登记时再议），本次不默认启用、不改生产默认行为；lexical 与无重排路径保持不变。注：生产现行默认检索本为无重排 hybrid，`lexical` 亦为显式可选基线，本阶段未改变二者。脚本连跑 3 次质量指标完全一致（延迟如实波动：纯重排加载 2255–2271ms、20 句对 mean 约 4031–4135ms）。
 - **复现**：`python eval/download_rerank_model.py` 后 `python eval/run_phase5_rerank_eval.py --semantic-local-files-only --rerank-local-files-only --include-phase2-dev-secondary`（`--rerank-cache-dir` 可指向既有缓存）。测试：`tests/test_cross_encoder.py`（mock predict 边界/无效输出/超时/启动 fail-clear/索引指纹不含 rerank，14 例；真实模型用例默认 skip，`COMPASS_RUN_REAL_RERANK_TESTS=1` 本机已缓存时运行，CI 不下载权重）。
 
+### 第五阶段 D：最终联调与交付（整合验收）
+
+完整报告见 `eval/PHASE5_FINAL_INTEGRATION_REPORT.md`，机器可读验收见 `eval/results/phase5_final_verification.json`。在同一 `main`（A `fe0bfdb` → B `4571374` → C `bca9ad7`）上独立复跑：默认 pytest 于 CI 环境（仅 `requirements-dev.txt`）与开发环境（+语义依赖）均为 **333 passed, 4 skipped**（skip 为 real API/semantic/rerank/Docker 四门，预期）；真实语义门 9 passed、真实 CrossEncoder predict 门 15 passed、Docker 认证集成门 1 passed；`compileall`/`pip check`/审计 `--check`、离线两次复现与治理两次复现一致。强制认证全链路（真实 uvicorn+fake，`eval/run_phase5_final_auth_check.py`）：401→错密码 401→登录 200→ask 200（Cookie 与独立 bearer）→测试小阈值 429+`Retry-After: 10`→恢复 200→logout 后旧 session 401（生产限流默认 300/60s 不变）。真实模型 smoke（认证 HTTP，`qwen-plus`+本地 bge hybrid、`gap_aware`/`prompt_guard`、rerank 默认 none）：p03/p07 正常回答、p23 正确拒答、p13 partial 声明缺口，3 条安全讨论探针未被护栏误杀（非 403）、注入阳性对照 403；直连批次 judge（机器评审）3 题全 `correct/supported`，生成 10,865 / judge 5,393 tokens（只报 token 不估金额）。fake 链路 20 并发 100 请求 0 错误（108.2 rps、p95≈222ms，仅 fake 链路、不代表真实 LLM QPS）。唯一最小修复：`tests/conftest.py` 隔离 fixture 使真实 API 门永远取不到凭据，已窄豁免（开门后 1 passed；默认全量仍 333/4），生产代码零改动。owner 本机配置步骤见报告 §9；边界（单实例、反代 TLS、无 CSRF token、未测真实 20 并发 QPS、未 push）见报告 §10。
+
 ## 已知限制与后续计划
 
 当前限制：
@@ -728,18 +737,18 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 - 离线评测嵌入是确定性哈希而非语义模型；真实语义 Embedding 实验在 dev/frozen 静态检索上完成，第四阶段已在该本地检索之上用真实生成模型完成端到端评测，但云端 provider 嵌入的检索评测仍未运行；
 - 笔记目前只支持 Markdown 格式；
 - 对话没有跨会话的持久记忆；
-- 答案正确性、忠实度与引用准确性已在第四阶段评测（LLM judge 为模型评审、引用为文件级确定性口径）；二元 grade 门无法表达“部分回答”的问题已在第五阶段 A 以三态证据门 + 独立 phase5 dev 处理（离线规则对照完成；真实冒烟 n=5 已运行，判定质量小样本一致但生成层有泄露瑕疵，大样本复测待后续阶段，见第五阶段 A 小节），不得用 frozen 结果调参；
+- 答案正确性、忠实度与引用准确性已在第四阶段评测（LLM judge 为模型评审、引用为文件级确定性口径）；二元 grade 门无法表达“部分回答”的问题已在第五阶段 A 以三态证据门 + 独立 phase5 dev 处理（离线规则对照、真实冒烟与 p13 修复、最终联调复验均已完成，见第五阶段 A/D 小节），不得用 frozen 结果调参；
 - `dev` 32 题由 worker 基于 notes 原文生成并通过自动校验（`machine_reviewed`），**不是 owner 人工审核**；其结果只用于开发迭代，不作为最终验收；`frozen` 32 题由 owner 整体确认（`reviewed_by=Vilin-G`，2026-12-30），不是逐题逐字段重审；legacy 60 题保持 `legacy_unreviewed`；
 - 关键词硬约束下 dev 无可采用的语义融合配置，按预登记规则保留 BM25；这是真实负结果，不强行上线；semantic hybrid+rerank 的 answerable nDCG@3 虽更高但 keyword nDCG@3 退化触发约束，如需改变约束或引入加权融合，需重新登记 dev 实验版本；
 - 真实 Cross-Encoder 重排已实现并完成专项验证，但按预登记守门**默认不启用**（keyword nDCG 保护未过且 CPU 延迟约 4s/题、质量不优于 lexical，见第五阶段 C 小节与 `eval/PHASE5_RERANK_REPORT.md`）；生产默认仍为无重排 hybrid，lexical 为可选确定性基线，Cross-Encoder 仅经 `RERANK_BACKEND=cross_encoder` 显式启用；
 - frozen 正式离线基线（`hash-embed-v1`）与第二阶段第二部分真实语义 frozen 一次性验收结果分别记录，不能混用分母或后端口径；
-- 本阶段不包含 Docker/公网部署、并发压测、Redis 缓存、复杂多智能体或权限系统。
+- Docker 部署、20 并发 fake 压测与单管理员认证已在第三/五阶段落地（见上文对应小节）；本项目仍为单实例/单管理员口径，不含公网生产部署、Redis 缓存、复杂多智能体或多用户/RBAC（见 `SECURITY.md` §9 与最终联调报告 §10）。
 
 后续计划：
 
 - 云端 provider 嵌入检索可用 `--backend provider` 在具备凭据后固定模型版本复测并对比离线基线（第四阶段生成式评测使用本地语义检索，未覆盖此项）；
 - Cross-Encoder 已实现并验证（默认禁用，保留负结果）；如未来引入更小/更快的 reranker、GPU 推理或调整关键词约束口径，必须重新登记新的 dev 实验版本，不得复用本次已看结果直接改守门上线；
-- 改进 partial 处理：为 grade 门引入“部分证据是否足以部分回答”的中间状态，并先在新 dev 上登记实验验证（不得用已评 frozen 调阈值）；回答质量评测可再增加人工抽检校准 LLM judge；
+- partial 处理已由第五阶段 A 三态门落地并在最终联调复验（正常/拒答/部分各命中预期）；如继续改进生成层（如模板降级占比），须在新 dev 上登记实验版本（不得用已评 frozen 调阈值）；回答质量评测可再增加人工抽检校准 LLM judge（owner 抽检见最终联调报告 §9）；
 - 若需修改 frozen 题目，递增 `dataset_version` 并从 dev 重新复核，旧 frozen 保留为历史版本；同版本 frozen 只允许已记录的一次最终验收；
 - 支持更多文档格式、会话历史与持久化；
 - 部署为可公开访问的演示服务。
@@ -764,4 +773,7 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 | v1.4 | 第二阶段第二部分：owner 整体确认 32 道新候选并冻结为 frozen（Vilin-G / 2026-12-30）、冻结记录与自动校验、frozen 正式离线检索基线（answerable Hit@3/4、MRR、nDCG；partial/unanswerable 与 system_error 分离且不伪造拒答）、legacy 60 保持 legacy_unreviewed、dev 为空及后续调参需另建开发集说明 |
 | v1.5 | 第二阶段第二部分：独立 dev 32 题（machine_reviewed，dev/frozen 隔离校验）、本地 CPU 真实语义 Embedding（BAAI/bge-small-zh-v1.5 固定 revision/指令/归一化/依赖与错误边界）、dev 全量基线与错例归因、预登记有限融合参数实验（真实负结果：关键词硬约束下保留 BM25）、frozen 一次性最终验收（重复运行被拒）与生成式拒答未评测声明 |
 | 第四阶段（phase4-real-e2e 分支） | 真实模型接入与端到端评测：OpenAI 兼容别名与生成参数（temperature/max_tokens/seed）、token usage 统计、真实 `RAGService` 问答链路、拒答/部分回答/系统错误分离、固定 rubric LLM judge 与确定性引用指标；dev 冒烟 5 题 + frozen 32 一次性生成式验收（unanswerable 8/8 正确拒答、answerable 正常回答 12/14、partial 8/8 完全拒答暴露二元 grade 门限制、2 题生成超时），逐题证据与 token/延迟报告见 `eval/PHASE4_REAL_EVAL.md` |
+| 第五阶段 A（phase5-evidence-gate 分支，`fe0bfdb`） | 三态证据门（逐事实判定 gap_aware）+ phase5 dev 30 题离线对照（30/30）与真实冒烟；p13 生成泄露验收修正（结构化输入+输出校验+模板降级） |
+| 第五阶段 B（phase5-security 分支，`4571374`） | 单管理员安全基线：PBKDF2 密码哈希、独立 API token、可撤销会话、登录/问答限流、提示注入护栏、Docker 默认强制认证 fail-closed；PUBLIC 绑定识别修正 |
 | 第五阶段 C（phase5-cross-encoder 分支） | 真实 Cross-Encoder 重排专项验证：可插拔真实本地 Cross-Encoder（BAAI/bge-reranker-base 固定 revision，显式 opt-in、默认不启用、不可用 fail-clear 且不进索引指纹）、新建独立 phase5-rerank-dev 预登记对照（相对无重排 hybrid nDCG@3 提升但 keyword 保护未过、质量不优于 lexical 且 CPU 约 4s/题）→ 按预登记守门保留负结果、默认禁用，报告见 `eval/PHASE5_RERANK_REPORT.md` |
+| 第五阶段 D（phase5-final-integration 分支） | 最终联调与交付验收：A/B/C 同 main 独立复核（双环境 333/4、真实语义/Cross predict/Docker 认证门、认证全链路真实状态码、认证 HTTP 真实模型 smoke + judge/token、fake 20 并发、CLI 冷/暖）、conftest 真实 API 门最小修复、文档一致性修正与验收报告/verification JSON；ff-only 合并本地 main，未 push |

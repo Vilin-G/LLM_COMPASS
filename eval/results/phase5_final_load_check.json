@@ -1,0 +1,67 @@
+{
+  "schema_version": "phase3-load-test/v1",
+  "generated_at": "2026-12-30T20:02:01.814424+00:00",
+  "scenario": "normal",
+  "provider_label": "fake deterministic provider（本地演示，非真实模型端到端性能）",
+  "note": "fake provider 结果只代表服务吞吐/韧性边界，不是真实模型端到端性能或单次真实模型成本。",
+  "base_url": "http://127.0.0.1:51955",
+  "auth_mode": "bearer",
+  "concurrency": 20,
+  "warmup_requests": 20,
+  "measured_requests": 100,
+  "client_timeout_seconds": 30.0,
+  "fault_spec": null,
+  "git": {
+    "commit": "bca9ad7f6511c778cf0d071bcc55899a77eec8af",
+    "dirty": true
+  },
+  "machine": {
+    "platform": "Windows-10-10.0.19045-SP0",
+    "machine": "AMD64",
+    "cpu_count": 12,
+    "python_version": "3.12.2",
+    "docker_server_version": "29.8.1"
+  },
+  "warmup": {
+    "requests": 20,
+    "errors": 0,
+    "error_rate": 0.0,
+    "duration_seconds": 0.194,
+    "throughput_rps": 103.351,
+    "latency_ms": {
+      "avg": 178.272,
+      "p50": 185.145,
+      "p95": 186.985,
+      "p99": 187.908,
+      "max": 187.908
+    },
+    "by_http_status": {
+      "200": 20
+    },
+    "by_code": {
+      "OK": 20
+    }
+  },
+  "measured": {
+    "requests": 100,
+    "errors": 0,
+    "error_rate": 0.0,
+    "duration_seconds": 0.924,
+    "throughput_rps": 108.212,
+    "latency_ms": {
+      "avg": 177.482,
+      "p50": 180.753,
+      "p95": 222.26,
+      "p99": 227.757,
+      "max": 228.397
+    },
+    "by_http_status": {
+      "200": 100
+    },
+    "by_code": {
+      "OK": 100
+    }
+  },
+  "recovery": null,
+  "fake_provider_state_after": null
+}

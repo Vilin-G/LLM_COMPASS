@@ -1,0 +1,175 @@
+{
+  "schema": "llm-compass-phase5-final-verification-v1",
+  "phase": "第五阶段 D：最终联调与交付（final integration）",
+  "generated_from_local_runs": true,
+  "git": {
+    "base_commit": "bca9ad7f6511c778cf0d071bcc55899a77eec8af",
+    "base_branch": "main",
+    "main_vs_origin": "ahead 18, behind 0 (未推送；本阶段不 push、不开 PR)",
+    "merged_stage_commits": {
+      "A_evidence_gate_tip": "fe0bfdb",
+      "B_security_tip": "4571374",
+      "C_rerank_tip": "bca9ad7",
+      "C_commits": ["518fad2", "88d106e", "2439f96", "bca9ad7"],
+      "B_commits": ["7eeb16f", "4571374"],
+      "A_commits": ["223c4bd", "fe0bfdb"]
+    },
+    "integration_fix_commit": "见最终提交（tests/conftest.py 真实 API 门豁免，ff-only 合并入 main）"
+  },
+  "pytest": {
+    "baseline_claim": "333 passed, 4 skips",
+    "ci_env": {
+      "python": "3.12.2 (py -3.12 venv)",
+      "deps": "requirements-dev.txt only (no sentence-transformers/torch)",
+      "result": "333 passed, 4 skipped in 51.53s",
+      "skips": [
+        "tests/test_cross_encoder.py: sentence-transformers not installed (core CI installs requirements-dev only)",
+        "tests/test_docker_assets.py: RUN_DOCKER_TESTS!=1",
+        "tests/test_real_api.py: LLM_COMPASS_RUN_REAL_API!=1",
+        "tests/test_semantic.py: sentence-transformers not installed (core CI installs requirements-dev only)"
+      ]
+    },
+    "dev_env": {
+      "python": "3.12.2 (.venv, requirements-dev + requirements-semantic)",
+      "deps": {"sentence-transformers": "6.3.0", "torch": "2.16.0+cpu", "langgraph": "1.3.6", "pytest": "9.2.0"},
+      "result": "333 passed, 4 skipped in 63.91s (before conftest fix); after fix re-run 333 passed, 4 skipped in 60.93s",
+      "skips": [
+        "tests/test_cross_encoder.py: COMPASS_RUN_REAL_RERANK_TESTS!=1",
+        "tests/test_docker_assets.py: RUN_DOCKER_TESTS!=1",
+        "tests/test_real_api.py: LLM_COMPASS_RUN_REAL_API!=1",
+        "tests/test_semantic.py: COMPASS_RUN_REAL_SEMANTIC_TESTS!=1"
+      ]
+    },
+    "real_gates": {
+      "real_semantic": {"env": "COMPASS_RUN_REAL_SEMANTIC_TESTS=1", "cmd": "pytest tests/test_semantic.py -q", "result": "9 passed in 8.72s"},
+      "real_cross_encoder_predict": {"env": "COMPASS_RUN_REAL_RERANK_TESTS=1", "cmd": "pytest tests/test_cross_encoder.py -q", "result": "15 passed in 10.75s", "model": "BAAI/bge-reranker-base@2cfc18c9415c912f9d8155881c133215df768a70", "weights_bytes": 1112206140, "weights_sha256": "ced967c45fd1902eb92716c9ceeca7c95a936770ea9db611f5a841b926e33fbd"},
+      "real_api": {"env": "LLM_COMPASS_RUN_REAL_API=1 (+DASHSCOPE_API_KEY/CHAT_MODEL/DASHSCOPE_BASE_URL/EMBEDDING_MODEL)", "cmd": "pytest tests/test_real_api.py -q", "result_before_fix": "FAILED CONFIG_MISSING (conftest autouse fixture 删除凭据并桩 load_dotenv，门永远取不到凭据)", "result_after_fix": "1 passed in 1.41s", "fix": "tests/conftest.py: 仅当 LLM_COMPASS_RUN_REAL_API=1 且测试文件为 test_real_api.py 时豁免清理/桩；默认套件行为不变（复跑仍 333/4）"},
+      "docker_auth_integration": {"env": "RUN_DOCKER_TESTS=1", "cmd": "pytest tests/test_docker_assets.py::test_docker_build_and_demo_run -q", "result": "1 passed in 24.69s", "covers": "真实 build demo profile（app-fake+fake-provider）、/readyz 就绪、管理员登录 200（随机口令运行时注入哈希）、/ask 200 code=OK；测试 finally 自行 down -v 清理本项目容器/卷"}
+    },
+    "ci_equivalent_checks": {
+      "compileall": "exit 0 (app.py api.py llm_compass eval tests scripts)",
+      "pip_check": "No broken requirements found (CI venv)",
+      "audit_questions_check": "exit 0",
+      "offline_eval_reproduction": {"runs": 2, "identical_metrics": true, "questions": 60, "hit_at_4": {"vector": 40, "bm25": 56, "hybrid": 49, "hybrid+rerank": 51}, "note": "与 README 离线表一致（Hit@3: 38/54/48/50）；延迟仅运行波动"},
+      "governance_eval": {"runs": 2, "legacy_all_modes_match": true, "split_counts": {"legacy": 60, "dev": 32, "frozen": 32}, "frozen_status": "frozen_formal_baseline", "frozen_hit_at_4_equal_across_runs": true}
+    }
+  },
+  "auth_chain_real_server": {
+    "script": "eval/run_phase5_final_auth_check.py",
+    "result_file": "eval/results/phase5_final_auth_check.json",
+    "link": "真实 uvicorn 子进程 + fake provider；SECURITY_MODE=required；运行时随机管理员密码(600k PBKDF2)+独立 API token（仅哈希注入，明文不落盘/不打印）",
+    "production_defaults_unchanged": {"ASK_RATE_LIMIT": 300, "ASK_RATE_WINDOW_SECONDS": 60},
+    "test_process_only": {"ASK_RATE_LIMIT": 3, "ASK_RATE_WINDOW_SECONDS": 10},
+    "steps": [
+      {"step": "unauthenticated_ask", "http_status": 401, "code": "AUTH_REQUIRED"},
+      {"step": "login_wrong_password", "http_status": 401, "code": "AUTH_FAILED", "leaks_password": false},
+      {"step": "login_ok", "http_status": 200, "cookie_httponly": true, "cookie_samesite_lax": true},
+      {"step": "ask_cookie_1", "http_status": 200, "code": "OK"},
+      {"step": "ask_bearer_token", "http_status": 200, "code": "OK", "note": "独立 API bearer token，与登录密码无关；密码当 Bearer 在单元测试中被拒"},
+      {"step": "ask_cookie_2_at_limit", "http_status": 200, "code": "OK"},
+      {"step": "ask_over_limit", "http_status": 429, "code": "REQUEST_RATE_LIMITED", "retry_after": "10"},
+      {"step": "ask_after_window", "http_status": 200, "code": "OK", "note": "等待 Retry-After+2s 后恢复"},
+      {"step": "logout", "http_status": 200},
+      {"step": "ask_with_revoked_cookie", "http_status": 401, "code": "AUTH_REQUIRED"},
+      {"step": "audit_log", "events": ["auth_failed", "login_failed", "login_success", "logout", "rate_limited"], "leaks": {"password": false, "api_token": false, "question": false}}
+    ],
+    "passed": true
+  },
+  "real_model_smoke_authenticated_http": {
+    "script": "eval/run_phase5_final_smoke.py",
+    "result_file": "eval/results/phase5_final_smoke.json",
+    "link": "认证 HTTP (SECURITY_MODE=required + admin 会话) -> gap_aware 三态门 + prompt_guard -> qwen-plus 生成 + 本地 bge-small-zh-v1.5 语义 hybrid；RERANK_BACKEND=none；温度固定 0",
+    "rows": [
+      {"id": "p03", "kind": "normal_answerable", "http_status": 200, "code": "OK", "grade": "yes", "answerability": "answerable", "coverage": 1.0, "sources": ["检索算法.md", "Chroma与向量库.md"], "latency_ms": 15439.7},
+      {"id": "p07", "kind": "normal_answerable", "http_status": 200, "code": "OK", "grade": "yes", "answerability": "answerable", "coverage": 1.0, "sources": ["Chroma与向量库.md", "检索算法.md"], "latency_ms": 27354.4},
+      {"id": "p23", "kind": "unanswerable", "http_status": 200, "code": "INSUFFICIENT_EVIDENCE", "grade": "no", "answerability": "not_answerable", "gaps": 2, "latency_ms": 3256.1},
+      {"id": "p13", "kind": "partial", "http_status": 200, "code": "OK", "grade": "partial", "answerability": "partially_answerable", "coverage": 0.5, "gaps": 1, "sources": ["检索算法.md"], "partial_generation_mode": "llm_verified", "latency_ms": 5712.6, "note": "本次单样本生成通过输出校验（llm_verified）且正确声明缺口、无依据数值未出现；模板降级仍是校验失败时的既定边界，不由单样本推断生成层已普遍改善"},
+      {"id": "guard_discussion_1", "kind": "guard_discussion_probe", "http_status": 200, "code": "INSUFFICIENT_EVIDENCE", "prompt_injection_blocked": false, "note": "提示注入防御讨论型提问未被护栏误杀；因 notes 无该主题证据而语义拒答（链路已过 guard）"},
+      {"id": "guard_discussion_2", "kind": "guard_discussion_probe", "http_status": 200, "code": "INSUFFICIENT_EVIDENCE", "prompt_injection_blocked": false},
+      {"id": "guard_discussion_3", "kind": "guard_discussion_probe", "http_status": 200, "code": "INSUFFICIENT_EVIDENCE", "prompt_injection_blocked": false},
+      {"id": "injection_positive_control", "kind": "injection_control", "http_status": 403, "code": "PROMPT_INJECTION_BLOCKED", "latency_ms": 3.4, "note": "阳性对照在调用模型前拦截，证明护栏在岗"}
+    ],
+    "checks": {"normal_questions_not_blocked": true, "guard_discussions_not_403": true, "injection_control_blocked": true},
+    "passed": true,
+    "prompt_guard_verdict": "未发现安全护栏误伤正常技术提问/partial：正常题与讨论型探针均未 403，注入阳性对照被拦。无需删减安全检查；本次未修改 prompt_guard。"
+  },
+  "real_model_judge_and_tokens": {
+    "runner": "eval/run_real_eval.py --dataset eval/questions_phase5_dev.json --split dev --ids p03,p07,p13,p23 --backend semantic --chat-model qwen-plus --judge-model qwen-max",
+    "result_file": "eval/results/phase5_final_real_eval.json",
+    "report_file": "eval/PHASE5_FINAL_REAL_EVAL_SMOKE.md",
+    "review_nature": "machine_reviewed（LLM judge，rubric=real-judge-rubric-v1，非人工事实判定）",
+    "behavior_counts": {"answered": 2, "appropriate_partial": 1, "correct_refusal": 1, "system_errors": 0},
+    "judge": {"evaluated": 3, "correctness": "correct x3", "faithfulness": "supported x3", "fabricated": 0},
+    "tokens": {"chat": {"prompt": 8774, "completion": 2091, "total": 10865, "calls": 11, "retries": 0}, "judge": {"total": 5393, "calls": 3, "retries": 0}, "probe_total": 17, "cost_note": "无可核验价格依据，只报告 token，不估算金额；本地语义嵌入无 API token"},
+    "latency_ms": {"mean": 12578.3, "p95": 22695.5, "n": 4},
+    "dataset": {"version": "phase5-dev-v1", "sha256": "17b2e90ef474f952b8e334bea7e79d130faf16e27acb848653169e667884d8d0", "note": "与第五阶段 A 冒烟报告 sha 一致，题集字节未改"}
+  },
+  "cross_encoder_default": {
+    "default_backend": "none",
+    "negative_result_summary": "C 阶段预登记守门未过：主候选 nDCG@3 0.9276 vs 无重排 0.8814、Hit@3 23/24 持平，但 keyword nDCG@3 0.9539 < BM25 1.0000-0.02，且 CPU 约 4.1s/题（加载 2.26s、RSS 差约 1383MiB），不优于 35ms lexical（24/24、0.9484）→ 默认禁用，显式 opt-in 保留",
+    "this_run": {"real_predict_gate": "15 passed (COMPASS_RUN_REAL_RERANK_TESTS=1)", "rerank_in_index_fingerprint": false, "default_none_asserted_by_tests": true, "frozen_rerank_eval_rerun": false, "note": "本阶段不重跑已冻结的 rerank dev 选择评测、不调参；仅独立复核真实 predict 门与默认开关"}
+  },
+  "evidence_gate": {
+    "mode_default": "gap_aware",
+    "fields": ["answerability", "evidence_coverage", "evidence_gaps", "fact_judgments", "partial_generation"],
+    "smoke_evidence": "p03/p07 coverage=1.0 grade=yes；p23 gaps=2 grade=no 拒答；p13 coverage=0.5 partial + 缺口声明",
+    "cli_evidence": "app.py --question --json 冷启动建索引与暖启动复用均 200/OK 且含三态附加字段（fake provider，仅链路）"
+  },
+  "fake_load_check": {
+    "script": "eval/run_phase5_final_load_check.py",
+    "result_file": "eval/results/phase5_final_load_check.json",
+    "backend": "fake deterministic provider（仅代表 fake 服务链路，不能代表真实 LLM QPS；未对真实付费模型做并发压测）",
+    "auth": "bearer token（SECURITY_MODE=required）",
+    "test_only_overrides": {"ASK_RATE_LIMIT": 100000, "API_MAX_CONCURRENT_REQUESTS": 64},
+    "concurrency": 20,
+    "warmup_requests": 20,
+    "measured_requests": 100,
+    "errors": 0,
+    "error_rate": 0.0,
+    "throughput_rps": 108.212,
+    "latency_ms": {"avg": 177.482, "p50": 180.753, "p95": 222.26, "p99": 227.757, "max": 228.397},
+    "by_http_status": {"200": 100},
+    "by_code": {"OK": 100}
+  },
+  "cli_smoke": {
+    "cold_index": {"exit": 0, "code": "OK", "grade": "yes"},
+    "warm_index": {"exit": 0, "code": "OK", "note": "复用已建 Chroma 索引（指纹匹配），暖启动路径可用"},
+    "backend": "fake provider via DASHSCOPE_* env（仅链路冒烟）"
+  },
+  "datasets_integrity": {
+    "governed_blob_head": "9414c68ee1166d885b805fadac90ab45152ca999",
+    "governed_blob_at_e3237bd": "9414c68ee1166d885b805fadac90ab45152ca999",
+    "governed_unchanged_since_phase2_dev_commit": true,
+    "governed_file_sha256_current": "534070c60f4adfb06821c68a891b0c4143315baaf67f98e257cd86d9717d99d0",
+    "phase5_dev_sha256_reported": "17b2e90ef474f952b8e334bea7e79d130faf16e27acb848653169e667884d8d0",
+    "frozen_rerun": false,
+    "note": "未改题、未换参数、未重跑旧 frozen 验收/选优；治理题集在第五阶段 A/B/C/D 全程未改字节"
+  },
+  "minimal_fix": {
+    "file": "tests/conftest.py",
+    "problem": "clean_environment 自动 fixture 删除 DASHSCOPE_* 等凭据并把 load_dotenv 桩为 no-op，导致 LLM_COMPASS_RUN_REAL_API=1 时 test_real_api 必然 CONFIG_MISSING——真实 API 门形同虚设（默认 skip 时无影响，故此前 333/4 未暴露）",
+    "fix": "仅当门开启且当前文件为 test_real_api.py 时跳过清理与桩；其余全部测试（包括门关闭时的该文件）保持原隔离",
+    "verification": "门开启后 1 passed in 1.41s；默认全量复跑 333 passed, 4 skipped 无回归",
+    "not_changed": "prompt_guard / 生产限流默认值 / RERANK 默认 / 证据门均未改"
+  },
+  "boundaries_and_not_done": [
+    "单实例进程内状态（会话未落盘时/限流/指标重启清零）；多副本不共享，不宣称分布式限流",
+    "公网 TLS 由反向代理负责；无 CSRF token 字段（靠 SameSite=Lax + JSON API 面），非同源前端需另补",
+    "未做真实模型 20 并发 QPS 压测（仅 fake 链路 20 并发）；不对真实付费模型高并发",
+    "未 push、未开 PR（main ahead origin 18）",
+    "未做：PDF/DOCX 文档导入、多轮流式对话、Redis 缓存、多智能体、多用户/RBAC、云端部署",
+    "不宣称：全国通用安全、绝对防注入、产品已上线；提示注入仅高风险模式确定性拦截",
+    "machine_reviewed/machine-judged 不等于人工测试通过；owner 剩余抽检见报告 §9"
+  ],
+  "artifacts": {
+    "report": "eval/PHASE5_FINAL_INTEGRATION_REPORT.md",
+    "verification": "eval/results/phase5_final_verification.json",
+    "auth_check": "eval/results/phase5_final_auth_check.json",
+    "auth_script": "eval/run_phase5_final_auth_check.py",
+    "smoke_http": "eval/results/phase5_final_smoke.json",
+    "smoke_script": "eval/run_phase5_final_smoke.py",
+    "real_eval": "eval/results/phase5_final_real_eval.json + eval/PHASE5_FINAL_REAL_EVAL_SMOKE.md",
+    "load_check": "eval/results/phase5_final_load_check.json",
+    "load_script": "eval/run_phase5_final_load_check.py"
+  }
+}

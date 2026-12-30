@@ -192,3 +192,19 @@ python eval/download_rerank_model.py        # 下载/校验固定 Cross-Encoder 
 python eval/run_phase5_rerank_eval.py --semantic-local-files-only --rerank-local-files-only --include-phase2-dev-secondary
 python -m pytest tests/test_cross_encoder.py -q
 ```
+
+## 11. 第五阶段 D：最终联调与交付验收
+
+完整报告见 `eval/PHASE5_FINAL_INTEGRATION_REPORT.md`，机器可读验收见 `eval/results/phase5_final_verification.json`（数字均来自本轮本机独立复跑，不引用阶段报告代替新证据）。本节不新建选择集、不改题、不换参、不重跑 frozen/rerank 选择评测。
+
+- **测试双口径**：CI 环境（3.12 + `requirements-dev.txt`，无 ST）与开发环境（+`requirements-semantic.txt`）默认 pytest 均为 333 passed、4 skipped（real API/semantic/rerank/Docker 四门预期 skip）；`bca9ad7` 无 ST 兼容在 CI 环境复核无问题。真实门：`COMPASS_RUN_REAL_SEMANTIC_TESTS=1`（9 passed）、`COMPASS_RUN_REAL_RERANK_TESTS=1`（15 passed，含真实 predict，权重 sha 与 C 报告一致）、`RUN_DOCKER_TESTS=1`（1 passed，登录+ask 后自清理）、`LLM_COMPASS_RUN_REAL_API=1`（修复 conftest 隔离 fixture 后 1 passed，见报告 §7）。`compileall`、`pip check`、`audit_questions.py --check`、离线 eval 两次与治理 eval 两次复现一致。
+- **认证全链路**：`eval/run_phase5_final_auth_check.py`（真实 uvicorn + fake provider，随机临时凭据仅哈希注入）→ `eval/results/phase5_final_auth_check.json`：401/401/200/200/200/429+`Retry-After: 10`/恢复 200/logout 后 401，审计无秘密/正文；生产限流默认未动，3 次/10s 为测试进程配置。
+- **真实模型 smoke**：`eval/run_phase5_final_smoke.py`（认证 HTTP；`qwen-plus` + 本地 bge hybrid、`gap_aware`、`RERANK_BACKEND=none`）→ `eval/results/phase5_final_smoke.json`：p03/p07 正常、p23 拒答、p13 partial（本次 `llm_verified`，单样本不推断普遍改善），3 条讨论探针未被 prompt_guard 误杀（非 403）、注入对照 403；token/judge 由直连批次提供（`eval/PHASE5_FINAL_REAL_EVAL_SMOKE.md`，机器评审，生成 10,865 / judge 5,393 tokens，只报 token）。
+- **fake 压测**：`eval/run_phase5_final_load_check.py` 在认证服务 + fake provider 上 20 并发/100 请求 0 错误、p95≈222ms（`eval/results/phase5_final_load_check.json`）；仅 fake 链路，未对真实模型压测。
+- **完整性**：治理题集 blob 与第二阶段一致（第五阶段全程未改）、phase5 dev sha 与 A 报告一致；CLI 冷/暖启动冒烟通过。owner 抽检与边界见报告 §9/§10。
+
+```bash
+python eval/run_phase5_final_auth_check.py    # 强制认证全链路（fake，随机临时凭据）
+python eval/run_phase5_final_smoke.py         # 认证 HTTP 真实模型 smoke（需进程环境 DASHSCOPE_API_KEY）
+python eval/run_phase5_final_load_check.py    # fake 链路 20 并发小压测（不碰真实模型）
+```

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -66,7 +67,16 @@ _ENV_KEYS = (
 
 
 @pytest.fixture(autouse=True)
-def clean_environment(monkeypatch: pytest.MonkeyPatch):
+def clean_environment(monkeypatch: pytest.MonkeyPatch, request: pytest.FixtureRequest):
+    # 第五阶段最终联调修复：真实 API 门（LLM_COMPASS_RUN_REAL_API=1）只对
+    # test_real_api.py 豁免环境清理与 .env 桩——否则门开启时凭据被删、.env 不加载，
+    # 该测试必然 CONFIG_MISSING，门形同虚设。默认套件行为不变（仍全清理）。
+    if (
+        os.getenv("LLM_COMPASS_RUN_REAL_API") == "1"
+        and request.node.path.name == "test_real_api.py"
+    ):
+        yield
+        return
     for key in _ENV_KEYS:
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setattr(

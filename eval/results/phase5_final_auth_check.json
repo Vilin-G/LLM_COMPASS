@@ -1,0 +1,112 @@
+{
+  "schema": "llm-compass-phase5-final-auth-check-v1",
+  "backend": "fake provider（仅验证认证链路，非真实模型效果）",
+  "security_mode": "required",
+  "production_defaults_unchanged": {
+    "ASK_RATE_LIMIT": 300,
+    "ASK_RATE_WINDOW_SECONDS": 60
+  },
+  "test_process_only": {
+    "ASK_RATE_LIMIT": 3,
+    "ASK_RATE_WINDOW_SECONDS": 10
+  },
+  "steps": [
+    {
+      "step": "unauthenticated_ask",
+      "expected": "401 AUTH_REQUIRED",
+      "http_status": 401,
+      "code": "AUTH_REQUIRED",
+      "retry_after": null
+    },
+    {
+      "step": "login_wrong_password",
+      "expected": "401 AUTH_FAILED",
+      "http_status": 401,
+      "code": "AUTH_FAILED",
+      "retry_after": null,
+      "response_leaks_password": false
+    },
+    {
+      "step": "login_ok",
+      "expected": "200 + HttpOnly/SameSite=Lax cookie",
+      "http_status": 200,
+      "code": null,
+      "retry_after": null,
+      "cookie_present": true,
+      "cookie_httponly": true,
+      "cookie_samesite_lax": true
+    },
+    {
+      "step": "ask_cookie_1",
+      "expected": "200 OK",
+      "http_status": 200,
+      "code": "OK",
+      "retry_after": null,
+      "outcome": "answered"
+    },
+    {
+      "step": "ask_bearer_token",
+      "expected": "200 OK（独立 API token，与密码无关）",
+      "http_status": 200,
+      "code": "OK",
+      "retry_after": null,
+      "outcome": "answered"
+    },
+    {
+      "step": "ask_cookie_2_at_limit",
+      "expected": "200 OK（第 3 次，等于测试阈值）",
+      "http_status": 200,
+      "code": "OK",
+      "retry_after": null
+    },
+    {
+      "step": "ask_over_limit",
+      "expected": "429 REQUEST_RATE_LIMITED + Retry-After",
+      "http_status": 429,
+      "code": "REQUEST_RATE_LIMITED",
+      "retry_after": "10"
+    },
+    {
+      "step": "ask_after_window",
+      "expected": "200 OK（窗口过期恢复）",
+      "http_status": 200,
+      "code": "OK",
+      "retry_after": null
+    },
+    {
+      "step": "logout",
+      "expected": "200",
+      "http_status": 200,
+      "code": null,
+      "retry_after": null
+    },
+    {
+      "step": "ask_with_revoked_cookie",
+      "expected": "401 AUTH_REQUIRED（服务端已撤销）",
+      "http_status": 401,
+      "code": "AUTH_REQUIRED",
+      "retry_after": null
+    },
+    {
+      "step": "audit_log",
+      "expected": "含 login/logout/rate_limit 事件且不含秘密/正文",
+      "http_status": 200,
+      "code": null,
+      "retry_after": null,
+      "events": [
+        "auth_failed",
+        "login_failed",
+        "login_success",
+        "logout",
+        "rate_limited"
+      ],
+      "leaks": {
+        "password_in_audit": false,
+        "api_token_in_audit": false,
+        "question_in_audit": false
+      }
+    }
+  ],
+  "passed": true,
+  "credentials": "运行时随机生成，未写入结果/日志/仓库"
+}

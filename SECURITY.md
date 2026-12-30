@@ -247,3 +247,14 @@ scope `server` 在通配绑定经 loopback 访问时显示 loopback 地址。修
 无正文/无口令、提示注入三档（问题高风险 imperative 拦截且不调用模型、
 文档命中只告警、模型输出自报泄露拦截）与讨论型问题不误杀。以上为已测
 范围内的矩阵，不宣称对所有绕过手法的 100% 拦截（见 §6、§9）。
+
+## 11. 第五阶段 D 最终联调复验（指针）
+
+2026-12-31 在 `bca9ad7` 上以全新脚本独立复跑强制认证全链路（真实 uvicorn +
+fake provider，随机临时凭据仅以哈希注入被测子进程；生产限流默认 300/60s 不变，
+3 次/10s 仅测试进程配置）：未登录 401、错密码 401、登录 200、Cookie 与独立
+API bearer 问答各 200、超限 429+`Retry-After: 10`、窗口恢复 200、logout 后旧
+session 401，审计五类事件齐全且不含秘密/正文。脚本与结果：
+`eval/run_phase5_final_auth_check.py`、`eval/results/phase5_final_auth_check.json`；
+真实模型认证 smoke 与护栏误伤检验见 `eval/PHASE5_FINAL_INTEGRATION_REPORT.md` §4。
+本节不改变上文任何默认策略；如与 §10 历史实证有出入，以代码与本轮结果文件为准。
