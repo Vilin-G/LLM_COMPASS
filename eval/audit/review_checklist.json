@@ -1,0 +1,3827 @@
+{
+  "schema_version": "llm-compass-review-checklist-v1",
+  "dataset_version": "phase2-governance-v1",
+  "dataset_sha256": "958689276704afcf166e6c0ca5960cbb13c3e92964b9850b785876e4850dfdf0",
+  "pending_human_review_count": 92,
+  "pending_ids": [
+    "q01",
+    "q02",
+    "q03",
+    "q04",
+    "q05",
+    "q06",
+    "q07",
+    "q08",
+    "q09",
+    "q10",
+    "q11",
+    "q12",
+    "q13",
+    "q14",
+    "q15",
+    "q16",
+    "q17",
+    "q18",
+    "q19",
+    "q20",
+    "q21",
+    "q22",
+    "q23",
+    "q24",
+    "q25",
+    "q26",
+    "q27",
+    "q28",
+    "q29",
+    "q30",
+    "q31",
+    "q32",
+    "q33",
+    "q34",
+    "q35",
+    "q36",
+    "q37",
+    "q38",
+    "q39",
+    "q40",
+    "q41",
+    "q42",
+    "q43",
+    "q44",
+    "q45",
+    "q46",
+    "q47",
+    "q48",
+    "q49",
+    "q50",
+    "q51",
+    "q52",
+    "q53",
+    "q54",
+    "q55",
+    "q56",
+    "q57",
+    "q58",
+    "q59",
+    "q60",
+    "c01",
+    "c02",
+    "c03",
+    "c04",
+    "c05",
+    "c06",
+    "c07",
+    "c08",
+    "c09",
+    "c10",
+    "c11",
+    "c12",
+    "c13",
+    "c14",
+    "c15",
+    "c16",
+    "c17",
+    "c18",
+    "c19",
+    "c20",
+    "c21",
+    "c22",
+    "c23",
+    "c24",
+    "c25",
+    "c26",
+    "c27",
+    "c28",
+    "c29",
+    "c30",
+    "c31",
+    "c32"
+  ],
+  "items": [
+    {
+      "id": "q01",
+      "split": "legacy",
+      "query": "BM25 里 k1 参数的默认值是多少，常见取值范围是多少？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "典型取值范围 1.2 到 2.0，默认值 1.5"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "典型取值范围 1.2 到 2.0，默认值 1.5",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1402,
+          "char_end": 1426,
+          "line_start": 56,
+          "line_end": 56,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.375,
+        "token_jaccard": 0.230769,
+        "key_entity_recall": 0.2,
+        "matched_key_entities": [
+          "范围"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q02",
+      "split": "legacy",
+      "query": "BM25 的 b 参数默认值是多少，取值只能在什么范围内？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "取值范围 0 到 1，默认值 0.75"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "取值范围 0 到 1，默认值 0.75",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1603,
+          "char_end": 1622,
+          "line_start": 65,
+          "line_end": 65,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.333333,
+        "token_jaccard": 0.230769,
+        "key_entity_recall": 0.25,
+        "matched_key_entities": [
+          "范围"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q03",
+      "split": "legacy",
+      "query": "LangGraph 里 Reducer 的定义是什么？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "Reducer = State 字段的“更新/合并规则”。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "Reducer = State 字段的“更新/合并规则”。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 25453,
+          "char_end": 25482,
+          "line_start": 1164,
+          "line_end": 1164,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.333333,
+        "token_jaccard": 0.125,
+        "key_entity_recall": 0.25,
+        "matched_key_entities": [
+          "reducer"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q04",
+      "split": "legacy",
+      "query": "Chroma 默认使用哪种距离度量？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "默认距离函数是 L2（欧氏距离的平方）"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "默认距离函数是 L2（欧氏距离的平方）",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 3024,
+          "char_end": 3043,
+          "line_start": 139,
+          "line_end": 139,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.285714,
+        "token_jaccard": 0.181818,
+        "key_entity_recall": 0.25,
+        "matched_key_entities": [
+          "距离"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q05",
+      "split": "legacy",
+      "query": "Chroma 的 HNSW 索引里，M 参数控制什么，调大会带来什么变化？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "每个节点的邻居数量，越大图越密，召回越高、内存越大"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "每个节点的邻居数量，越大图越密，召回越高、内存越大",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2155,
+          "char_end": 2180,
+          "line_start": 95,
+          "line_end": 95,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q06",
+      "split": "legacy",
+      "query": "RAGAS 的 Faithfulness（忠实度）是怎么算出来的？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "把答案拆成若干原子事实（时间、地点、数字、结论），逐个到上下文里找依据"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "把答案拆成若干原子事实（时间、地点、数字、结论），逐个到上下文里找依据",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2218,
+          "char_end": 2253,
+          "line_start": 86,
+          "line_end": 86,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q07",
+      "split": "legacy",
+      "query": "Context Precision（上下文精确率）为什么对检索结果的排序敏感？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "RAGAS 的定义是顺序敏感的：越靠前的相关块贡献越大"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "RAGAS 的定义是顺序敏感的：越靠前的相关块贡献越大",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1659,
+          "char_end": 1686,
+          "line_start": 60,
+          "line_end": 60,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "partial_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.1,
+        "token_jaccard": 0.052632,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q08",
+      "split": "legacy",
+      "query": "一种检索靠字面对得上，另一种靠意思接近，两边的结果怎么合成一个排名？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "RRF 完全不用分数，只用名次"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "RRF 完全不用分数，只用名次",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2832,
+          "char_end": 2847,
+          "line_start": 122,
+          "line_end": 122,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q09",
+      "split": "legacy",
+      "query": "文章越长越容易因为凑巧命中关键词而拿到高分，BM25 用哪个旋钮压住这种偏向？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "b 控制“文档长短对得分的影响有多大”"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "b 控制“文档长短对得分的影响有多大”",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1583,
+          "char_end": 1602,
+          "line_start": 65,
+          "line_end": 65,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q10",
+      "split": "legacy",
+      "query": "换掉嵌入模型之后，为什么库里的旧数据不能继续用，非得重建？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "换 embedding 模型等于换了一个坐标系，旧库必须整体重建，不能增量补"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "换 embedding 模型等于换了一个坐标系，旧库必须整体重建，不能增量补",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 3738,
+          "char_end": 3776,
+          "line_start": 173,
+          "line_end": 173,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.230769,
+        "token_jaccard": 0.136364,
+        "key_entity_recall": 0.166667,
+        "matched_key_entities": [
+          "模型"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q11",
+      "split": "legacy",
+      "query": "怎么证明改了检索以后真的比原来好，而不是凭感觉觉得变好了？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "需要一个量化手段判断是变好还是变坏，而不是凭感觉。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "需要一个量化手段判断是变好还是变坏，而不是凭感觉。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 408,
+          "char_end": 433,
+          "line_start": 12,
+          "line_end": 12,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.25,
+        "token_jaccard": 0.166667,
+        "key_entity_recall": 0.5,
+        "matched_key_entities": [
+          "凭感觉"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q12",
+      "split": "legacy",
+      "query": "答案读起来很顺，但里面有些内容是模型自己编的，该用哪个指标识别出来？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "忠实度衡量“答案是否完全由提供的上下文支撑”，也就是有没有幻觉"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "忠实度衡量“答案是否完全由提供的上下文支撑”，也就是有没有幻觉",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2171,
+          "char_end": 2202,
+          "line_start": 84,
+          "line_end": 84,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.066667,
+        "token_jaccard": 0.038462,
+        "key_entity_recall": 0.5,
+        "matched_key_entities": [
+          "答案"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q13",
+      "split": "legacy",
+      "query": "k1 调大以后，同一个关键词反复出现的长文档得分会怎么变？",
+      "suggested_query_type": "mixed",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "词频从 1 次涨到 5 次带来的收益越持续"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "词频从 1 次涨到 5 次带来的收益越持续",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1435,
+          "char_end": 1456,
+          "line_start": 58,
+          "line_end": 58,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "both",
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q14",
+      "split": "legacy",
+      "query": "稀疏检索命中不了同义词，加上向量检索以后，靠什么机制让两路都靠前的文档胜出？",
+      "suggested_query_type": "mixed",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "多路都排前面的文档，才是真正可靠的文档"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "多路都排前面的文档，才是真正可靠的文档",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 3207,
+          "char_end": 3226,
+          "line_start": 143,
+          "line_end": 143,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "both",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.066667,
+        "token_jaccard": 0.047619,
+        "key_entity_recall": 1.0,
+        "matched_key_entities": [
+          "文档"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q15",
+      "split": "legacy",
+      "query": "collection 已经建好了，还能不能把距离函数从 L2 换成余弦？",
+      "suggested_query_type": "mixed",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "创建 collection 之后才想改距离函数，改不了，只能重建"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "创建 collection 之后才想改距离函数，改不了，只能重建",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 4420,
+          "char_end": 4452,
+          "line_start": 202,
+          "line_end": 202,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "both",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.3,
+        "token_jaccard": 0.166667,
+        "key_entity_recall": 1.0,
+        "matched_key_entities": [
+          "collection",
+          "函数",
+          "距离"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q16",
+      "split": "legacy",
+      "query": "LangGraph 的全面记忆分为哪两种？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "LangGraph补充.md",
+          "span": "既具备用于持续推理的短期工作记忆，也具备跨会话的长期持久记忆"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "LangGraph补充.md",
+          "span": "既具备用于持续推理的短期工作记忆，也具备跨会话的长期持久记忆",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 180,
+          "char_end": 210,
+          "line_start": 7,
+          "line_end": 7,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.166667,
+        "token_jaccard": 0.058824,
+        "key_entity_recall": 0.5,
+        "matched_key_entities": [
+          "记忆"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q17",
+      "split": "legacy",
+      "query": "ReAct 模式的三元组是哪三个？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "三元组：Though（思考）、Action（行动）、Observation（观察）"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "三元组：Though（思考）、Action（行动）、Observation（观察）",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 31651,
+          "char_end": 31692,
+          "line_start": 1740,
+          "line_end": 1740,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.2,
+        "token_jaccard": 0.090909,
+        "key_entity_recall": 0.25,
+        "matched_key_entities": [
+          "三元组"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q18",
+      "split": "legacy",
+      "query": "父子索引里 topK=2、两个子块同属一个父块时，会出现什么问题？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "父文档块被查询两次，不会去重"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "父文档块被查询两次，不会去重",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 5692,
+          "char_end": 5706,
+          "line_start": 341,
+          "line_end": 341,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q19",
+      "split": "legacy",
+      "query": "Chroma 的 HNSW 索引里，search_ef 参数控制什么？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "查询时的候选队列长度，越大越准越慢"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "查询时的候选队列长度，越大越准越慢",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2256,
+          "char_end": 2273,
+          "line_start": 97,
+          "line_end": 97,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q20",
+      "split": "legacy",
+      "query": "Recall@K 的计算公式是什么？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "Recall@K = 命中的相关文档数 / 全部相关文档数"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "Recall@K = 命中的相关文档数 / 全部相关文档数",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1180,
+          "char_end": 1209,
+          "line_start": 44,
+          "line_end": 44,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.666667,
+        "token_jaccard": 0.25,
+        "key_entity_recall": 0.5,
+        "matched_key_entities": [
+          "k",
+          "recall"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q21",
+      "split": "legacy",
+      "query": "LangChain 的 EnsembleRetriever（组合检索器）可以设置什么？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "组合检索器可以设置检索器的使用顺序，也可以设置权重"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "组合检索器可以设置检索器的使用顺序，也可以设置权重",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 7815,
+          "char_end": 7840,
+          "line_start": 455,
+          "line_end": 455,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.714286,
+        "token_jaccard": 0.5,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q22",
+      "split": "legacy",
+      "query": "Cross-Encoder 是怎么把查询和文档送进模型的？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "把查询和文档拼在一起，作为一个输入送进模型"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "把查询和文档拼在一起，作为一个输入送进模型",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 3605,
+          "char_end": 3626,
+          "line_start": 167,
+          "line_end": 167,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.714286,
+        "token_jaccard": 0.5,
+        "key_entity_recall": 1.0,
+        "matched_key_entities": [
+          "文档",
+          "模型"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q23",
+      "split": "legacy",
+      "query": "程序中途崩溃了，智能体还能从上次中断的地方接着跑吗？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "LangGraph补充.md",
+          "span": "构建能够抵御故障并长时间运行的智能体，可从上次中断的地方自动恢复"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "LangGraph补充.md",
+          "span": "构建能够抵御故障并长时间运行的智能体，可从上次中断的地方自动恢复",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 89,
+          "char_end": 121,
+          "line_start": 5,
+          "line_end": 5,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.545455,
+        "token_jaccard": 0.3,
+        "key_entity_recall": 0.75,
+        "matched_key_entities": [
+          "中断",
+          "地方",
+          "智能"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q24",
+      "split": "legacy",
+      "query": "先生成多个不同版本的查询，再把各路检索结果重新排序，这种方案叫什么？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "通过使用多重查询生成和互惠排名融合（Reciprocal Rank Fusion）对搜索结果进行重新排序"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "通过使用多重查询生成和互惠排名融合（Reciprocal Rank Fusion）对搜索结果进行重新排序",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 8700,
+          "char_end": 8752,
+          "line_start": 490,
+          "line_end": 490,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.266667,
+        "token_jaccard": 0.148148,
+        "key_entity_recall": 0.4,
+        "matched_key_entities": [
+          "排序",
+          "结果"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q25",
+      "split": "legacy",
+      "query": "我想让检索只在某一篇笔记里进行，应该用哪个机制？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "在向量检索之前先按条件筛一遍，缩小搜索空间"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "在向量检索之前先按条件筛一遍，缩小搜索空间",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1393,
+          "char_end": 1414,
+          "line_start": 56,
+          "line_end": 56,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "partial_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.083333,
+        "token_jaccard": 0.045455,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q26",
+      "split": "legacy",
+      "query": "怎么测试系统在没有相关资料时会不会瞎编？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "还要准备“笔记里没有”的问题，用来测系统会不会硬编"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "还要准备“笔记里没有”的问题，用来测系统会不会硬编",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 4276,
+          "char_end": 4301,
+          "line_start": 172,
+          "line_end": 172,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "partial_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.142857,
+        "token_jaccard": 0.071429,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q27",
+      "split": "legacy",
+      "query": "为什么向量检索可以提前把文档都编码好存起来，查询时只编码一次？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "查询用一个编码器，文档用同一个（或对称的）编码器"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "查询用一个编码器，文档用同一个（或对称的）编码器",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2241,
+          "char_end": 2265,
+          "line_start": 96,
+          "line_end": 96,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.153846,
+        "token_jaccard": 0.117647,
+        "key_entity_recall": 0.5,
+        "matched_key_entities": [
+          "文档"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q28",
+      "split": "legacy",
+      "query": "RRF 里的 k 设成 60，第一名和第二名的分数差距会变成什么样？",
+      "suggested_query_type": "mixed",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "k = 60 时，第 1 名得 1/61，第 2 名得 1/62，差距很小"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "k = 60 时，第 1 名得 1/61，第 2 名得 1/62，差距很小",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 3135,
+          "char_end": 3172,
+          "line_start": 141,
+          "line_end": 141,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "both",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.272727,
+        "token_jaccard": 0.157895,
+        "key_entity_recall": 0.428571,
+        "matched_key_entities": [
+          "60",
+          "k",
+          "差距"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q29",
+      "split": "legacy",
+      "query": "召回阶段的 top_k 和最终喂给模型的 top_k，为什么设置思路不一样？",
+      "suggested_query_type": "mixed",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "召回阶段的 top_k 可以大，比如 20 到 50"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "召回阶段的 top_k 可以大，比如 20 到 50",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 3441,
+          "char_end": 3467,
+          "line_start": 160,
+          "line_end": 160,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "both",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.384615,
+        "token_jaccard": 0.263158,
+        "key_entity_recall": 0.6,
+        "matched_key_entities": [
+          "k",
+          "top",
+          "阶段"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q30",
+      "split": "legacy",
+      "query": "哪个指标衡量参考答案里的信息有多少能在检索到的上下文里找到？",
+      "suggested_query_type": "mixed",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "把参考答案拆成句子或原子主张，逐条判断能否由检索到的上下文支持"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "把参考答案拆成句子或原子主张，逐条判断能否由检索到的上下文支持",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1863,
+          "char_end": 1894,
+          "line_start": 68,
+          "line_end": 68,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "both",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.4,
+        "token_jaccard": 0.210526,
+        "key_entity_recall": 0.25,
+        "matched_key_entities": [
+          "参考答案"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q31",
+      "split": "legacy",
+      "query": "TF-IDF 里的 IDF 是怎么计算的，N 和 df 分别代表什么？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "`IDF = log(N / df)`，N 是文档总数，df 是包含该词的文档数"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "`IDF = log(N / df)`，N 是文档总数，df 是包含该词的文档数",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 766,
+          "char_end": 806,
+          "line_start": 28,
+          "line_end": 28,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.428571,
+        "token_jaccard": 0.230769,
+        "key_entity_recall": 0.5,
+        "matched_key_entities": [
+          "df",
+          "idf",
+          "n"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q32",
+      "split": "legacy",
+      "query": "BM25 的打分公式是什么，k1 和 b 分别出现在哪里？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "score(D, Q) = Σ IDF(qi) * [ f(qi,D) * (k1 + 1) ] / [ f(qi,D) + k1 * (1 - b + b * |D| / avgdl) ]"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "score(D, Q) = Σ IDF(qi) * [ f(qi,D) * (k1 + 1) ] / [ f(qi,D) + k1 * (1 - b + b * |D| / avgdl) ]",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1192,
+          "char_end": 1287,
+          "line_start": 49,
+          "line_end": 49,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.25,
+        "token_jaccard": 0.125,
+        "key_entity_recall": 0.2,
+        "matched_key_entities": [
+          "b",
+          "k1"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q33",
+      "split": "legacy",
+      "query": "BM25 的 k1 什么时候应该调小？",
+      "suggested_query_type": "mixed",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "短文本、关键词只需要出现一次就够的场景，比如标题检索、标签检索。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "短文本、关键词只需要出现一次就够的场景，比如标题检索、标签检索。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1528,
+          "char_end": 1560,
+          "line_start": 61,
+          "line_end": 61,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "both",
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q34",
+      "split": "legacy",
+      "query": "BM25 的 b 设成 0 以后，文档长度还会影响得分吗？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "b = 0 时完全不考虑长度，长文档靠篇幅占便宜。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "b = 0 时完全不考虑长度，长文档靠篇幅占便宜。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1625,
+          "char_end": 1650,
+          "line_start": 67,
+          "line_end": 67,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.363636,
+        "token_jaccard": 0.210526,
+        "key_entity_recall": 0.8,
+        "matched_key_entities": [
+          "0",
+          "b",
+          "文档",
+          "长度"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q35",
+      "split": "legacy",
+      "query": "rank_bm25 直接处理中文句子会怎样？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "`rank_bm25` 库不认中文，它按空格切词。中文句子没有空格，整句会被当成一个 token，导致检索完全失效。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "`rank_bm25` 库不认中文，它按空格切词。中文句子没有空格，整句会被当成一个 token，导致检索完全失效。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1784,
+          "char_end": 1842,
+          "line_start": 75,
+          "line_end": 75,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.625,
+        "token_jaccard": 0.263158,
+        "key_entity_recall": 0.571429,
+        "matched_key_entities": [
+          "bm25",
+          "rank",
+          "中文",
+          "句子"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q36",
+      "split": "legacy",
+      "query": "混合检索里直接把两路分数加权为什么会出问题？",
+      "suggested_query_type": "mixed",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "最大的坑是分数不可比：BM25 的分数没有上界，可能到十几；余弦相似度通常在 0 到 1 之间。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "最大的坑是分数不可比：BM25 的分数没有上界，可能到十几；余弦相似度通常在 0 到 1 之间。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2674,
+          "char_end": 2722,
+          "line_start": 118,
+          "line_end": 118,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "both",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.111111,
+        "token_jaccard": 0.038462,
+        "key_entity_recall": 0.2,
+        "matched_key_entities": [
+          "分数"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q37",
+      "split": "legacy",
+      "query": "Cross-Encoder 为什么不能像 Bi-Encoder 那样提前建索引？",
+      "suggested_query_type": "mixed",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "每个“查询-文档”对都要跑一次前向计算，不能预先建索引。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "每个“查询-文档”对都要跑一次前向计算，不能预先建索引。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 3685,
+          "char_end": 3713,
+          "line_start": 169,
+          "line_end": 169,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "both",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.3,
+        "token_jaccard": 0.166667,
+        "key_entity_recall": 0.5,
+        "matched_key_entities": [
+          "索引"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q38",
+      "split": "legacy",
+      "query": "暴力扫描的复杂度是多少？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "时间复杂度是 O(N × d)"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "时间复杂度是 O(N × d)",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 254,
+          "char_end": 269,
+          "line_start": 7,
+          "line_end": 7,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.25,
+        "token_jaccard": 0.125,
+        "key_entity_recall": 0.2,
+        "matched_key_entities": [
+          "复杂度"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q39",
+      "split": "legacy",
+      "query": "Chroma 的 EphemeralClient 和 PersistentClient 有什么区别？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "`EphemeralClient()` 创建的是内存客户端，进程结束数据就没了，适合测试。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "`EphemeralClient()` 创建的是内存客户端，进程结束数据就没了，适合测试。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 537,
+          "char_end": 582,
+          "line_start": 23,
+          "line_end": 23,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.25,
+        "token_jaccard": 0.076923,
+        "key_entity_recall": 0.2,
+        "matched_key_entities": [
+          "ephemeralclient"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q40",
+      "split": "legacy",
+      "query": "创建 Chroma collection 时，怎么指定余弦距离？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "collection_metadata = {\"hnsw:space\": \"cosine\"}"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "collection_metadata = {\"hnsw:space\": \"cosine\"}",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 809,
+          "char_end": 855,
+          "line_start": 34,
+          "line_end": 34,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.142857,
+        "token_jaccard": 0.083333,
+        "key_entity_recall": 0.2,
+        "matched_key_entities": [
+          "collection"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q41",
+      "split": "legacy",
+      "query": "Chroma 的一条记录由哪四个字段组成？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "每条记录由 id、document、embedding、metadata 四部分组成"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "每条记录由 id、document、embedding、metadata 四部分组成",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 57,
+          "char_end": 99,
+          "line_start": 3,
+          "line_end": 3,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.333333,
+        "token_jaccard": 0.1875,
+        "key_entity_recall": 0.166667,
+        "matched_key_entities": [
+          "记录"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q42",
+      "split": "legacy",
+      "query": "Chroma 建索引时想提高索引质量、但可以接受建库变慢，应该调哪个参数？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "建索引时的候选队列长度，越大索引质量越高、建库越慢"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "建索引时的候选队列长度，越大索引质量越高、建库越慢",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2208,
+          "char_end": 2233,
+          "line_start": 96,
+          "line_end": 96,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.285714,
+        "token_jaccard": 0.190476,
+        "key_entity_recall": 0.6,
+        "matched_key_entities": [
+          "建库",
+          "索引",
+          "质量"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q43",
+      "split": "legacy",
+      "query": "Chroma 检索返回的数值越大，说明越相关吗？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "Chroma 返回的是 distance，不是 similarity，**数值越小越相似**。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "Chroma 返回的是 distance，不是 similarity，**数值越小越相似**。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2962,
+          "char_end": 3009,
+          "line_start": 137,
+          "line_end": 137,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.375,
+        "token_jaccard": 0.230769,
+        "key_entity_recall": 0.4,
+        "matched_key_entities": [
+          "chroma",
+          "数值"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q44",
+      "split": "legacy",
+      "query": "向量 L2 归一化后，余弦相似度和欧氏距离怎么换算？",
+      "suggested_query_type": "mixed",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "`d² = 2 - 2 * cos`"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "`d² = 2 - 2 * cos`",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2873,
+          "char_end": 2891,
+          "line_start": 131,
+          "line_end": 131,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "both",
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q45",
+      "split": "legacy",
+      "query": "Hit@K 和 Recall@K 有什么区别？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "Hit@K 回答“有没有找到”，Recall@K 回答“找到的比例”。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "Hit@K 回答“有没有找到”，Recall@K 回答“找到的比例”。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1367,
+          "char_end": 1402,
+          "line_start": 50,
+          "line_end": 50,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.75,
+        "token_jaccard": 0.375,
+        "key_entity_recall": 0.75,
+        "matched_key_entities": [
+          "hit",
+          "k",
+          "recall"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q46",
+      "split": "legacy",
+      "query": "为什么 RAG 评估必须先测检索再测生成？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "如果正确的知识块根本没被召回，生成模型再强也只能在错误信息上编。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "如果正确的知识块根本没被召回，生成模型再强也只能在错误信息上编。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 960,
+          "char_end": 992,
+          "line_start": 33,
+          "line_end": 33,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "partial_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.125,
+        "token_jaccard": 0.052632,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q47",
+      "split": "legacy",
+      "query": "Context Recall 和 Recall@K 的区别是什么？",
+      "suggested_query_type": "mixed",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "Context Recall 是语义层的判断，需要 LLM 参与；Recall@K 是文档层的计数"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "Context Recall 是语义层的判断，需要 LLM 参与；Recall@K 是文档层的计数",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1932,
+          "char_end": 1981,
+          "line_start": 70,
+          "line_end": 70,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "both",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.75,
+        "token_jaccard": 0.25,
+        "key_entity_recall": 0.428571,
+        "matched_key_entities": [
+          "context",
+          "k",
+          "recall"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q48",
+      "split": "legacy",
+      "query": "为什么精确率和召回率要用 F1 来衡量，而不是算术平均？",
+      "suggested_query_type": "mixed",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "选调和平均而不是算术平均，是因为它对短板更敏感"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "选调和平均而不是算术平均，是因为它对短板更敏感",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2087,
+          "char_end": 2110,
+          "line_start": 78,
+          "line_end": 78,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "both",
+      "lexical_anchor_hint": "partial_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.181818,
+        "token_jaccard": 0.125,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q49",
+      "split": "legacy",
+      "query": "答案本身是事实正确的，但上下文里找不到依据，算不算忠实？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "即使答案是事实正确的，只要上下文里没有依据，也算不忠实。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "即使答案是事实正确的，只要上下文里没有依据，也算不忠实。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2285,
+          "char_end": 2313,
+          "line_start": 88,
+          "line_end": 88,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.5,
+        "token_jaccard": 0.357143,
+        "key_entity_recall": 1.0,
+        "matched_key_entities": [
+          "事实",
+          "答案"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q50",
+      "split": "legacy",
+      "query": "RAGAS 的 Answer Relevancy 是怎么用反推问题来打分的？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "用 LLM 根据生成的答案反推出若干个“这个问题可能在问什么”"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "用 LLM 根据生成的答案反推出若干个“这个问题可能在问什么”",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2503,
+          "char_end": 2534,
+          "line_start": 96,
+          "line_end": 96,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.25,
+        "token_jaccard": 0.117647,
+        "key_entity_recall": 0.333333,
+        "matched_key_entities": [
+          "问题"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q51",
+      "split": "legacy",
+      "query": "标注标准片段时，为什么不能让它跨两个切块？",
+      "suggested_query_type": "mixed",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "gold_span 必须能落在单个 chunk 内，不能跨两个切块，否则永远命中不了。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "gold_span 必须能落在单个 chunk 内，不能跨两个切块，否则永远命中不了。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 3956,
+          "char_end": 3999,
+          "line_start": 160,
+          "line_end": 160,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "both",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.4,
+        "token_jaccard": 0.181818,
+        "key_entity_recall": 0.25,
+        "matched_key_entities": [
+          "切块"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q52",
+      "split": "legacy",
+      "query": "LangGraph 里多个节点同时更新同一个 State 字段时，由什么机制决定怎么合并？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "Reducer 是 LangGraph 中用于控制 State 字段“如何接收和合并更新”的机制。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "Reducer 是 LangGraph 中用于控制 State 字段“如何接收和合并更新”的机制。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 29862,
+          "char_end": 29911,
+          "line_start": 1647,
+          "line_end": 1647,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.384615,
+        "token_jaccard": 0.263158,
+        "key_entity_recall": 0.75,
+        "matched_key_entities": [
+          "langgraph",
+          "state",
+          "机制"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q53",
+      "split": "legacy",
+      "query": "父子索引检索到多个子块后，如果它们属于同一个更大的父块会怎么处理？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "如果存在n个叶子块都指向同一个更大的父块，那么我们就用这个父块来替换这些子块"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "如果存在n个叶子块都指向同一个更大的父块，那么我们就用这个父块来替换这些子块",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 4903,
+          "char_end": 4941,
+          "line_start": 299,
+          "line_end": 299,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.307692,
+        "token_jaccard": 0.166667,
+        "key_entity_recall": 0.4,
+        "matched_key_entities": [
+          "子块",
+          "父块"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q54",
+      "split": "legacy",
+      "query": "用 @wrap_model_call 定义的中间件在什么时候执行？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "wrap_model_call 环绕，在model调用前后都执行这个函数"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "wrap_model_call 环绕，在model调用前后都执行这个函数",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 3477,
+          "char_end": 3513,
+          "line_start": 213,
+          "line_end": 213,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.555556,
+        "token_jaccard": 0.384615,
+        "key_entity_recall": 0.75,
+        "matched_key_entities": [
+          "call",
+          "model",
+          "wrap"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q55",
+      "split": "legacy",
+      "query": "Advanced RAG 的预检索阶段有哪些索引优化方法？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "索引优化：摘要索引、父子索引、假设性问题索引、元数据索引"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "索引优化：摘要索引、父子索引、假设性问题索引、元数据索引",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 4434,
+          "char_end": 4462,
+          "line_start": 267,
+          "line_end": 267,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.222222,
+        "token_jaccard": 0.133333,
+        "key_entity_recall": 0.2,
+        "matched_key_entities": [
+          "索引"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q56",
+      "split": "legacy",
+      "query": "假设性问题索引在查询时，用问题向量还是文档块向量去检索？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "在运行时，针对这个问题向量的索引进行查询搜索（用问题向量替换文档的块向量）"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "在运行时，针对这个问题向量的索引进行查询搜索（用问题向量替换文档的块向量）",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 6204,
+          "char_end": 6241,
+          "line_start": 365,
+          "line_end": 365,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.666667,
+        "token_jaccard": 0.470588,
+        "key_entity_recall": 1.0,
+        "matched_key_entities": [
+          "向量",
+          "文档",
+          "索引",
+          "问题"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q57",
+      "split": "legacy",
+      "query": "上下文压缩里哪种方式不需要调用大语言模型？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "第三种：EmbeddingsFilter压缩（无需调用大语言模型）"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "第三种：EmbeddingsFilter压缩（无需调用大语言模型）",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 10804,
+          "char_end": 10837,
+          "line_start": 589,
+          "line_end": 589,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.5,
+        "token_jaccard": 0.384615,
+        "key_entity_recall": 0.666667,
+        "matched_key_entities": [
+          "模型",
+          "语言"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q58",
+      "split": "legacy",
+      "query": "Plan-and-Execute 模式在效率和灵活性的取舍上有什么特点？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "Plan-and-Execute 强于效率和成本控制，但牺牲了灵活性和实时纠偏能力"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "Plan-and-Execute 强于效率和成本控制，但牺牲了灵活性和实时纠偏能力",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 33914,
+          "char_end": 33955,
+          "line_start": 1830,
+          "line_end": 1830,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "semantic",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.555556,
+        "token_jaccard": 0.3125,
+        "key_entity_recall": 0.714286,
+        "matched_key_entities": [
+          "and",
+          "execute",
+          "plan",
+          "效率",
+          "灵活性"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q59",
+      "split": "legacy",
+      "query": "LangGraph 的人机协作能力指的是什么？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "LangGraph补充.md",
+          "span": "人机协作：在执行的任何时间点检查和修改智能体状态，无缝地融入人工监督。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "LangGraph补充.md",
+          "span": "人机协作：在执行的任何时间点检查和修改智能体状态，无缝地融入人工监督。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 125,
+          "char_end": 160,
+          "line_start": 6,
+          "line_end": 6,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.4,
+        "token_jaccard": 0.105263,
+        "key_entity_recall": 0.142857,
+        "matched_key_entities": [
+          "人机"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "q60",
+      "split": "legacy",
+      "query": "LangGraph 生态里的 LangSmith 主要用来做什么？",
+      "suggested_query_type": "keyword",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "LangGraph补充.md",
+          "span": "LangSmith — 有助于智能体评估和可观察性。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "LangGraph补充.md",
+          "span": "LangSmith — 有助于智能体评估和可观察性。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 474,
+          "char_end": 500,
+          "line_start": 15,
+          "line_end": 15,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": "keyword",
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.166667,
+        "token_jaccard": 0.076923,
+        "key_entity_recall": 0.5,
+        "matched_key_entities": [
+          "langsmith"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": null,
+      "review_status": "legacy_unreviewed"
+    },
+    {
+      "id": "c01",
+      "split": "dev",
+      "query": "把控制重复次数收益的系数调低以后，同一个词出现十次和三次的得分还差很多吗？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "饱和越快，出现两三次之后再加次数几乎不涨分"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "饱和越快，出现两三次之后再加次数几乎不涨分",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1463,
+          "char_end": 1484,
+          "line_start": 58,
+          "line_end": 58,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.133333,
+        "token_jaccard": 0.08,
+        "key_entity_recall": 1.0,
+        "matched_key_entities": [
+          "次数"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "k1 调小后饱和更快，同一个词出现两三次之后再增加出现次数，得分几乎不再上涨。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c02",
+      "split": "dev",
+      "query": "哪种经典排序方法落地时既不用显卡也不依赖外部向量接口，建索引还快、结果能解释？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "不需要 GPU，不需要 embedding 接口，建索引只要几百毫秒，结果可解释，精确词命中强"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "不需要 GPU，不需要 embedding 接口，建索引只要几百毫秒，结果可解释，精确词命中强",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2090,
+          "char_end": 2137,
+          "line_start": 90,
+          "line_end": 90,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.3,
+        "token_jaccard": 0.193548,
+        "key_entity_recall": 0.5,
+        "matched_key_entities": [
+          "索引",
+          "结果"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "BM25 不需要 GPU 和 embedding 接口，建索引只要几百毫秒，结果可解释且精确词命中强。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c03",
+      "split": "dev",
+      "query": "把查询和文档拼成一个输入逐对打分的结构，和两边分开编码再比向量相比，准确度如何？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "精度远高于双塔"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "精度远高于双塔",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 3673,
+          "char_end": 3680,
+          "line_start": 169,
+          "line_end": 169,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "Cross-Encoder 的精度远高于 Bi-Encoder 双塔结构。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c04",
+      "split": "dev",
+      "query": "往向量库记录里附带过滤信息时，能不能塞进字典或列表？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "metadata 的值必须是标量（字符串、数字、布尔），不能是嵌套对象或对象数组。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "metadata 的值必须是标量（字符串、数字、布尔），不能是嵌套对象或对象数组。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1744,
+          "char_end": 1785,
+          "line_start": 76,
+          "line_end": 76,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "partial_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.083333,
+        "token_jaccard": 0.045455,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "不能；metadata 的值必须是标量（字符串、数字、布尔），不能是嵌套对象或对象数组。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c05",
+      "split": "dev",
+      "query": "没给某个状态字段声明合并函数时，后来收到的内容会怎样处理原来的内容？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "新的值直接更新/覆盖旧的值。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "新的值直接更新/覆盖旧的值。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 26123,
+          "char_end": 26137,
+          "line_start": 1235,
+          "line_end": 1235,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "未指定 Reducer 时，新的值直接更新/覆盖旧的值。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c06",
+      "split": "dev",
+      "query": "做分层检索时，小片段和被替换的大段落分别放在哪类存储里？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "文档子块存储在向量数据库中用于对用户问题进行对比；文档父块则存储在内存数据库中，用于子块进行对应查找。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "文档子块存储在向量数据库中用于对用户问题进行对比；文档父块则存储在内存数据库中，用于子块进行对应查找。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 5712,
+          "char_end": 5763,
+          "line_start": 344,
+          "line_end": 344,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "partial_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.076923,
+        "token_jaccard": 0.037037,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "文档子块存储在向量数据库用于对用户问题做对比，文档父块存储在内存数据库用于对应查找。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c07",
+      "split": "dev",
+      "query": "评估生成结果是否切题、有没有直截了当回应用户最初那句话时，指的是哪项关注点？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "答案相关性衡量“答案是否直接回答了用户的问题”，它不关心答案对不对，只关心跑题没有。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "答案相关性衡量“答案是否直接回答了用户的问题”，它不关心答案对不对，只关心跑题没有。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2445,
+          "char_end": 2487,
+          "line_start": 94,
+          "line_end": 94,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.133333,
+        "token_jaccard": 0.08,
+        "key_entity_recall": 0.2,
+        "matched_key_entities": [
+          "用户"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "答案相关性（Answer Relevancy）：不关心答案对不对，只关心是否直接回答了用户的问题、有没有跑题。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c08",
+      "split": "dev",
+      "query": "检查引用是否可靠时，小项目最省事的人工做法遵循哪条核对原则？",
+      "suggested_query_type": "paraphrase",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "小项目可以人工抽检，规则是“每一条引用，翻回原文必须能找到对应句子”。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "RAG评估.md",
+          "span": "小项目可以人工抽检，规则是“每一条引用，翻回原文必须能找到对应句子”。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2800,
+          "char_end": 2835,
+          "line_start": 110,
+          "line_end": 110,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.285714,
+        "token_jaccard": 0.16,
+        "key_entity_recall": 0.4,
+        "matched_key_entities": [
+          "人工",
+          "项目"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "人工抽检每条引用，翻回原文必须能找到对应句子。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c09",
+      "split": "dev",
+      "query": "把 BM25 的长度归一设为完全按长度归一，同时让 Chroma 使用余弦距离，这两个设置各是什么、分别要在什么时候确定？",
+      "suggested_query_type": "multi_hop",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "b = 1 时完全按长度归一，长文档的优势被彻底抹平。"
+        },
+        {
+          "file": "Chroma与向量库.md",
+          "span": "如果要用余弦，必须在创建 collection 时指定 `{\"hnsw:space\": \"cosine\"}`，之后不能改。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "b = 1 时完全按长度归一，长文档的优势被彻底抹平。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1651,
+          "char_end": 1678,
+          "line_start": 68,
+          "line_end": 68,
+          "occurrences": 1
+        },
+        {
+          "file": "Chroma与向量库.md",
+          "span": "如果要用余弦，必须在创建 collection 时指定 `{\"hnsw:space\": \"cosine\"}`，之后不能改。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 3044,
+          "char_end": 3105,
+          "line_start": 139,
+          "line_end": 139,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.263158,
+        "token_jaccard": 0.131579,
+        "key_entity_recall": 0.2,
+        "matched_key_entities": [
+          "余弦",
+          "长度"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "b=1 完全按长度归一；余弦距离必须在创建 collection 时指定 hnsw:space=cosine，之后不能改。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c10",
+      "split": "dev",
+      "query": "同一个 collection 里的向量有哪些一致性要求，违反时分别会发生什么？",
+      "suggested_query_type": "multi_hop",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "同一个 collection 内所有向量维度必须一致，否则写入直接报错。"
+        },
+        {
+          "file": "Chroma与向量库.md",
+          "span": "查询向量和库内向量必须来自同一个模型，混用不同模型的向量，检索结果毫无意义。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "同一个 collection 内所有向量维度必须一致，否则写入直接报错。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 3656,
+          "char_end": 3692,
+          "line_start": 171,
+          "line_end": 171,
+          "occurrences": 1
+        },
+        {
+          "file": "Chroma与向量库.md",
+          "span": "查询向量和库内向量必须来自同一个模型，混用不同模型的向量，检索结果毫无意义。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 3696,
+          "char_end": 3734,
+          "line_start": 172,
+          "line_end": 172,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.3,
+        "token_jaccard": 0.107143,
+        "key_entity_recall": 0.333333,
+        "matched_key_entities": [
+          "collection",
+          "向量"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "同一 collection 内向量维度必须一致，否则写入报错；查询向量与库内向量必须来自同一模型，混用则检索结果无意义。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c11",
+      "split": "dev",
+      "query": "BM25 的两个旋钮分别解决什么偏差：文档长短影响得分、词频无限线性增长？",
+      "suggested_query_type": "multi_hop",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "b = 0.75 是折中：承认长文档更容易命中，但对它做惩罚。"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "k1 控制“词频涨到多快就饱和”。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "b = 0.75 是折中：承认长文档更容易命中，但对它做惩罚。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1679,
+          "char_end": 1710,
+          "line_start": 69,
+          "line_end": 69,
+          "occurrences": 1
+        },
+        {
+          "file": "检索算法.md",
+          "span": "k1 控制“词频涨到多快就饱和”。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1385,
+          "char_end": 1402,
+          "line_start": 56,
+          "line_end": 56,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.142857,
+        "token_jaccard": 0.068966,
+        "key_entity_recall": 0.4,
+        "matched_key_entities": [
+          "文档",
+          "词频"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "b 控制文档长度归一化（默认 0.75 折中，惩罚长文档优势）；k1 控制词频饱和速度。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c12",
+      "split": "dev",
+      "query": "检索阶段漏掉必要依据时，会怎样影响生成答案的完整性与忠实度？",
+      "suggested_query_type": "multi_hop",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "检索器是生成器的基础：Context Recall 和 Context Precision 直接决定了输入给生成器的上下文质量。"
+        },
+        {
+          "file": "随手记.md",
+          "span": "如果上下文不完整（低 Context Recall），生成器可能因缺乏信息而无法给出完整或准确的答案（影响 Answer Relevancy），甚至可能被迫\"猜测\"（影响 Faithfulness）。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "检索器是生成器的基础：Context Recall 和 Context Precision 直接决定了输入给生成器的上下文质量。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 21338,
+          "char_end": 21402,
+          "line_start": 965,
+          "line_end": 965,
+          "occurrences": 1
+        },
+        {
+          "file": "随手记.md",
+          "span": "如果上下文不完整（低 Context Recall），生成器可能因缺乏信息而无法给出完整或准确的答案（影响 Answer Relevancy），甚至可能被迫\"猜测\"（影响 Faithfulness）。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 21638,
+          "char_end": 21738,
+          "line_start": 972,
+          "line_end": 972,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.25,
+        "token_jaccard": 0.075,
+        "key_entity_recall": 0.090909,
+        "matched_key_entities": [
+          "答案"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "检索器质量决定上下文质量；低 Context Recall 会让生成器缺信息而无法完整准确作答，甚至被迫猜测而损害 Faithfulness。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c13",
+      "split": "dev",
+      "query": "人工评估和自动化评估各依赖什么、主要代价分别是什么？",
+      "suggested_query_type": "multi_hop",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "人工智能是RAG评估的基础方法，通过邀请专家或人工评估员对RAG生成的结果进行质量评估。"
+        },
+        {
+          "file": "随手记.md",
+          "span": "自动化评估是当前RAG评估的主流和发展方向。通过利用大型语言模型和相关算法，自动化评估工具能够实现对RAG生成文本的质量评分，从而快速评估模型性能。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "人工智能是RAG评估的基础方法，通过邀请专家或人工评估员对RAG生成的结果进行质量评估。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 19586,
+          "char_end": 19630,
+          "line_start": 879,
+          "line_end": 879,
+          "occurrences": 1
+        },
+        {
+          "file": "随手记.md",
+          "span": "自动化评估是当前RAG评估的主流和发展方向。通过利用大型语言模型和相关算法，自动化评估工具能够实现对RAG生成文本的质量评分，从而快速评估模型性能。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 19708,
+          "char_end": 19782,
+          "line_start": 887,
+          "line_end": 887,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.375,
+        "token_jaccard": 0.078947,
+        "key_entity_recall": 0.058824,
+        "matched_key_entities": [
+          "人工"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": null,
+      "reference_answer": "人工评估靠专家/人工评估员，质量高但耗时费力且受主观性与经验差异限制；自动化评估靠 LLM 与算法快速打分。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c14",
+      "split": "dev",
+      "query": "为什么名次融合里，两路都靠前的中游文档可能比单路冠军更占优势？",
+      "suggested_query_type": "multi_hop",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "k = 0 时，第 1 名得 1 分，第 2 名得 0.5 分，差距很悬殊，单一检索器的第一名会压倒性主导。"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "B 在单路上都不是第一，但两路都靠前，所以总分最高。这就是 RRF 想要的效果。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "k = 0 时，第 1 名得 1 分，第 2 名得 0.5 分，差距很悬殊，单一检索器的第一名会压倒性主导。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 3080,
+          "char_end": 3134,
+          "line_start": 140,
+          "line_end": 140,
+          "occurrences": 1
+        },
+        {
+          "file": "检索算法.md",
+          "span": "B 在单路上都不是第一，但两路都靠前，所以总分最高。这就是 RRF 想要的效果。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 3508,
+          "char_end": 3548,
+          "line_start": 161,
+          "line_end": 161,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "partial_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.230769,
+        "token_jaccard": 0.071429,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "RRF 的 k 平滑压平头部差距；两路都靠前的文档累加名次分更高，因此可能胜过单路第一名。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c15",
+      "split": "dev",
+      "query": "两种编码结构在能否提前建索引和查询成本上有什么根本差别？",
+      "suggested_query_type": "multi_hop",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "叫“双塔”是因为两边独立编码，互相看不到对方。好处是文档可以离线批量编码并建索引，查询时只需要编码一次，再在索引里找最近邻。"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "为什么不能直接用 Cross-Encoder 扫全库：10 万字料 × 500 字文档 = 好几万次模型前向，延迟和成本都不可接受。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "叫“双塔”是因为两边独立编码，互相看不到对方。好处是文档可以离线批量编码并建索引，查询时只需要编码一次，再在索引里找最近邻。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2281,
+          "char_end": 2343,
+          "line_start": 98,
+          "line_end": 98,
+          "occurrences": 1
+        },
+        {
+          "file": "检索算法.md",
+          "span": "为什么不能直接用 Cross-Encoder 扫全库：10 万字料 × 500 字文档 = 好几万次模型前向，延迟和成本都不可接受。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 4036,
+          "char_end": 4102,
+          "line_start": 188,
+          "line_end": 188,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.333333,
+        "token_jaccard": 0.076923,
+        "key_entity_recall": 0.2,
+        "matched_key_entities": [
+          "成本",
+          "索引",
+          "编码"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "Bi-Encoder 两边独立编码，文档可离线批量编码建索引、查询只编码一次；Cross-Encoder 每次查询-文档对都要前向，无法预建索引且延迟成本高。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c16",
+      "split": "dev",
+      "query": "项目在落地混合检索时，为什么 BM25 索引放在内存而不是落盘，以及分词结果要和什么一一对应？",
+      "suggested_query_type": "multi_hop",
+      "suggested_answerability": "answerable",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "BM25 索引不落盘。语料只有几十 KB，启动时用 jieba 切一遍，几百毫秒，放在内存里和 graph 一起传即可。落盘会引入版本同步问题，收益为零。"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "建 BM25 索引的分词结果要和切块结果一一对应，否则名次映射不到原始 Document。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "BM25 索引不落盘。语料只有几十 KB，启动时用 jieba 切一遍，几百毫秒，放在内存里和 graph 一起传即可。落盘会引入版本同步问题，收益为零。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 4300,
+          "char_end": 4377,
+          "line_start": 205,
+          "line_end": 205,
+          "occurrences": 1
+        },
+        {
+          "file": "检索算法.md",
+          "span": "建 BM25 索引的分词结果要和切块结果一一对应，否则名次映射不到原始 Document。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 4381,
+          "char_end": 4426,
+          "line_start": 206,
+          "line_end": 206,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.4375,
+        "token_jaccard": 0.148936,
+        "key_entity_recall": 0.3125,
+        "matched_key_entities": [
+          "bm25",
+          "内存",
+          "分词",
+          "索引",
+          "结果"
+        ]
+      },
+      "answerability_basis": null,
+      "missing_aspects": [],
+      "reference_answer": "语料小、启动分词快，落盘会引入版本同步问题；分词结果必须与切块结果一一对应，否则名次映射不到原始 Document。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c17",
+      "split": "dev",
+      "query": "LangGraph 的 checkpoint 持久化支持哪几种存储后端？",
+      "suggested_query_type": "unanswerable",
+      "suggested_answerability": "unanswerable",
+      "suggested_gold": [],
+      "gold_trace": [],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": "笔记只在 LangGraph 补充中提到持久执行/可从上次中断处恢复，没有介绍 checkpoint 概念或任何存储后端选型。",
+      "missing_aspects": [
+        "checkpoint 持久化支持的具体存储后端列表"
+      ],
+      "reference_answer": "笔记中没有相关内容。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c18",
+      "split": "dev",
+      "query": "这个项目在 API 层使用的请求限流阈值是多少？",
+      "suggested_query_type": "unanswerable",
+      "suggested_answerability": "unanswerable",
+      "suggested_gold": [],
+      "gold_trace": [],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": "notes/*.md 是学习笔记，未记录本项目 API 的限流阈值或 QPS 配额；不能从笔记内容推出具体数值。",
+      "missing_aspects": [
+        "本项目 API 限流阈值/QPS"
+      ],
+      "reference_answer": "笔记中没有相关内容。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c19",
+      "split": "dev",
+      "query": "Chroma 的 HNSW 索引支持哪些类型的 metadata 二级索引？",
+      "suggested_query_type": "unanswerable",
+      "suggested_answerability": "unanswerable",
+      "suggested_gold": [],
+      "gold_trace": [],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": "笔记只说明 metadata filter 的 where 语法及 metadata 值必须是标量，没有讨论 metadata 二级索引类型。",
+      "missing_aspects": [
+        "Chroma HNSW 的 metadata 索引类型列表"
+      ],
+      "reference_answer": "笔记中没有相关内容。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c20",
+      "split": "dev",
+      "query": "RAGAS 的 Faithfulness 评判默认调用哪个裁判模型、temperature 设多少？",
+      "suggested_query_type": "unanswerable",
+      "suggested_answerability": "unanswerable",
+      "suggested_gold": [],
+      "gold_trace": [],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": "笔记只提到 RAGAS 需要 LLM 当裁判且评测时需固定裁判模型，没有给出默认裁判模型名称或 temperature 参数。",
+      "missing_aspects": [
+        "默认裁判模型名称与 temperature 默认值"
+      ],
+      "reference_answer": "笔记中没有相关内容。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c21",
+      "split": "dev",
+      "query": "LangGraph 的人机协作在等待人工审批时，默认超时时间和重试策略是什么？",
+      "suggested_query_type": "unanswerable",
+      "suggested_answerability": "unanswerable",
+      "suggested_gold": [],
+      "gold_trace": [],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": "笔记只说明人机协作可在执行中检查/修改智能体状态并融入人工监督，没有给出等待审批的超时时间或重试策略。",
+      "missing_aspects": [
+        "人工审批等待默认超时与重试策略"
+      ],
+      "reference_answer": "笔记中没有相关内容。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c22",
+      "split": "dev",
+      "query": "这个项目里 Qwen 模型的上下文窗口大小是多少 tokens？",
+      "suggested_query_type": "unanswerable",
+      "suggested_answerability": "unanswerable",
+      "suggested_gold": [],
+      "gold_trace": [],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": "笔记只讨论文本切块常用 token 区间（128-512 等），没有记录本项目 Qwen 模型的上下文窗口大小。",
+      "missing_aspects": [
+        "Qwen 模型上下文窗口 token 数"
+      ],
+      "reference_answer": "笔记中没有相关内容。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c23",
+      "split": "dev",
+      "query": "Chroma 的分布式部署模式支持哪些节点角色？",
+      "suggested_query_type": "unanswerable",
+      "suggested_answerability": "unanswerable",
+      "suggested_gold": [],
+      "gold_trace": [],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": "笔记只介绍本地持久化客户端与内存客户端，没有提及 Chroma 分布式部署或节点角色。",
+      "missing_aspects": [
+        "Chroma 分布式部署的节点角色"
+      ],
+      "reference_answer": "笔记中没有相关内容。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c24",
+      "split": "dev",
+      "query": "这个项目的 Chroma 向量库在生产环境采用的备份与恢复策略是什么？",
+      "suggested_query_type": "unanswerable",
+      "suggested_answerability": "unanswerable",
+      "suggested_gold": [],
+      "gold_trace": [],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": "笔记只说明持久化目录位置及不要手动改/提交 git，没有给出生产备份、快照或恢复流程。",
+      "missing_aspects": [
+        "生产环境 Chroma 备份与恢复策略"
+      ],
+      "reference_answer": "笔记中没有相关内容。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c25",
+      "split": "dev",
+      "query": "BM25 的 b 参数默认值是多少？如果我想在 Elasticsearch 里修改它，对应哪个配置项？",
+      "suggested_query_type": "partial",
+      "suggested_answerability": "partial",
+      "suggested_gold": [
+        {
+          "file": "检索算法.md",
+          "span": "b 控制“文档长短对得分的影响有多大”，取值范围 0 到 1，默认值 0.75。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "检索算法.md",
+          "span": "b 控制“文档长短对得分的影响有多大”，取值范围 0 到 1，默认值 0.75。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 1583,
+          "char_end": 1623,
+          "line_start": 65,
+          "line_end": 65,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.166667,
+        "token_jaccard": 0.08,
+        "key_entity_recall": 0.166667,
+        "matched_key_entities": [
+          "b"
+        ]
+      },
+      "answerability_basis": "notes 检索算法.md 明确给出 b 默认值 0.75，但全库没有 Elasticsearch 配置项相关内容。",
+      "missing_aspects": [
+        "Elasticsearch 中 b 参数对应的配置项名称"
+      ],
+      "reference_answer": "笔记能回答 b 默认值 0.75（并对长文档做惩罚）；笔记没有说明 Elasticsearch 对应的配置项名称。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c26",
+      "split": "dev",
+      "query": "Chroma 的 HNSW 索引里 M 参数控制什么、表里给的默认值是多少？如果只想调整已有 collection 的 M 而不重建向量，笔记里有没有操作步骤？",
+      "suggested_query_type": "partial",
+      "suggested_answerability": "partial",
+      "suggested_gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "M | 每个节点的邻居数量，越大图越密，召回越高、内存越大 | 16"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "M | 每个节点的邻居数量，越大图越密，召回越高、内存越大 | 16",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 2151,
+          "char_end": 2185,
+          "line_start": 95,
+          "line_end": 95,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.05,
+        "token_jaccard": 0.032258,
+        "key_entity_recall": 0.2,
+        "matched_key_entities": [
+          "m"
+        ]
+      },
+      "answerability_basis": "notes Chroma与向量库.md 给出 M 的作用与表格默认值 16，但未提供在线修改已有 collection 的 M 的步骤，且说明默认值随版本变化。",
+      "missing_aspects": [
+        "不重建向量调整已有 collection M 的操作步骤"
+      ],
+      "reference_answer": "笔记能回答 M 控制每个节点的邻居数量、越大图越密召回越高但内存越大，表中默认 16；笔记没有给出不重建向量而调整 M 的操作步骤，并提醒默认值以实际版本为准。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c27",
+      "split": "dev",
+      "query": "RAGAS 的 faithfulness 会把生成答案拆成原子事实逐一核对；如果上下文找不到依据，笔记里给出了计算 faithfulness 的显式公式或 LLM 调用次数吗？",
+      "suggested_query_type": "partial",
+      "suggested_answerability": "partial",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "将生成答案拆解为原子事实（如时间、地点、事件），逐一检查是否能在上下文中找到直接依据"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "将生成答案拆解为原子事实（如时间、地点、事件），逐一检查是否能在上下文中找到直接依据",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 21022,
+          "char_end": 21064,
+          "line_start": 955,
+          "line_end": 955,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.333333,
+        "token_jaccard": 0.225806,
+        "key_entity_recall": 0.5,
+        "matched_key_entities": [
+          "事实",
+          "原子",
+          "答案"
+        ]
+      },
+      "answerability_basis": "notes 随手记.md 描述原子事实拆分与上下文核对方法，但未给出 faithfulness 的显式公式/调用次数。",
+      "missing_aspects": [
+        "Faithfulness 显式评分公式与 LLM 调用次数"
+      ],
+      "reference_answer": "笔记能说明把生成答案拆成原子事实并逐一在上下文找依据；没有给出显式评分公式或具体 LLM 调用次数。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c28",
+      "split": "dev",
+      "query": "上下文压缩里第一种和第三种方案在是否调用大模型、成本速度上有什么区别？笔记里有没有给出它们在中文长文档上的实测延迟数据？",
+      "suggested_query_type": "partial",
+      "suggested_answerability": "partial",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "需要调用大语言模型，计算成本较高，并且处理速度相对较慢。"
+        },
+        {
+          "file": "随手记.md",
+          "span": "计算成本较低，处理速度较快，因为它主要是基于向量计算，而不需要调用大语言模型。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "需要调用大语言模型，计算成本较高，并且处理速度相对较慢。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 10221,
+          "char_end": 10249,
+          "line_start": 556,
+          "line_end": 556,
+          "occurrences": 1
+        },
+        {
+          "file": "随手记.md",
+          "span": "计算成本较低，处理速度较快，因为它主要是基于向量计算，而不需要调用大语言模型。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 11295,
+          "char_end": 11334,
+          "line_start": 609,
+          "line_end": 609,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.130435,
+        "token_jaccard": 0.076923,
+        "key_entity_recall": 0.2,
+        "matched_key_entities": [
+          "模型"
+        ]
+      },
+      "answerability_basis": "notes 随手记.md 说明前两种需调用 LLM、EmbeddingsFilter 不需要且成本低速度快；未提供中文长文档实测延迟数据。",
+      "missing_aspects": [
+        "中文长文档上各压缩方案的实测延迟/成本数据"
+      ],
+      "reference_answer": "第一种 LLMChainExtractor 需要调用 LLM、成本较高速度较慢；第三种 EmbeddingsFilter 基于向量计算、不调用 LLM、成本低速度快；笔记没有实测中文长文档延迟数据。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c29",
+      "split": "dev",
+      "query": "假设性问题索引会为每个块生成几个问题、用什么来检索？它使用的 prompt 模板具体长什么样？",
+      "suggested_query_type": "partial",
+      "suggested_answerability": "partial",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "让LLM为每个块生成3个假设性问题，并将这些问题以向量形式嵌入"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "让LLM为每个块生成3个假设性问题，并将这些问题以向量形式嵌入",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 6171,
+          "char_end": 6202,
+          "line_start": 363,
+          "line_end": 363,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.294118,
+        "token_jaccard": 0.192308,
+        "key_entity_recall": 0.333333,
+        "matched_key_entities": [
+          "假设性",
+          "问题"
+        ]
+      },
+      "answerability_basis": "notes 随手记.md 明确 3 个假设性问题与向量形式嵌入，但没有具体 prompt 模板文本。",
+      "missing_aspects": [
+        "生成假设性问题的 prompt 模板全文"
+      ],
+      "reference_answer": "笔记能回答每个块生成 3 个假设性问题并将其向量化检索；没有给出生成问题的 prompt 模板全文。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c30",
+      "split": "dev",
+      "query": "LangGraph 的生产就绪部署依赖哪类基础设施？官方是否给出了所需的节点数量或资源配额？",
+      "suggested_query_type": "partial",
+      "suggested_answerability": "partial",
+      "suggested_gold": [
+        {
+          "file": "LangGraph补充.md",
+          "span": "利用可扩展的基础设施，自信地部署复杂的智能体系统"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "LangGraph补充.md",
+          "span": "利用可扩展的基础设施，自信地部署复杂的智能体系统",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 293,
+          "char_end": 317,
+          "line_start": 9,
+          "line_end": 9,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.125,
+        "token_jaccard": 0.08,
+        "key_entity_recall": 0.4,
+        "matched_key_entities": [
+          "基础设施",
+          "部署"
+        ]
+      },
+      "answerability_basis": "notes LangGraph补充.md 说明生产就绪部署使用可扩展基础设施，但没有节点数量/资源配额要求。",
+      "missing_aspects": [
+        "生产就绪部署所需节点数量/资源配额"
+      ],
+      "reference_answer": "笔记能回答生产就绪部署依赖可扩展基础设施来处理有状态、长时间运行工作流；没有给出节点数量或资源配额。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c31",
+      "split": "dev",
+      "query": "元数据索引里 SelfQueryRetriever 的自查询机制怎么工作？它支持哪些大模型作为底层？",
+      "suggested_query_type": "partial",
+      "suggested_answerability": "partial",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "通过标签先对文档进行过滤"
+        },
+        {
+          "file": "随手记.md",
+          "span": "结合向量检索进一步定位到最相关的前 K 个知识块"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "通过标签先对文档进行过滤",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 6364,
+          "char_end": 6376,
+          "line_start": 377,
+          "line_end": 377,
+          "occurrences": 1
+        },
+        {
+          "file": "随手记.md",
+          "span": "结合向量检索进一步定位到最相关的前 K 个知识块",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 6378,
+          "char_end": 6402,
+          "line_start": 379,
+          "line_end": 379,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "no_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.0,
+        "token_jaccard": 0.0,
+        "key_entity_recall": 0.0,
+        "matched_key_entities": []
+      },
+      "answerability_basis": "notes 随手记.md 说明元数据索引先按标签过滤再向量检索，并提到 SelfQueryRetriever，但没有支持的大模型清单。",
+      "missing_aspects": [
+        "SelfQueryRetriever 支持的大模型列表"
+      ],
+      "reference_answer": "笔记能回答先按标签过滤、再结合向量检索定位前 K 个知识块；没有列出支持的大模型清单。",
+      "review_status": "review_pending"
+    },
+    {
+      "id": "c32",
+      "split": "dev",
+      "query": "问题分解（Decomposition）如何处理复杂问题？笔记里是否有它在真实用户请求上的效果对比或延迟数据？",
+      "suggested_query_type": "partial",
+      "suggested_answerability": "partial",
+      "suggested_gold": [
+        {
+          "file": "随手记.md",
+          "span": "问题分解（Decomposition）将复杂问题拆分为多个子问题，依次或同步解决所有子问题从而获取最终答案。"
+        }
+      ],
+      "gold_trace": [
+        {
+          "file": "随手记.md",
+          "span": "问题分解（Decomposition）将复杂问题拆分为多个子问题，依次或同步解决所有子问题从而获取最终答案。",
+          "file_exists": true,
+          "span_found_in_note": true,
+          "char_start": 7122,
+          "char_end": 7176,
+          "line_start": 415,
+          "line_end": 415,
+          "occurrences": 1
+        }
+      ],
+      "legacy_type": null,
+      "lexical_anchor_hint": "strong_lexical_anchor",
+      "lexical_overlap": {
+        "query_token_coverage": 0.266667,
+        "token_jaccard": 0.142857,
+        "key_entity_recall": 0.666667,
+        "matched_key_entities": [
+          "decomposition",
+          "问题"
+        ]
+      },
+      "answerability_basis": "notes 随手记.md 描述 Decomposition 的拆分与依次/同步解决思路，但未提供真实用户日志上的效果对比或延迟数据。",
+      "missing_aspects": [
+        "真实用户请求上的效果对比或延迟数据"
+      ],
+      "reference_answer": "笔记能回答问题分解会把复杂问题拆成子问题并依次/同步解决以获取最终答案；没有真实用户请求上的效果对比或延迟数据。",
+      "review_status": "review_pending"
+    }
+  ]
+}

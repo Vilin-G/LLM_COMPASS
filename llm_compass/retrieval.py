@@ -184,13 +184,22 @@ class Reranker(Protocol):
     ) -> list[Document]: ...
 
 
-def _content_tokens(text: str) -> list[str]:
-    tokens = [
+def content_tokens(text: str) -> list[str]:
+    """内容词分词：jieba 小写分词，去标点/空白与停用词，保留技术标识符。
+
+    评测审计（query/gold 词面重合、关键实体）与词面重排共用这一口径，
+    避免审计口径与检索口径不一致。停用词见 ``_STOPWORDS``。
+    """
+
+    return [
         token.lower()
         for token in jieba.lcut(text.lower())
         if _WORD_RE.search(token) and token not in _STOPWORDS
     ]
-    return tokens
+
+
+def _content_tokens(text: str) -> list[str]:
+    return content_tokens(text)
 
 
 class LexicalOverlapReranker:

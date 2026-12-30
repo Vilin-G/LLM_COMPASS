@@ -89,11 +89,19 @@ flowchart TD
 │   ├── indexing.py            # 加载/切块、Chroma 索引版本、状态与安全重建
 │   ├── retrieval.py           # 向量、BM25、RRF、可插拔 rerank 与统一命中定义
 │   ├── service.py             # RAGService 与 LangGraph 图流程
-│   └── evaluation.py          # 评测集校验、Hit/MRR/nDCG/延迟计算
+│   ├── evaluation.py          # 评测集校验、Hit/MRR/nDCG/延迟计算、answerability 分母与拒答/系统错误分离
+│   ├── eval_schema.py         # v3 题集治理 schema、旧格式迁移、gold/chunk/split/frozen 校验
+│   └── audit.py               # 词面/实体重合、近重复、溯源与复核清单
 ├── static/index.html          # 网页聊天界面
 ├── notes/                     # 知识库源文件（Markdown）
 ├── eval/
 │   ├── questions.json         # 60 题分层检索评测集（q01-q30 保留并核对，q31-q60 新增）
+│   ├── questions_governed.json# 治理题集：legacy 60 + 32 道 dev 候选（review_pending，frozen 0）
+│   ├── audit_questions.py     # 题集审计/逐题数据/owner 复核清单生成（支持 --check）
+│   ├── run_governance_eval.py # 分层四路基线（answerability 分母、来源/题型/重合分层）
+│   ├── audit/                 # 审计报告、逐题数据、复核清单、分层基线
+│   ├── FREEZE_RULES.md        # legacy/dev/frozen 冻结规则
+│   ├── README.md              # 评测与题集治理说明（schema/口径/命令）
 │   ├── run_eval.py            # 可复现检索对照评测入口
 │   ├── REPORT.md              # 离线复现评测报告与旧材料口径核对
 │   ├── results/               # 机器可读评测结果（离线/真实 provider 区分存放）
@@ -255,6 +263,8 @@ Windows PowerShell（CI 同等检查的本地版本）：
 .\.venv\Scripts\python.exe -m pip check
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe -X utf8 eval\run_eval.py --backend offline --out eval\results\offline_eval.json --report eval\REPORT.md
+.\.venv\Scripts\python.exe eval\audit_questions.py --check
+.\.venv\Scripts\python.exe eval\run_governance_eval.py --quiet
 ```
 
 Linux / CI（`.github/workflows/ci.yml`，Python 3.12）：
@@ -265,6 +275,8 @@ python -m json.tool eval/questions.json > /dev/null
 python -m pip check
 pytest -q
 python eval/run_eval.py --backend offline --out eval/results/offline_eval.json --report eval/REPORT.md
+python eval/audit_questions.py --check
+python eval/run_governance_eval.py --quiet
 ```
 
 ## 接口说明
@@ -416,6 +428,17 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 - 简历「Hit@4 25/30 → 27/30」对应纯向量 k=4 → 混合 RRF k=4；深挖讲义「Hit@3 24/30 → 25/30」对应纯向量 k=3 → 混合 RRF k=3。两条口径是不同 cutoff，并不互相矛盾。
 - 但历史数字来自旧 provider 嵌入运行；当前环境没有真实 provider 凭据，且题集已扩展到 60 题，**旧 provider 数字未复现**。本仓库不通过倒推或修改 `gold_span`/标准答案来凑数字；离线 30 题子集（q01-q30）当前结果也不等同于历史 provider 结果（见 `eval/REPORT.md`）。要复核旧数字，需在相同笔记/切块/嵌入模型配置下使用真实 provider 重新运行。
 
+### 阶段二：评测体系与题集治理
+
+本阶段先审计题集、治理 schema 与指标分母，不调 RRF、不换 embedding、不做部署压测：
+
+- **题集审计**：`eval/audit/AUDIT_REPORT.md`（汇总）与 `eval/audit/per_question.json`（机器可读逐题数据，含 gold 行号/字符偏移、词面重合、关键实体重合、近重复与校验结果）。原 60 题保留为 `legacy` 基线；审计发现旧题集全部 answerable，缺少 partial/unanswerable/多跳覆盖，且旧 `semantic` 19 题中 14 题仍带明显词面/实体锚点（词面指标仅作提示，不自动判定语义题）。
+- **新 schema 与迁移**：`eval/questions_governed.json` 使用 v3 schema：`query`、`answerability`、`query_type`、`gold` 文档/片段、`reference_answer`、`split`（legacy/dev/frozen）、`review_status`；原 `eval/questions.json` 保持原样，旧格式可通过显式迁移函数兼容。
+- **新候选与人工复核**：新增 32 道候选（paraphrase 8 / multi_hop 8 / unanswerable 8 / partial 8），全部标记 `dev` + `review_pending`，**未标 `human_reviewed`，未进入 frozen**；frozen 当前 0 题，待 owner 人工复核 32 条。复核表格见 `eval/audit/REVIEW_CHECKLIST.md`，规则见 `eval/FREEZE_RULES.md`。
+- **分母与拒答/系统错误分离**：`llm_compass/evaluation.py` 新增按 answerability 分母统计，只有 answerable 且无系统故障的题进入 Hit@k/MRR/nDCG；partial/unanswerable 单列且不混入 Hit@k；系统故障与语义拒答（`INSUFFICIENT_EVIDENCE` 等）分开统计。离线检索基线不运行 LLM grade/生成，因此不伪造“正确拒答率”。
+- **分层基线**：`eval/audit/STRATIFIED_BASELINE.md` / `stratified_baseline.json`；legacy 60 题四路指标与第一阶段离线归档完全一致（vector 38/60、BM25 54/60、hybrid 48/60、hybrid+rerank 50/60 Hit@3）。按旧标签、来源文档、词面重合桶与实体锚点分层后：旧题集确实存在 keyword 锚定嫌疑，BM25 在旧 semantic 子集仍 14/19 领先；但离线向量后端是词特征哈希、不是语义模型，且 0/low 重合是相对 gold_span 而非整个 chunk，因此不能断言 BM25 优势完全来自关键词偏差；dev 低重合 paraphrase 上 BM25 仍领先（候选待复核），最终判定需要真实语义 embedding 与 owner 冻结题集。
+- **测试与文档**：新增 `tests/test_eval_governance.py` 覆盖 schema、gold 引用、split 防串集、answerability 分母、拒答/系统故障分离与历史兼容；详细说明见 `eval/README.md`。
+
 ## 已知限制与后续计划
 
 当前限制：
@@ -425,6 +448,7 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 - 对话没有跨会话的持久记忆；
 - 当前评测只验证检索命中与排序指标，未评估答案正确性、忠实度与引用准确性；
 - 60 题覆盖面仍有限；`hit@k`/MRR/nDCG 不能单独证明最终问答质量；
+- 阶段二新增的 32 道候选尚未经 owner 人工复核，frozen 当前 0 题，尚无最终冻结验收指标；旧 60 题中缺少 partial/unanswerable 与真正低重合语义题；
 - 本阶段不包含 Docker/公网部署、并发压测、Redis 缓存、复杂多智能体或权限系统。
 
 后续计划：
@@ -432,6 +456,7 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 - 在具备真实 provider 凭据后用 `--backend provider` 固定模型版本复测并对比离线基线；
 - 引入真实 Cross-Encoder 重排，实现 `Reranker` 接口并与 `hybrid`/`hybrid+rerank` 同口径对比；
 - 扩充回答质量评测：确定性引用检查、LLM judge 与人工抽检；
+- 由 owner 完成候选人工复核并冻结题集，在真实语义 embedding 下重跑分层验收与拒答/部分回答端到端指标；
 - 支持更多文档格式、会话历史与持久化；
 - 部署为可公开访问的演示服务。
 
@@ -451,3 +476,4 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 | v1.0 | RAG + LangGraph + FastAPI，形成可运行的完整问答应用 |
 | v1.1 | 向量 + BM25 混合检索、RRF 融合与 30 题检索评测集 |
 | v1.2 | 第一阶段工程化：统一应用服务与结构化返回、错误分类与重试/超时、索引配置版本化与安全重建、60 题可复现评测（4 组）、pytest 与 CI |
+| v1.3 | 第二阶段第一部分：题集审计（60 题逐题数据/词面与实体重合/近重复）、v3 schema 与新候选（32 条 review_pending）、answerability 分母与拒答/系统错误分离、分层基线、冻结规则与复核清单（frozen 待 owner 复核） |

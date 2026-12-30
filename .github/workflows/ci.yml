@@ -32,7 +32,9 @@ jobs:
         run: |
           python -m compileall -q app.py api.py llm_compass eval tests scripts
           python -m json.tool eval/questions.json > /dev/null
+          python -m json.tool eval/questions_governed.json > /dev/null
           test "$(python -c 'import json; print(len(json.load(open("eval/questions.json", encoding="utf-8"))))')" = "60"
+          python eval/audit_questions.py --check
 
       - name: Run tests
         run: pytest -q
@@ -56,4 +58,20 @@ jobs:
                   assert a[key] == b[key], (mode, key, a[key], b[key])
           assert "未复现" in open("/tmp/REPORT1.md", encoding="utf-8").read()
           print({m: first["results"][m]["summary"]["hit_at_4"] for m in first["results"]})
+          PY
+          python eval/run_governance_eval.py --quiet --out /tmp/gov_eval.json --report /tmp/GOV_REPORT.md
+          python - <<'PY'
+          import json
+
+          payload = json.load(open("/tmp/gov_eval.json", encoding="utf-8"))
+          assert payload["legacy_compatibility"]["all_legacy_modes_match_stored"] is True
+          assert payload["split_counts"]["frozen"] == 0
+          assert payload["splits"]["dev"]["answerability_counts"]["partial"] == 8
+          assert payload["splits"]["dev"]["answerability_counts"]["unanswerable"] == 8
+          for mode in ("vector", "bm25", "hybrid", "hybrid+rerank"):
+              denominators = payload["splits"]["dev"]["modes"][mode]["summary"]["denominators"]
+              assert denominators["retrieval_hit_k_mrr_ndcg"] == 16
+              assert denominators["partial_total"] == 8
+              assert denominators["unanswerable_total"] == 8
+          print("governance eval ok")
           PY
