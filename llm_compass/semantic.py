@@ -295,9 +295,15 @@ class LocalSemanticEmbeddings(Embeddings):
     def _load_encoder(self) -> Any:
         if self._encoder is not None:
             return self._encoder
-        sentence_transformers = _import_sentence_transformers()
+        # 注入了 model_factory（测试替身）时不导入 sentence-transformers，
+        # 使离线 CI（仅 requirements-dev）也能覆盖加载参数/失败路径（与
+        # cross_encoder.py 同口径）；无工厂时才导入真实类，缺失依赖以
+        # SEMANTIC_DEPENDENCY_MISSING fail-clear。
+        if self._model_factory is not None:
+            factory = self._model_factory
+        else:
+            factory = _import_sentence_transformers().SentenceTransformer
         snapshot = self._resolve_model_path()
-        factory = self._model_factory or sentence_transformers.SentenceTransformer
         try:
             encoder = factory(snapshot, device=self.device, local_files_only=True)
         except CompassError:

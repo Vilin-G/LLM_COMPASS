@@ -205,6 +205,9 @@ def test_semantic_download_failure_is_clear_and_does_not_silently_use_hash():
         embedding_dim=4,
         local_files_only=True,
         snapshot_download_fn=failing_download,
+        # 注入工厂使本用例不依赖本机是否装了 sentence-transformers（CI 仅装 dev 依赖）；
+        # 依赖缺失路径由 test_semantic_dependency_missing_is_explicit 单独覆盖。
+        model_factory=lambda path, **kwargs: FakeEncoder(),
     )
     with pytest.raises(CompassError) as exc_info:
         embeddings.embed_query("semantic probe")
