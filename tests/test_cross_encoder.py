@@ -246,6 +246,9 @@ def test_cross_encoder_model_unavailable_fails_clear_without_lexical_fallback(tm
         revision="rev1",
         local_files_only=True,
         snapshot_download_fn=failing_download,
+        # 注入工厂使本用例不依赖本机是否装了 sentence-transformers（CI 仅装 dev 依赖）；
+        # 依赖缺失路径由 test_cross_encoder_dependency_missing_is_explicit 单独覆盖。
+        model_factory=lambda path, **kwargs: FakeCrossEncoder(),
     )
     with pytest.raises(CompassError) as exc_info:
         missing.load()
@@ -262,6 +265,7 @@ def test_cross_encoder_model_unavailable_fails_clear_without_lexical_fallback(tm
         model_id="fake/model",
         revision="rev1",
         snapshot_download_fn=lambda **kwargs: str(empty_snapshot),
+        model_factory=lambda path, **kwargs: FakeCrossEncoder(),
     )
     with pytest.raises(CompassError) as exc_info:
         incomplete.load()
@@ -271,7 +275,8 @@ def test_cross_encoder_model_unavailable_fails_clear_without_lexical_fallback(tm
     # 默认固定模型权重大小不符（运行期 stat 校验）。
     bad_size_snapshot = _snapshot(tmp_path, weights=b"tiny")
     bad_size = CrossEncoderReranker(
-        snapshot_download_fn=lambda **kwargs: str(bad_size_snapshot)
+        snapshot_download_fn=lambda **kwargs: str(bad_size_snapshot),
+        model_factory=lambda path, **kwargs: FakeCrossEncoder(),
     )
     with pytest.raises(CompassError) as exc_info:
         bad_size.load()

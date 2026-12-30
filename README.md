@@ -21,6 +21,7 @@ LLM Compass 是一个基于个人学习笔记的检索增强生成（RAG）问�
 - **frozen 一次性验收**：frozen 32 题只做一次静态检索最终验收，重复运行被脚本 guard 拒绝；生成式拒答/部分回答未运行真实生成模型时明确标为“未评测”，不伪造。
 - **三态证据门（第五阶段）**：`grade` 门由二元 yes/no 扩展为逐事实判定的 yes/partial/no——模型逐条判定必要事实（supported/missing/conflict、是否关键/决定性、证据引用），代码硬校验直接证据真实性后按确定性规则决策（选中 `gap_aware`：决定性事实缺失即拒答，即使覆盖率达标；部分回答只答有据部分并声明缺口）。`POST /ask` 附加返回 `answerability`、`evidence_coverage`、`evidence_gaps`、`fact_judgments`（旧字段不变）；模式由 `EVIDENCE_GATE_MODE` 控制（`gap_aware` 默认，`threshold_0.4/0.5/0.6`/`legacy` 为对照）。独立 phase5 dev（`phase5-dev-v1`，machine_reviewed，30 题逐事实标注）离线对照：gap_aware 30/30 与理想一致，固定 0.5 为 29/30、0.6 与二元为 21/30；真实模型冒烟（dev 分层 5 题）已运行：正常回答 2、正确拒答 1，p01 误拒经归因为语义检索未召回（含数值 chunk 未进 top-3）而非判定错误；p13 生成层缺口声明数值泄露已做验收修正——partial 生成改为结构化输入 + 输出侧证据校验 + 单次有界修复/确定性模板降级，真实单题复验两次泄露均被拦截、模板答案 judge faithfulness=supported，行为诚实记 `partial_template_fallback`（旧“恰当部分回答 1”在严格口径下撤回）；独立验收留待 owner 确认后另行冻结，详见 `eval/PHASE5_EVIDENCE_GATE.md` 第 7.1 节。
 - **单管理员安全基线（第五阶段 B）**：Web 登录/登出、服务端可撤销会话、PBKDF2 高迭代独立 salt 密码哈希、单独随机 API bearer token（哈希存储）、登录/问答固定窗口限流、提示注入确定性护栏；`SECURITY_MODE`/`AUTH_REQUIRED` 默认 `auto`（本机 loopback 开发免登录，不破坏 pytest/CLI/fake 压测），Docker 与非 loopback 绑定强制 `required` 且未配置管理员哈希时 `/readyz` 以 `AUTH_NOT_CONFIGURED` fail-closed（503）。未登录 API 401、页面跳登录、`metrics`/健康详情严格脱敏。初始化、威胁矩阵与边界见 `SECURITY.md`。
+- **真实 Cross-Encoder 重排（第五阶段 C，显式 opt-in，默认不启用）**：新增可插拔真实本地 Cross-Encoder 重排（`BAAI/bge-reranker-base` @ `2cfc18c9415c912f9d8155881c133215df768a70`，MIT，278M 参数/1.11GB 权重，中英，CPU `predict` 句对打分），由 `RERANK_BACKEND=none|lexical|cross_encoder` 控制（默认 `none` = 既有生产路径，不加载模型、不因未下载权重失败）；指定 `cross_encoder` 且依赖/模型/输出不可用时以 `RERANK_*` 错误 fail-clear，绝不静默回退词面重排。rerank 不进入向量索引指纹，切换策略不重建索引。在新建独立 `phase5-rerank-dev-v1`（32 题，machine_reviewed，未评测过任何 reranker；phase2 dev 只作次级复现）上预登记对比的结论是**默认禁用**：Cross-Encoder 相对无重排 hybrid 的 nDCG@3 0.8814→0.9276、Hit@3 持平 23/24，但关键词 nDCG@3 0.9539 未达到 BM25 1.0000−0.02 的预登记保护线，且逐题纯重排约 4.1s（加载 2.26s、RSS 差约 1383MiB），质量不优于 35ms 的 lexical（24/24、0.9484）；详见 `eval/PHASE5_RERANK_REPORT.md`。
 - **测试与 CI**：pytest 覆盖核心检索/图流程、API 正常与异常、配置校验、超时重试边界、空库/无结果/证据不足、索引配置变化；GitHub Actions 执行编译检查、pytest 与离线评测复现检查。
 
 ## 界面
@@ -45,8 +46,8 @@ LLM Compass 是一个基于个人学习笔记的检索增强生成（RAG）问�
 
 - 语言与运行时：Python 3.12（`.python-version`、CI 与本地一致）
 - 编排框架：LangChain、LangGraph
-- 检索：Chroma 稠密向量检索、jieba + BM25 稀疏检索、RRF 倒数排名融合、可插拔 rerank 接口（内置本地确定性词面重排示例）
-- 模型服务：OpenAI 兼容接口（聊天模型、嵌入模型）；本地 CPU 真实语义 Embedding 可选（`sentence-transformers` + `BAAI/bge-small-zh-v1.5`，模型缓存在用户目录，不进工作树）
+- 检索：Chroma 稠密向量检索、jieba + BM25 稀疏检索、RRF 倒数排名融合、可插拔 rerank 接口（内置本地确定性词面重排；可选真实本地 Cross-Encoder 重排 `BAAI/bge-reranker-base`，显式 opt-in 且默认不启用）
+- 模型服务：OpenAI 兼容接口（聊天模型、嵌入模型）；本地 CPU 真实语义 Embedding 可选（`sentence-transformers` + `BAAI/bge-small-zh-v1.5`，模型缓存在用户目录，不进工作树）；本地 CPU 真实 Cross-Encoder 重排可选（同栈 `sentence-transformers` CrossEncoder，权重缓存在用户目录，不进工作树）
 - Web 服务：FastAPI + Uvicorn
 - 前端：原生 HTML / CSS / JavaScript
 - 配置管理：python-dotenv + 启动校验
@@ -91,6 +92,7 @@ flowchart TD
 │   ├── providers.py           # Chat/Embedding 客户端、超时与有限重试
 │   ├── offline.py             # 离线确定性哈希嵌入（评测/测试用，不是语义模型）
 │   ├── semantic.py            # 本地真实语义嵌入（固定模型/revision/指令/归一化/超时/错误边界）
+│   ├── cross_encoder.py       # 本地真实 Cross-Encoder 重排（固定模型/revision/batch/max_length/超时/输出校验；不可用 fail-clear）
 │   ├── indexing.py            # 加载/切块、Chroma 索引版本、状态与安全重建
 │   ├── retrieval.py           # 向量、BM25、RRF、可插拔 rerank 与统一命中定义
 │   ├── service.py             # RAGService 与 LangGraph 图流程（端到端超时/并发背压）+ 三态证据门接入
@@ -128,6 +130,12 @@ flowchart TD
 │   ├── run_phase5_gate_eval.py   # 第五阶段三态门离线规则对照（确定性模拟，不调用 LLM）
 │   ├── PHASE5_EVIDENCE_GATE.md   # 第五阶段设计/治理/选择理由/边界与真实模型状态
 │   ├── PHASE5_GATE_EVAL_REPORT.md # 离线对照指标与失败例（脚本生成）
+│   ├── questions_phase5_rerank_dev.json # 第五阶段 C 独立 rerank dev（phase5-rerank-dev-v1，32 题，machine_reviewed；不进入治理题集 sha）
+│   ├── build_phase5_rerank_dev.py # 生成 rerank dev 与 owner 抽检对照（eval/audit/PHASE5_RERANK_DEV_REVIEW.md）
+│   ├── experiments/phase5_rerank_search_space.json # 运行前登记的有限候选与选择守门（融合参数不搜索）
+│   ├── run_phase5_rerank_eval.py # 第五阶段 C 真实 Cross-Encoder 对照评测（主 dev 选择；phase2 dev 只作次级复现）
+│   ├── download_rerank_model.py  # 下载/校验固定 revision Cross-Encoder 模型（用户缓存，失败报错）
+│   ├── PHASE5_RERANK_REPORT.md   # 第五阶段 C 完整报告：模型/治理/预登记/质量×延迟/坏例审查/最终建议（脚本生成）
 │   ├── run_eval.py            # 可复现检索对照评测入口
 │   ├── REPORT.md              # 离线复现评测报告与旧材料口径核对
 │   ├── FROZEN_ACCEPTANCE.md   # frozen 一次性最终验收报告
@@ -143,6 +151,7 @@ flowchart TD
 ├── requirements.txt           # 顶层依赖固定版本
 ├── requirements-dev.txt       # 测试依赖
 ├── requirements-semantic.txt  # 可选真实语义后端固定依赖（sentence-transformers/torch/transformers 等）
+├── requirements-rerank.txt    # 可选真实 Cross-Encoder 重排依赖（同上栈的固定版本入口）
 ├── requirements.lock          # 当前环境完整依赖快照（含语义依赖，可选严格复现）
 ├── .env.example               # 环境变量模板
 └── 复盘复盘.md                # 开发过程记录与问题复盘
@@ -225,6 +234,15 @@ cp .env.example .env
 | `SEMANTIC_TIMEOUT_SECONDS` | 可选，单次语义推理超时（0.1~300） | `60` |
 | `SEMANTIC_CACHE_DIR` | 可选，模型缓存目录（默认 Hugging Face 用户缓存；勿放工作树） | 空 |
 | `SEMANTIC_LOCAL_FILES_ONLY` | 可选，只读本地缓存，不联网下载 | `0` |
+| `RERANK_BACKEND` | 可选重排后端：`none`（默认，不重排）/`lexical`（确定性词面）/`cross_encoder`（真实本地模型，显式 opt-in） | `none` |
+| `RERANK_MODEL_ID` | 可选，Cross-Encoder 模型 ID（固定默认） | `BAAI/bge-reranker-base` |
+| `RERANK_MODEL_REVISION` | 可选，固定 Hugging Face revision | `2cfc18c9415c912f9d8155881c133215df768a70` |
+| `RERANK_DEVICE` | 可选，`cpu`（默认）/`cuda`/`auto` | `cpu` |
+| `RERANK_BATCH_SIZE` | 可选，批量打分大小（1~128） | `32` |
+| `RERANK_MAX_LENGTH` | 可选，句对最大序列长度（16~512，模型上限 512） | `512` |
+| `RERANK_TIMEOUT_SECONDS` | 可选，单次重排推理超时（0.1~300；cross_encoder 时须小于端到端超时） | `30` |
+| `RERANK_CACHE_DIR` | 可选，模型缓存目录（默认 Hugging Face 用户缓存；勿放工作树） | 空 |
+| `RERANK_LOCAL_FILES_ONLY` | 可选，只读本地缓存，不联网下载 | `0` |
 | `SECURITY_MODE` | 第五阶段 B 认证模式：`auto`（默认，已配置凭据或非 loopback 绑定时强制）/ `required`（总是强制，Docker 默认）/ `disabled`（仅本机开发） | `auto` |
 | `AUTH_REQUIRED` | 可选显式覆盖（`1`/`0`），设置后覆盖 `SECURITY_MODE` | 空 |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD_HASH` | 管理员用户名与 PBKDF2 密码哈希（本机 `scripts/hash_admin_password.py` 生成；明文密码字段 `ADMIN_PASSWORD` 仅备选且不推荐长期使用） | `admin` / 空 |
@@ -415,6 +433,12 @@ python eval/run_governance_eval.py --quiet
 | `SEMANTIC_MODEL_INCOMPATIBLE` | 409 | 否 | 模型输出维度/权重大小或 sha256 与固定规格不一致 |
 | `SEMANTIC_INFERENCE_TIMEOUT` | 504 | 是 | 语义推理超过 `SEMANTIC_TIMEOUT_SECONDS`；不回退 hash |
 | `SEMANTIC_INFERENCE_FAILED` | 502 | 否 | 语义模型推理失败或输出形状异常 |
+| `RERANK_DEPENDENCY_MISSING` | 503 | 否 | 缺少 `sentence-transformers` 等依赖；提示安装 `requirements-rerank.txt`，不回退 lexical |
+| `RERANK_MODEL_DOWNLOAD_FAILED` | 503 | 是 | 固定 revision Cross-Encoder 模型下载/本地缓存读取失败；不回退 lexical |
+| `RERANK_MODEL_LOAD_FAILED` | 503 | 否 | Cross-Encoder 快照不完整或权重加载失败 |
+| `RERANK_MODEL_INCOMPATIBLE` | 409 | 否 | Cross-Encoder 权重大小与固定规格不一致 |
+| `RERANK_INFERENCE_TIMEOUT` | 504 | 是 | 重排推理超过 `RERANK_TIMEOUT_SECONDS`；不回退 lexical |
+| `RERANK_INFERENCE_FAILED` | 502 | 否 | Cross-Encoder 推理失败或输出数量/有限性异常 |
 | `INDEX_READ_FAILED` | 500 | 否 | 打开/读取笔记或 Chroma 索引失败 |
 | `INDEX_WRITE_FAILED` | 500 | 否 | 创建/写入/校验索引失败；不会把残缺索引标记为 ready |
 | `INDEX_INCOMPATIBLE` | 409 | 否 | 索引 schema 或嵌入/chunk/距离配置与当前不兼容，需要重建 |
@@ -445,6 +469,8 @@ Chroma collection metadata 记录：
 - `compass_notes_fingerprint`：排序后的 `notes/*.md` 文件名与内容哈希；
 - `compass_chunk_count`：期望 chunk 数，用于校验写入完整性；
 - 兼容性摘要字段（embedding backend/model、chunk 参数、distance space；semantic 还记录 revision/指令/归一化/维度/依赖版本，变更时触发 `INDEX_INCOMPATIBLE` 并列出 `changed_fields`）。
+
+rerank 配置故意**不在**索引指纹中：重排只在查询期读取已索引 chunk 并重新排序，不改变向量值/维度/距离。切换 `RERANK_BACKEND` 或 Cross-Encoder 模型不改变 `compass_config_fingerprint`、不触发 `INDEX_INCOMPATIBLE`，也不要求全量重建向量索引（有回归测试锁定：`tests/test_cross_encoder.py::test_rerank_config_does_not_change_index_fingerprint`）。
 
 行为：
 
@@ -684,6 +710,17 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 - **预登记对照**（`eval/experiments/phase5_gate_search_space.json`，运行前登记）：legacy 二元、纯覆盖率 0.4/0.5/0.6 与 `gap_aware`（必要事实+关键缺口）五候选，离线确定性模拟（hash 嵌入 hybrid top-3，逐事实判定为检索证据对 gold 的确定性对照，不调用 LLM）。结果：gap_aware 与理想 grade 一致 30/30，0.4/0.5 为 29/30（漏 p22 类低覆盖但决定性有据的部分回答），0.6 与 legacy 为 21/30（partial 全过度拒答）；answerable 规则误拒与 unanswerable 违规均为 0，另 3 题不一致来自检索失败（p06/p09/p19 决定性事实未召回）单独归因。**不宣称 0.5 最优**：固定阈值有“覆盖率达标但缺决定性结论仍放行”的结构盲区（规则层测试证明，本次检索分布未实例化），且数值含义随事实拆解粒度漂移。
 - **真实模型冒烟已运行（dev 分层 5 题 + p13 修复单题复验）**：正常回答 2（judge correct/supported）、正确拒答 1、误拒 1（p01 语义检索未召回含数值 chunk，判定与证据相符）；p13 门判定 2/2 正确但生成两次泄露无依据数值（缺口声明句含迁移数值 1.5），输出校验拦截、约束修复未果后确定性模板降级（judge faithfulness=supported，行为记 `partial_template_fallback`，不冒充自由生成恰当；修复增量 chat +1,045 tokens）。未新建独立验收集、未复用旧 frozen 再评，停在 dev；离线（规则，n=30）与真实（判定+生成）口径不可混用，详见主报告第 7/7.1 节。
 
+### 第五阶段 C：真实 Cross-Encoder 重排专项验证（结论：默认不启用）
+
+完整报告见 `eval/PHASE5_RERANK_REPORT.md`（脚本生成），机器可读结果见 `eval/results/phase5_rerank_dev_results.json`，预登记见 `eval/experiments/phase5_rerank_search_space.json`（在本报告任何数字产生前登记并先行提交 `518fad2`）。
+
+- **实现（可插拔、显式 opt-in）**：`llm_compass/cross_encoder.py` 的 `CrossEncoderReranker` 实现既有 `Reranker` 协议，固定模型 `BAAI/bge-reranker-base` @ `2cfc18c9415c912f9d8155881c133215df768a70`（MIT，中英，`XLMRobertaForSequenceClassification` 278M 参数；`model.safetensors` 1,112,206,140 bytes，sha256 `ced967c4…33fbd`，下载脚本 `eval/download_rerank_model.py` 全量校验，snapshot 只下必需文件；对照候选 v2-m3 为 568M/2.27GB，未采用的理由只依据元数据）。无指令前缀，CPU、`batch_size=32`、`max_length=512`、score 为模型默认 sigmoid（单调、不影响排序）；依赖与语义后端同栈（`requirements-rerank.txt` → `requirements-semantic.txt` 固定版本）。服务/CLI/API 统一由 `RERANK_BACKEND=none|lexical|cross_encoder` 控制（默认 `none` 不加载模型；指定 `cross_encoder` 时服务启动急切加载、不可用以 `RERANK_*` fail-clear 且不回退 lexical——API 层体现为 `startup_error` → `/readyz` 503）。单次重排推理超时须小于端到端请求超时。rerank 不进入向量索引指纹（见上文索引版本小节；`--rebuild-index` 不需要重排模型）。
+- **数据治理**：phase2 dev（d01–d32）已用于融合搜索/选型且 lexical 改善题号等结论已观测，故不作本阶段选择集（只作次级复现）；新建 `phase5-rerank-dev-v1` 32 题（answerable 24 = keyword/paraphrase/multi_hop 各 8，partial 4，unanswerable 4；全部 `machine_reviewed` 非人工审核）作主选择集，与治理题集及 phase5 证据门 dev 隔离（最大 query 相似度 0.329、gold 无子串重叠），不进入旧治理题集 sha。frozen 零触碰；未做真实 provider smoke（端到端由注入式替身回归测试覆盖），不构造人工冻结集。
+- **主 dev 质量（answerable n=24；partial/unanswerable 不进 Hit 分母）**：BM25 Hit@3 23、nDCG@3 0.9067；语义 vector 20、0.7192；语义 hybrid（无重排）23、0.8814；lexical rerank **24、0.9484**（35ms）；Cross-Encoder k20 23、0.9276（4022ms）、k10 23（Hit@4 24）、nDCG@3 0.9276（2055ms）。相对无重排 hybrid：Hit@3/4 净 0（仅名次改善 r04/r09/r10/r14、名次受损 r05 仍命中），nDCG@3 +0.0462；相对 lexical：Hit@3/4 净 −1（r17：融合名次 [6,1]，lexical 救回至完整 rank 3，Cross-Encoder k20 未救回、k10 rank 4；r05 关键词 gold 由第 1 降为第 2 仍命中）。分层：paraphrase 上 Cross-Encoder/lexical 均 8/8 且 nDCG@3 1.000（优于 hybrid 0.862）；multi_hop 上 Cross-Encoder 与 hybrid 同为 7/8、0.829（BM25/lexical 8/8、0.845）；keyword 上三者 Hit@3 均 8/8，但 nDCG@3：BM25 1.000、lexical 1.000、hybrid 与 Cross-Encoder 均 0.9539（Cross-Encoder 未改变 hybrid 的关键词排序）。partial 支持证据 Hit@4 四路均为 1.000（n=4，饱和不具区分度）；`system_errors` 全 0；生成式拒答/部分回答未评测。注意新 dev 整体偏易（BM25 23/24 高于 phase2 dev 的 20/24、keyword 子集 BM25 nDCG 达 1.000 饱和），跨 dev 数值不可直接横比。
+- **守门判定（预登记，失败即禁用）**：nDCG@3 严格提升 ✓、Hit@3 不降 ✓、keyword Hit@3 保护 ✓、**keyword nDCG@3 保护 ✗（0.9539 < BM25 1.0000 − 0.02）** → 总守门未通过。需注意这条失败有结构性成分（与第二阶段同一机理：hybrid 本身已低于 BM25 关键词上限）；但即使豁免该项，Cross-Encoder 在主 dev 上仍不优于 lexical（Hit −1、nDCG −0.0208）而延迟约 115 倍、另加一次性加载 2255ms 与 RSS 差约 1383MiB（873MB→2323MB，语义模型已加载的前提下粗测；权重 1.11GB），性价比不成立。次级复现集（phase2 dev，n=24，不参与选择）方向一致：Cross-Encoder k20 Hit@3 21、nDCG@3 0.7411（vs hybrid 20、0.6061；vs lexical 22、0.7366），改善 d20 无受损，但延迟同为约 4004ms。
+- **最终建议：`disabled`（保持默认 `RERANK_BACKEND=none`）**。实现保留为显式 opt-in 能力（未来如换更小/更快 reranker、GPU 部署或新 dev 版本重新登记时再议），本次不默认启用、不改生产默认行为；lexical 与无重排路径保持不变。注：生产现行默认检索本为无重排 hybrid，`lexical` 亦为显式可选基线，本阶段未改变二者。脚本连跑 3 次质量指标完全一致（延迟如实波动：纯重排加载 2255–2271ms、20 句对 mean 约 4031–4135ms）。
+- **复现**：`python eval/download_rerank_model.py` 后 `python eval/run_phase5_rerank_eval.py --semantic-local-files-only --rerank-local-files-only --include-phase2-dev-secondary`（`--rerank-cache-dir` 可指向既有缓存）。测试：`tests/test_cross_encoder.py`（mock predict 边界/无效输出/超时/启动 fail-clear/索引指纹不含 rerank，14 例；真实模型用例默认 skip，`COMPASS_RUN_REAL_RERANK_TESTS=1` 本机已缓存时运行，CI 不下载权重）。
+
 ## 已知限制与后续计划
 
 当前限制：
@@ -694,14 +731,14 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 - 答案正确性、忠实度与引用准确性已在第四阶段评测（LLM judge 为模型评审、引用为文件级确定性口径）；二元 grade 门无法表达“部分回答”的问题已在第五阶段 A 以三态证据门 + 独立 phase5 dev 处理（离线规则对照完成；真实冒烟 n=5 已运行，判定质量小样本一致但生成层有泄露瑕疵，大样本复测待后续阶段，见第五阶段 A 小节），不得用 frozen 结果调参；
 - `dev` 32 题由 worker 基于 notes 原文生成并通过自动校验（`machine_reviewed`），**不是 owner 人工审核**；其结果只用于开发迭代，不作为最终验收；`frozen` 32 题由 owner 整体确认（`reviewed_by=Vilin-G`，2026-12-30），不是逐题逐字段重审；legacy 60 题保持 `legacy_unreviewed`；
 - 关键词硬约束下 dev 无可采用的语义融合配置，按预登记规则保留 BM25；这是真实负结果，不强行上线；semantic hybrid+rerank 的 answerable nDCG@3 虽更高但 keyword nDCG@3 退化触发约束，如需改变约束或引入加权融合，需重新登记 dev 实验版本；
-- `hybrid+rerank` 使用本地确定性词面重排示例，不是 Cross-Encoder 语义重排模型；语义推理延迟/内存/首次加载成本见 `eval/PHASE2_RETRIEVAL.md`（CPU ~12.5s 首次加载+建索引）；
+- 真实 Cross-Encoder 重排已实现并完成专项验证，但按预登记守门**默认不启用**（keyword nDCG 保护未过且 CPU 延迟约 4s/题、质量不优于 lexical，见第五阶段 C 小节与 `eval/PHASE5_RERANK_REPORT.md`）；生产默认仍为无重排 hybrid，lexical 为可选确定性基线，Cross-Encoder 仅经 `RERANK_BACKEND=cross_encoder` 显式启用；
 - frozen 正式离线基线（`hash-embed-v1`）与第二阶段第二部分真实语义 frozen 一次性验收结果分别记录，不能混用分母或后端口径；
 - 本阶段不包含 Docker/公网部署、并发压测、Redis 缓存、复杂多智能体或权限系统。
 
 后续计划：
 
 - 云端 provider 嵌入检索可用 `--backend provider` 在具备凭据后固定模型版本复测并对比离线基线（第四阶段生成式评测使用本地语义检索，未覆盖此项）；
-- 引入真实 Cross-Encoder 重排，实现 `Reranker` 接口并与 `hybrid`/`hybrid+rerank` 同口径对比；如需改进关键词排序约束，应重新登记新的 dev 实验版本并保留本次负结果；
+- Cross-Encoder 已实现并验证（默认禁用，保留负结果）；如未来引入更小/更快的 reranker、GPU 推理或调整关键词约束口径，必须重新登记新的 dev 实验版本，不得复用本次已看结果直接改守门上线；
 - 改进 partial 处理：为 grade 门引入“部分证据是否足以部分回答”的中间状态，并先在新 dev 上登记实验验证（不得用已评 frozen 调阈值）；回答质量评测可再增加人工抽检校准 LLM judge；
 - 若需修改 frozen 题目，递增 `dataset_version` 并从 dev 重新复核，旧 frozen 保留为历史版本；同版本 frozen 只允许已记录的一次最终验收；
 - 支持更多文档格式、会话历史与持久化；
@@ -727,3 +764,4 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 | v1.4 | 第二阶段第二部分：owner 整体确认 32 道新候选并冻结为 frozen（Vilin-G / 2026-12-30）、冻结记录与自动校验、frozen 正式离线检索基线（answerable Hit@3/4、MRR、nDCG；partial/unanswerable 与 system_error 分离且不伪造拒答）、legacy 60 保持 legacy_unreviewed、dev 为空及后续调参需另建开发集说明 |
 | v1.5 | 第二阶段第二部分：独立 dev 32 题（machine_reviewed，dev/frozen 隔离校验）、本地 CPU 真实语义 Embedding（BAAI/bge-small-zh-v1.5 固定 revision/指令/归一化/依赖与错误边界）、dev 全量基线与错例归因、预登记有限融合参数实验（真实负结果：关键词硬约束下保留 BM25）、frozen 一次性最终验收（重复运行被拒）与生成式拒答未评测声明 |
 | 第四阶段（phase4-real-e2e 分支） | 真实模型接入与端到端评测：OpenAI 兼容别名与生成参数（temperature/max_tokens/seed）、token usage 统计、真实 `RAGService` 问答链路、拒答/部分回答/系统错误分离、固定 rubric LLM judge 与确定性引用指标；dev 冒烟 5 题 + frozen 32 一次性生成式验收（unanswerable 8/8 正确拒答、answerable 正常回答 12/14、partial 8/8 完全拒答暴露二元 grade 门限制、2 题生成超时），逐题证据与 token/延迟报告见 `eval/PHASE4_REAL_EVAL.md` |
+| 第五阶段 C（phase5-cross-encoder 分支） | 真实 Cross-Encoder 重排专项验证：可插拔真实本地 Cross-Encoder（BAAI/bge-reranker-base 固定 revision，显式 opt-in、默认不启用、不可用 fail-clear 且不进索引指纹）、新建独立 phase5-rerank-dev 预登记对照（相对无重排 hybrid nDCG@3 提升但 keyword 保护未过、质量不优于 lexical 且 CPU 约 4s/题）→ 按预登记守门保留负结果、默认禁用，报告见 `eval/PHASE5_RERANK_REPORT.md` |

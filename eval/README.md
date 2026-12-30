@@ -30,6 +30,11 @@
 | `eval/results/phase2_dev_results.json` / `phase2_dev_selection.json` | dev 机器可读结果与选择结果（含逐题证据） |
 | `eval/FROZEN_ACCEPTANCE.md` / `eval/results/phase2_frozen_acceptance.json` | frozen 一次性最终验收报告与机器可读记录 |
 | `llm_compass/semantic.py` / `eval/download_semantic_model.py` | 本地真实语义嵌入后端、固定模型下载校验与错误边界 |
+| `llm_compass/cross_encoder.py` / `eval/download_rerank_model.py` | 本地真实 Cross-Encoder 重排后端（固定模型/revision/错误边界）、固定模型下载校验（第五阶段 C） |
+| `eval/questions_phase5_rerank_dev.json` | 第五阶段 C 独立 rerank dev（`phase5-rerank-dev-v1`，32 题，machine_reviewed；不进入治理题集 sha） |
+| `eval/build_phase5_rerank_dev.py` / `eval/audit/PHASE5_RERANK_DEV_REVIEW.md` | 生成 rerank dev 与 owner 抽检对照（逐题文件:行号） |
+| `eval/experiments/phase5_rerank_search_space.json` | **运行前登记**的有限候选（6 配置，融合参数不搜索）与选择守门 |
+| `eval/run_phase5_rerank_eval.py` / `eval/PHASE5_RERANK_REPORT.md` / `eval/results/phase5_rerank_dev_results.json` | 第五阶段 C 真实 Cross-Encoder 对照评测、完整报告与机器可读结果（逐题证据/归因/延迟与内存粗测） |
 | `llm_compass/experiments.py` / `eval/retrieval_harness.py` | @3 指标、归因、选择规则、逐题检索 harness |
 | `eval/run_phase2_experiments.py` / `eval/run_frozen_acceptance.py` | dev 实验入口（拒绝 frozen）与 frozen 一次性验收入口（重复运行被拒绝） |
 
@@ -132,6 +137,8 @@ python -m pytest -q
 
 `tests/test_phase2_retrieval.py` 覆盖：dev/frozen 隔离校验（共享 id/query/gold、近重复、machine_reviewed 不可入 frozen）、错例归因各类别、融合配置选择规则的硬约束/平手/负结果、预登记有限搜索空间、逐题候选/融合/重排/延迟证据、frozen 一次性验收 guard。
 
+`tests/test_cross_encoder.py`（第五阶段 C 新增 14 例）覆盖：rerank 配置解析/越界与超时兼容、rerank 不进入索引指纹、mock CrossEncoder 的 predict 句对/排序/空候选/空查询、无效输出（数量/NaN/Inf/非数值）与推理失败、推理超时、依赖缺失/下载失败/快照不完整/权重大小不符/工厂加载失败的 fail-clear（不回退 lexical）、服务默认 none 与显式 `cross_encoder` opt-in 及启动期不可用报错、harness 注入。真实模型用例默认 skip（`COMPASS_RUN_REAL_RERANK_TESTS=1` 且本机已缓存固定 revision 时运行；CI 不安装语义栈、不下载权重）。
+
 ## 8. 第二阶段第二部分：Dev 实验、真实语义 Embedding 与 frozen 一次性验收
 
 - **Dev 集**：`d01`–`d32` 共 32 题（keyword 8 / paraphrase 8 / multi_hop 8 / partial 4 / unanswerable 4），`machine_reviewed`，worker 基于 notes 原文构造；自动 schema/gold/chunk/split 隔离校验通过，dev/frozen 无共享 id/query/gold、最大跨 split query 相似度 0.227273 < 0.8。**不是 owner 人工审核**。
@@ -165,4 +172,23 @@ python eval/run_frozen_acceptance.py --semantic-local-files-only   # 冻结后�
 python eval/build_phase5_dev.py          # 生成题集与抽检对照（校验失败即报错）
 python eval/run_phase5_gate_eval.py      # 离线规则对照（确定性，无网络）
 python -m pytest tests/test_evidence_gate.py tests/test_phase5_dev.py -q
+```
+
+## 10. 第五阶段 C：真实 Cross-Encoder 重排专项验证
+
+完整报告见 `eval/PHASE5_RERANK_REPORT.md`，结果 `eval/results/phase5_rerank_dev_results.json`，预登记 `eval/experiments/phase5_rerank_search_space.json`（结果产生前登记并先行提交）。
+
+- **独立新集（主选择集）**：`eval/questions_phase5_rerank_dev.json`（`phase5-rerank-dev-v1`，32 题：answerable 24 = keyword/paraphrase/multi_hop 各 8，partial 4，unanswerable 4），全部 `machine_reviewed`、非人工审核；与 legacy/dev/frozen（124 题）及 phase5 证据门 dev（30 题）隔离校验通过（最大 query 相似度 0.329，gold 无重复/子串重叠），不进入旧治理题集 sha，frozen 零触碰。生成：`eval/build_phase5_rerank_dev.py`（抽检对照 `eval/audit/PHASE5_RERANK_DEV_REVIEW.md`）。
+- **为什么新建**：phase2 dev（d01–d32）已用于第二阶段融合参数搜索/选型，关键词约束数值与 lexical 改善题号均已观测；再用它在 lexical 与 Cross-Encoder 间选择会复用已观测结果（方法污染）。故 phase2 dev 只作次级复现（同口径报告，不参与选择）。
+- **模型（真实）**：`BAAI/bge-reranker-base` @ `2cfc18c9415c912f9d8155881c133215df768a70`（MIT，中英，278M 参数，`model.safetensors` 1,112,206,140 bytes / sha256 `ced967c4…33fbd`，CPU、无指令、batch 32、max_length 512）；对照候选 v2-m3（568M/2.27GB，Apache-2.0）仅按元数据未采用。权重只进用户缓存（`eval/download_rerank_model.py` 下载校验），不可用时 `RERANK_*` fail-clear、不回退 lexical；rerank 不进索引指纹。
+- **预登记有限候选（6 配置，融合参数固定 candidate_k=20/rrf_k=60 不搜索）**：BM25、语义 vector、语义 hybrid（无重排）、hybrid+lexical、hybrid+CrossEncoder k20（主候选）、k10（敏感性对照）。守门（运行前声明）：主候选相对无重排 hybrid 的 nDCG@3 严格提升、Hit@3 不降，keyword Hit@3 ≥ BM25 且 nDCG@3 ≥ BM25−0.02，新增受损题逐题审查。
+- **主 dev 结果（answerable n=24；分母不与 partial/unanswerable 混算）**：BM25 23/24、nDCG@3 0.9067；语义 vector 20/24、0.7192；无重排 hybrid 23/24、0.8814；lexical 24/24、0.9484（约 35ms）；Cross-Encoder k20 23/24、0.9276（约 4022ms）、k10 Hit@3 23/Hit@4 24、nDCG@3 0.9276（约 2055ms）。相对 hybrid 无 Hit@3/4 受损（仅名次改善 r04/r09/r10/r14、名次受损 r05）；相对 lexical 受损 r17（融合名次 [6,1]，lexical 救回至 3，k20 未救回、k10 第 4），r05 gold 由 1→2 仍命中。分层：paraphrase Cross/lexical 均 8/8、1.000；multi_hop Cross 7/8、0.829（BM25/lexical 8/8、0.845）；keyword 三者均 8/8 Hit@3，nDCG@3 BM25/lexical 1.000、hybrid/Cross 均 0.9539。partial 支持证据 Hit@4 均为 1.000（n=4）；system_errors 全 0；生成式指标未评测。新 dev 整体偏易（keyword 饱和），与 phase2 dev 数值不可横比。
+- **守门与建议（负结果，默认禁用）**：nDCG@3 提升 ✓、Hit@3 不降 ✓、keyword Hit@3 ✓、**keyword nDCG@3 保护 ✗（0.9539 < 1.0000−0.02）→ 总守门未通过**；且质量不优于 lexical 而延迟约 115 倍（加载 2255ms、纯重排 20 句对 mean 约 4135ms/p50 4134ms/p95 4787ms、RSS 差约 1383MiB 粗测）。次级复现（phase2 dev，n=24）：Cross k20 21/24、0.7411 vs hybrid 20/24、0.6061 vs lexical 22/24、0.7366，方向一致但不参与选择。最终建议 `disabled`：保持 `RERANK_BACKEND=none` 默认，Cross-Encoder 代码保留为显式 opt-in。脚本连跑 3 次质量指标完全一致（延迟如实波动），离线/治理评测产物未被改写。
+- **复现**：
+
+```bash
+python eval/build_phase5_rerank_dev.py      # 生成题集与抽检对照（校验失败即报错）
+python eval/download_rerank_model.py        # 下载/校验固定 Cross-Encoder revision（用户缓存）
+python eval/run_phase5_rerank_eval.py --semantic-local-files-only --rerank-local-files-only --include-phase2-dev-secondary
+python -m pytest tests/test_cross_encoder.py -q
 ```

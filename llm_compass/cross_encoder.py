@@ -351,9 +351,14 @@ class CrossEncoderReranker:
     def _load_encoder(self) -> Any:
         if self._encoder is not None:
             return self._encoder
-        cross_encoder_cls = _import_cross_encoder()
+        # 注入了 model_factory（测试替身）时不导入 sentence-transformers，
+        # 使离线 CI（仅 requirements-dev）也能覆盖加载参数/失败路径；
+        # 无工厂时才导入真实类，缺失依赖以 RERANK_DEPENDENCY_MISSING fail-clear。
+        if self._model_factory is not None:
+            factory = self._model_factory
+        else:
+            factory = _import_cross_encoder()
         snapshot = self._resolve_model_path()
-        factory = self._model_factory or cross_encoder_cls
         device_arg = None if self.device == "auto" else self.device
         try:
             encoder = factory(
