@@ -52,6 +52,13 @@ ERROR_SPECS: dict[str, ErrorSpec] = {
     "SEMANTIC_MODEL_INCOMPATIBLE": _spec(409, False, "语义模型与配置不兼容"),
     "SEMANTIC_INFERENCE_TIMEOUT": _spec(504, True, "语义推理超时"),
     "SEMANTIC_INFERENCE_FAILED": _spec(502, False, "语义推理失败"),
+    # 本地真实 Cross-Encoder 重排（显式 opt-in；不可用时 fail-clear，不回退词面重排）
+    "RERANK_DEPENDENCY_MISSING": _spec(503, False, "Cross-Encoder 重排依赖缺失"),
+    "RERANK_MODEL_DOWNLOAD_FAILED": _spec(503, True, "Cross-Encoder 模型下载失败"),
+    "RERANK_MODEL_LOAD_FAILED": _spec(503, False, "Cross-Encoder 模型加载失败"),
+    "RERANK_MODEL_INCOMPATIBLE": _spec(409, False, "Cross-Encoder 模型与固定规格不兼容"),
+    "RERANK_INFERENCE_TIMEOUT": _spec(504, True, "Cross-Encoder 重排推理超时"),
+    "RERANK_INFERENCE_FAILED": _spec(502, False, "Cross-Encoder 重排推理失败"),
     # 语义结果（HTTP 200）
     "OK": _spec(200, False, "OK"),
     "EMPTY_KNOWLEDGE_BASE": _spec(200, False, "知识库为空"),

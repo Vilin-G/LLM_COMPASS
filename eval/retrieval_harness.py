@@ -146,6 +146,7 @@ def build_retriever_for_config(
     split_docs: Sequence[Document],
     bm25: Any,
     params: Mapping[str, Any],
+    reranker: Any | None = None,
 ) -> Any:
     candidate_k = int(params.get("candidate_k", 20))
     rrf_k = int(params.get("rrf_k", 60))
@@ -163,9 +164,13 @@ def build_retriever_for_config(
         if mode == "hybrid":
             return hybrid
         rerank_input_k = int(params.get("rerank_input_k", candidate_k))
+        # reranker 未显式传入时保持既有缺省（确定性词面）；Cross-Encoder
+        # 必须由调用方显式注入已加载实例，harness 不做任何静默回退。
+        if reranker is not None and not hasattr(reranker, "name"):
+            raise ValueError("reranker 必须实现 Reranker 协议（含 name 与 rerank 方法）")
         return RerankedRetriever(
             hybrid,
-            LexicalOverlapReranker(),
+            reranker or LexicalOverlapReranker(),
             candidate_k=rerank_input_k,
         )
     raise ValueError(f"不支持的检索模式: {mode}")
@@ -182,6 +187,7 @@ def evaluate_mode(
     bm25: Any,
     cutoff: int = 4,
     warmup: bool = True,
+    reranker: Any | None = None,
 ) -> dict[str, Any]:
     """对给定问题集运行一种检索配置并返回逐题证据与汇总。"""
 
@@ -191,7 +197,9 @@ def evaluate_mode(
         split_docs=split_docs,
         bm25=bm25,
         params=params,
+        reranker=reranker,
     )
+    resolved_reranker = getattr(retriever, "reranker", None)
     candidate_k = int(params.get("candidate_k", 20))
     if warmup and questions:
         try:
@@ -310,6 +318,7 @@ def evaluate_mode(
             "gold": evidence,
             "backend": backend,
             "mode": mode,
+            "reranker": getattr(resolved_reranker, "name", None),
             "params": {
                 key: params[key]
                 for key in ("candidate_k", "rrf_k", "rerank_input_k")

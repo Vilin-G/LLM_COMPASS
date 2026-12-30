@@ -16,6 +16,7 @@ from langchain_core.documents import Document
 from langgraph.graph import END, START, StateGraph
 
 from .config import Settings, validate_provider_fields
+from .cross_encoder import build_reranker
 from .errors import CompassError, redact_secrets, reset_request_id, set_request_id
 from .evidence_gate import (
     assess_evidence,
@@ -171,6 +172,7 @@ class RAGService:
         bm25: Any,
         retriever: Retriever,
         index_info: IndexInfo,
+        reranker: Any | None = None,
     ) -> None:
         self.settings = settings
         self.llm = llm
@@ -178,6 +180,8 @@ class RAGService:
         self.vector_store = vector_store
         self.split_docs = split_docs
         self.bm25 = bm25
+        # 实际生效的重排器（默认 None=无重排；注入/配置决定，见 create()）。
+        self.reranker = reranker
         self.retriever = retriever
         self.index_info = index_info
         # 韧性边界：并发上限用信号量+固定大小线程池双重约束，慢依赖不会无界占用线程。
@@ -222,6 +226,7 @@ class RAGService:
         embeddings: Any | None = None,
         rebuild_index: bool = False,
         retriever_mode: str = "hybrid",
+        reranker: Any | None = None,
     ) -> "RAGService":
         # 先做配置校验，避免配置缺失时先写了一半索引再报错。
         if embeddings is None and settings.embedding_backend == "provider":
@@ -233,18 +238,34 @@ class RAGService:
         if llm is None:
             llm = build_chat_model(settings)
 
+        # 重排策略解析（在建索引之前）：rerank 不改变向量索引指纹，索引构建
+        # 不需要重排模型；但 cross_encoder 配置不可用时应在启动阶段 fail-clear
+        # （API 层会把 CompassError 记为 startup_error），而不是等到首个请求。
+        # 显式注入的 reranker（测试/评测 harness）优先于配置。
+        configured_reranker = build_reranker(settings)
+        effective_reranker = reranker if reranker is not None else configured_reranker
+        effective_mode = retriever_mode
+        if effective_mode in {"hybrid", "hybrid+rerank"} and effective_reranker is not None:
+            effective_mode = "hybrid+rerank"
+            if effective_reranker is configured_reranker and hasattr(
+                effective_reranker, "load"
+            ):
+                # 配置驱动的 Cross-Encoder：急切加载，下载/加载失败在此报错。
+                effective_reranker.load()
+
         split_docs = load_and_split(settings)
         vector_store, index_info = IndexManager(settings, embeddings).ensure_index(
             split_docs, rebuild=rebuild_index
         )
         bm25 = build_bm25(split_docs)
         retriever = build_retriever(
-            retriever_mode,
+            effective_mode,
             vector_store=vector_store,
             split_docs=split_docs,
             bm25=bm25,
             candidate_k=settings.candidate_k,
             rrf_k=settings.rrf_k,
+            reranker=effective_reranker,
         )
         return cls(
             settings=settings,
@@ -255,6 +276,7 @@ class RAGService:
             bm25=bm25,
             retriever=retriever,
             index_info=index_info,
+            reranker=effective_reranker,
         )
 
     def _invoke_llm(self, prompt: str) -> str:
@@ -550,6 +572,13 @@ class RAGService:
                 "top_k": self.settings.top_k,
                 "candidate_k": self.settings.candidate_k,
                 "rrf_k": self.settings.rrf_k,
+                "rerank_backend": str(
+                    getattr(self.settings, "rerank_backend", "none")
+                ).lower(),
+                "reranker": (
+                    getattr(getattr(self.retriever, "reranker", None), "name", None)
+                    or getattr(self.reranker, "name", None)
+                ),
                 "evidence_gate_mode": str(
                     getattr(self.settings, "evidence_gate_mode", "gap_aware")
                 ).lower(),

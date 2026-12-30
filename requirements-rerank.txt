@@ -1,0 +1,6 @@
+# 可选真实 Cross-Encoder 重排依赖（CPU，本地 BAAI/bge-reranker-base）
+# 与语义嵌入共用同一套固定依赖栈（sentence-transformers/torch/transformers 等），
+# 不引入新包；CI 不安装本文件，真实模型测试默认跳过。
+# 安装：pip install -r requirements-dev.txt -r requirements-rerank.txt
+# 然后下载固定 revision 模型：python eval/download_rerank_model.py
+-r requirements-semantic.txt

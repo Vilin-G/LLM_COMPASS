@@ -40,6 +40,21 @@ DEFAULT_SEMANTIC_TIMEOUT_SECONDS = 60.0
 DEFAULT_SEMANTIC_EMBEDDING_DIM = 512
 SEMANTIC_DEVICES = ("cpu", "cuda", "auto")
 
+# Cross-Encoder 重排（第五阶段专项；显式 opt-in，默认关闭）。
+# rerank 是查询期行为，不产生/改变向量，只对已召回候选重新排序，因此
+# 故意不进入 index_config()/config_fingerprint()：切换 rerank 策略不需要
+# 也不应该触发向量索引全量重建或 INDEX_INCOMPATIBLE（见 index_config 注释）。
+DEFAULT_RERANK_BACKEND = "none"
+RERANK_BACKENDS = ("none", "lexical", "cross_encoder")
+DEFAULT_RERANK_MODEL_ID = "BAAI/bge-reranker-base"
+DEFAULT_RERANK_MODEL_REVISION = "2cfc18c9415c912f9d8155881c133215df768a70"
+DEFAULT_RERANK_DEVICE = "cpu"
+DEFAULT_RERANK_BATCH_SIZE = 32
+DEFAULT_RERANK_MAX_LENGTH = 512
+DEFAULT_RERANK_TIMEOUT_SECONDS = 30.0
+RERANK_DEVICES = SEMANTIC_DEVICES
+DEFAULT_RERANK_CANDIDATE_K = DEFAULT_CANDIDATE_K
+
 EMBEDDING_BACKENDS = ("provider", "offline", "semantic")
 DISTANCE_SPACES = ("l2", "cosine")
 # 三态证据门模式（规则见 llm_compass/evidence_gate.py；此处复制取值避免循环导入）。
@@ -117,6 +132,21 @@ class Settings:
     semantic_cache_dir: str = ""
     semantic_local_files_only: bool = False
     semantic_embedding_dim: int = DEFAULT_SEMANTIC_EMBEDDING_DIM
+    # Cross-Encoder 重排（显式 opt-in）：
+    # - "none"（默认）：与既有生产路径一致（hybrid 无重排），不加载任何重排模型，
+    #   本地未下载 Cross-Encoder 权重也不会导致启动失败；
+    # - "lexical"：本地确定性词面重排（LexicalOverlapReranker，评测基线）；
+    # - "cross_encoder"：真实本地 Cross-Encoder 模型；不可用时以 RERANK_* 错误
+    #   fail-clear，绝不静默回退 lexical/hash。
+    rerank_backend: str = DEFAULT_RERANK_BACKEND
+    rerank_model_id: str = DEFAULT_RERANK_MODEL_ID
+    rerank_model_revision: str = DEFAULT_RERANK_MODEL_REVISION
+    rerank_device: str = DEFAULT_RERANK_DEVICE
+    rerank_batch_size: int = DEFAULT_RERANK_BATCH_SIZE
+    rerank_max_length: int = DEFAULT_RERANK_MAX_LENGTH
+    rerank_timeout: float = DEFAULT_RERANK_TIMEOUT_SECONDS
+    rerank_cache_dir: str = ""
+    rerank_local_files_only: bool = False
     llm_timeout: float = 20.0
     llm_max_retries: int = 1
     # 真实生成参数（第四阶段评测时固定记录）：temperature 默认 0，max_tokens=0 表示不显式设置。
@@ -208,7 +238,13 @@ class Settings:
         return cls(**values)
 
     def index_config(self) -> dict[str, Any]:
-        """影响向量索引兼容性的全部配置。"""
+        """影响向量索引兼容性的全部配置。
+
+        rerank_* 配置故意不在此处：重排只读取已索引 chunk 并在查询期
+        重新排序，不改变向量值/维度/距离。切换 rerank_backend 或 Cross-Encoder
+        模型不得改变 config_fingerprint、不得触发 INDEX_INCOMPATIBLE，
+        不得错误地要求全量重建向量索引（有回归测试锁定这一点）。
+        """
 
         config: dict[str, Any] = {
             "schema_version": INDEX_SCHEMA_VERSION,
@@ -274,6 +310,16 @@ class Settings:
             "max_concurrent_requests": self.max_concurrent_requests,
             "max_request_body_bytes": self.max_request_body_bytes,
             "evidence_gate_mode": self.evidence_gate_mode,
+            # rerank 摘要（非密钥；健康检查仅在已登录/未启用认证时返回详情）：
+            # 记录当前生效策略与固定模型 revision，便于排障时确认未静默回退。
+            "rerank_backend": str(self.rerank_backend).lower(),
+            "rerank_model_id": self.rerank_model_id,
+            "rerank_model_revision": (
+                self.rerank_model_revision
+                if str(self.rerank_backend).lower() == "cross_encoder"
+                else None
+            ),
+            "rerank_device": str(self.rerank_device).lower(),
             "security_mode": str(self.security_mode).lower(),
             "auth_configured": bool(self.admin_password_hash or self.admin_api_token_hash),
             "trusted_proxy_headers": bool(self.trusted_proxy_headers),
@@ -580,6 +626,69 @@ class Settings:
                 cache_path = BASE_DIR / cache_path
             semantic_cache_dir = str(cache_path)
 
+        # ---- Cross-Encoder 重排（显式 opt-in，默认 none 不加载模型） ----
+        rerank_backend = (get("RERANK_BACKEND") or DEFAULT_RERANK_BACKEND).lower()
+        if rerank_backend not in RERANK_BACKENDS:
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"RERANK_BACKEND={rerank_backend!r} 不受支持，只能是 "
+                + " / ".join(RERANK_BACKENDS),
+                details={"field": "RERANK_BACKEND", "allowed": list(RERANK_BACKENDS)},
+                hint="默认 none（不重排）；lexical 为确定性词面重排；cross_encoder 为真实本地 Cross-Encoder（需先下载固定 revision 模型）。",
+            )
+        rerank_model_id = get("RERANK_MODEL_ID") or DEFAULT_RERANK_MODEL_ID
+        rerank_model_revision = (
+            get("RERANK_MODEL_REVISION") or DEFAULT_RERANK_MODEL_REVISION
+        )
+        rerank_device = (get("RERANK_DEVICE") or DEFAULT_RERANK_DEVICE).lower()
+        if rerank_device not in RERANK_DEVICES:
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"RERANK_DEVICE={rerank_device!r} 不受支持，只能是 "
+                + " / ".join(RERANK_DEVICES),
+                details={"field": "RERANK_DEVICE", "allowed": list(RERANK_DEVICES)},
+                hint="本机 CPU 运行请保持默认 cpu；无 GPU 时不要设为 cuda。",
+            )
+        rerank_batch_size = parse_int(
+            "RERANK_BATCH_SIZE", DEFAULT_RERANK_BATCH_SIZE, minimum=1, maximum=128
+        )
+        rerank_max_length = parse_int(
+            "RERANK_MAX_LENGTH", DEFAULT_RERANK_MAX_LENGTH, minimum=16, maximum=512
+        )
+        rerank_timeout = parse_float(
+            "RERANK_TIMEOUT_SECONDS",
+            DEFAULT_RERANK_TIMEOUT_SECONDS,
+            minimum=0.1,
+            maximum=300.0,
+        )
+        # 重排单次超时必须小于端到端请求超时（若已启用），否则全局
+        # REQUEST_TIMEOUT 会先触发而使 rerank 超时错误不可达、语义含糊。
+        if (
+            rerank_backend == "cross_encoder"
+            and request_timeout > 0
+            and rerank_timeout >= request_timeout
+        ):
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"RERANK_TIMEOUT_SECONDS={rerank_timeout:g} 必须小于 "
+                f"API_REQUEST_TIMEOUT_SECONDS={request_timeout:g}",
+                details={
+                    "field": "RERANK_TIMEOUT_SECONDS",
+                    "value": rerank_timeout,
+                    "request_timeout_seconds": request_timeout,
+                },
+                hint="请调小 RERANK_TIMEOUT_SECONDS，或调大 API_REQUEST_TIMEOUT_SECONDS（0 表示禁用端到端超时）。",
+            )
+        rerank_local_files_only = parse_bool(
+            "RERANK_LOCAL_FILES_ONLY", False
+        )
+        rerank_cache_dir = get("RERANK_CACHE_DIR")
+        if rerank_cache_dir:
+            cache_path = Path(rerank_cache_dir)
+            if not cache_path.is_absolute():
+                cache_path = BASE_DIR / cache_path
+            rerank_cache_dir = str(cache_path)
+
         # ---- 第五阶段 B 单管理员安全基线配置 ----
         security_mode = (get("SECURITY_MODE") or "auto").lower()
         if security_mode not in {"auto", "required", "disabled"}:
@@ -720,6 +829,15 @@ class Settings:
             semantic_cache_dir=semantic_cache_dir,
             semantic_local_files_only=semantic_local_files_only,
             llm_timeout=llm_timeout,
+            rerank_backend=rerank_backend,
+            rerank_model_id=rerank_model_id,
+            rerank_model_revision=rerank_model_revision,
+            rerank_device=rerank_device,
+            rerank_batch_size=rerank_batch_size,
+            rerank_max_length=rerank_max_length,
+            rerank_timeout=rerank_timeout,
+            rerank_cache_dir=rerank_cache_dir,
+            rerank_local_files_only=rerank_local_files_only,
             llm_max_retries=llm_max_retries,
             llm_temperature=llm_temperature,
             llm_max_tokens=llm_max_tokens,
@@ -914,6 +1032,64 @@ def validate_provider_fields(
                 "CONFIG_INVALID",
                 f"semantic_batch_size={settings.semantic_batch_size} 超出允许范围 [1, 128]",
                 details={"field": "SEMANTIC_BATCH_SIZE"},
+            )
+    # Cross-Encoder 重排（直接构造 Settings 时同样校验；rerank_backend 本身
+    # 任意后端都必须合法，其余字段仅在 cross_encoder 时强制）。
+    if str(settings.rerank_backend).lower() not in RERANK_BACKENDS:
+        raise CompassError(
+            "CONFIG_INVALID",
+            f"rerank_backend={settings.rerank_backend!r} 不受支持",
+            details={"field": "RERANK_BACKEND", "allowed": list(RERANK_BACKENDS)},
+        )
+    if str(settings.rerank_backend).lower() == "cross_encoder":
+        if not str(settings.rerank_model_id).strip():
+            raise CompassError(
+                "CONFIG_INVALID",
+                "cross_encoder 后端需要非空的模型 ID",
+                details={"field": "RERANK_MODEL_ID"},
+                hint=f"默认模型为 {DEFAULT_RERANK_MODEL_ID}。",
+            )
+        if not str(settings.rerank_model_revision).strip():
+            raise CompassError(
+                "CONFIG_INVALID",
+                "cross_encoder 后端必须固定模型 revision",
+                details={"field": "RERANK_MODEL_REVISION"},
+                hint=f"默认固定 revision 为 {DEFAULT_RERANK_MODEL_REVISION}。",
+            )
+        if settings.rerank_device not in RERANK_DEVICES:
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"rerank_device={settings.rerank_device!r} 不受支持",
+                details={"field": "RERANK_DEVICE", "allowed": list(RERANK_DEVICES)},
+            )
+        if not (1 <= int(settings.rerank_batch_size) <= 128):
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"rerank_batch_size={settings.rerank_batch_size} 超出允许范围 [1, 128]",
+                details={"field": "RERANK_BATCH_SIZE"},
+            )
+        if not (16 <= int(settings.rerank_max_length) <= 512):
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"rerank_max_length={settings.rerank_max_length} 超出允许范围 [16, 512]",
+                details={"field": "RERANK_MAX_LENGTH"},
+                hint="固定模型最大序列长度为 512，超过会被截断且超出位置编码能力。",
+            )
+        if not (0.1 <= float(settings.rerank_timeout) <= 300.0):
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"rerank_timeout={settings.rerank_timeout} 超出允许范围 [0.1, 300]",
+                details={"field": "RERANK_TIMEOUT_SECONDS"},
+            )
+        if float(settings.request_timeout_seconds) > 0 and float(
+            settings.rerank_timeout
+        ) >= float(settings.request_timeout_seconds):
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"rerank_timeout={settings.rerank_timeout} 必须小于 "
+                f"request_timeout_seconds={settings.request_timeout_seconds}",
+                details={"field": "RERANK_TIMEOUT_SECONDS"},
+                hint="请调小 RERANK_TIMEOUT_SECONDS，或调大 API_REQUEST_TIMEOUT_SECONDS（0 表示禁用端到端超时）。",
             )
     # 第五阶段 B 安全配置（直接构造 Settings 时同样校验）。
     if str(settings.security_mode).lower() not in {"auto", "required", "disabled"}:

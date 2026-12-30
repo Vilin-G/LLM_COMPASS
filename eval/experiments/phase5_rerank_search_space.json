@@ -1,0 +1,96 @@
+{
+  "config_version": "phase5-rerank-space-v1",
+  "scope": "phase5_rerank_dev_only_primary",
+  "registered_before_results": true,
+  "registered_before_note": "本文件在对 phase5-rerank-dev 运行任何检索评测之前登记。Cross-Encoder 模型选择仅依据 Hugging Face 元数据（许可/语言/体积/CPU 可行性）与 3 个合成句对的加载冒烟（与 dev 题集无关），未在 dev 上比较过任何候选 reranker 的指标。phase2 dev（d01-d32）已有融合实验结论，只作次级复现集，不参与选择。",
+  "notes": [
+    "只允许在新 dev（eval/questions_phase5_rerank_dev.json，machine_reviewed）上做选择；不得用 frozen 或已看过的 phase2 dev 结果拟合/挑选。",
+    "融合参数固定为生产默认 candidate_k=20、rrf_k=60，不做搜索；唯一声明的 Cross-Encoder 候选差异是 rerank_input_k（20 为主候选，10 为敏感性对照）。",
+    "rerank 是查询期行为，不进入向量索引指纹（见 llm_compass/config.py index_config 说明）；切换 rerank 策略不需要重建向量索引。"
+  ],
+  "data": {
+    "dataset": "eval/questions_phase5_rerank_dev.json",
+    "dataset_version": "phase5-rerank-dev-v1",
+    "split": "dev",
+    "review_status": "machine_reviewed",
+    "counts": {"total": 32, "answerable": 24, "partial": 4, "unanswerable": 4},
+    "query_type_counts": {"keyword": 8, "paraphrase": 8, "multi_hop": 8, "partial": 4, "unanswerable": 4},
+    "notes_dir": "notes",
+    "chunk_size": 500,
+    "chunk_overlap": 60,
+    "distance_space": "l2",
+    "cutoff": 4,
+    "primary_cutoff": 3,
+    "candidate_pool_default": 20,
+    "secondary_dataset": "eval/questions_governed.json 的 split=dev（d01-d32，已用于 phase2 融合实验；仅同口径复现，不参与选择）"
+  },
+  "embedding_model": {
+    "backend": "semantic",
+    "model_id": "BAAI/bge-small-zh-v1.5",
+    "revision": "7999e1d3359715c523056ef9478215996d62a620",
+    "query_instruction": "为这个句子生成表示以用于检索相关文章：",
+    "document_instruction": "",
+    "normalize_embeddings": true,
+    "device": "cpu"
+  },
+  "rerank_model": {
+    "backend": "cross_encoder",
+    "model_id": "BAAI/bge-reranker-base",
+    "revision": "2cfc18c9415c912f9d8155881c133215df768a70",
+    "source_url": "https://huggingface.co/BAAI/bge-reranker-base",
+    "license": "MIT",
+    "languages": ["zh", "en"],
+    "architecture": "XLMRobertaForSequenceClassification (278,044,417 参数 + 514 embedding 参数)",
+    "weights_file": "model.safetensors",
+    "weights_size_bytes": 1112206140,
+    "weights_sha256": "ced967c45fd1902eb92716c9ceeca7c95a936770ea9db611f5a841b926e33fbd",
+    "max_length": 512,
+    "instruction": "无指令前缀：以 (query, passage) 句对直接送入 CrossEncoder.predict",
+    "score_activation": "sentence-transformers 6.3.0 对 num_labels=1 默认 sigmoid；为单调变换，不影响排序；apply_softmax=false",
+    "device": "cpu",
+    "batch_size": 32,
+    "timeout_seconds": 30,
+    "alternatives_considered": [
+      {
+        "model_id": "BAAI/bge-reranker-v2-m3",
+        "revision": "953dc6f6f85a1b2dbfca4c34a2796e7dde08d41e",
+        "license": "Apache-2.0",
+        "weights_size_bytes": 2271071852,
+        "decision": "未采用：参数量约 base 的 2 倍（568M）、权重 2.27GB，CPU 延迟预计显著更高；本阶段语料为中文笔记，base 的 zh/en 覆盖已满足。选择依据是体积/许可/语言元数据，不是 dev 指标。"
+      }
+    ]
+  },
+  "baselines": [
+    {"config_id": "bm25", "backend": "none", "mode": "bm25", "reranker": null, "params": {"candidate_k": 20}},
+    {"config_id": "semantic_vector", "backend": "semantic", "mode": "vector", "reranker": null, "params": {"candidate_k": 20}},
+    {"config_id": "semantic_hybrid_no_rerank", "backend": "semantic", "mode": "hybrid", "reranker": null, "params": {"candidate_k": 20, "rrf_k": 60}},
+    {"config_id": "semantic_hybrid_lexical_rerank", "backend": "semantic", "mode": "hybrid+rerank", "reranker": "deterministic-lexical-overlap", "params": {"candidate_k": 20, "rrf_k": 60, "rerank_input_k": 20}}
+  ],
+  "candidates": [
+    {"config_id": "semantic_hybrid_cross_rerank_k20", "backend": "semantic", "mode": "hybrid+rerank", "reranker": "cross-encoder:BAAI/bge-reranker-base@2cfc18c9415c912f9d8155881c133215df768a70", "params": {"candidate_k": 20, "rrf_k": 60, "rerank_input_k": 20}, "role": "primary"},
+    {"config_id": "semantic_hybrid_cross_rerank_k10", "backend": "semantic", "mode": "hybrid+rerank", "reranker": "cross-encoder:BAAI/bge-reranker-base@2cfc18c9415c912f9d8155881c133215df768a70", "params": {"candidate_k": 20, "rrf_k": 60, "rerank_input_k": 10}, "role": "sensitivity_only"}
+  ],
+  "selection_rule": {
+    "primary_candidate": "semantic_hybrid_cross_rerank_k20",
+    "reference": "semantic_hybrid_no_rerank（同一候选池、无重排）",
+    "gate": {
+      "ndcg_at_3": "主候选 answerable nDCG@3 严格大于无重排 hybrid",
+      "hit_at_3": "主候选 answerable Hit@3 不低于无重排 hybrid（允许持平，不允许下降）",
+      "keyword_protection": "主候选 keyword Hit@3 >= BM25 keyword Hit@3 且 keyword nDCG@3 >= BM25 keyword nDCG@3 - 0.02（沿用 phase2 预登记的关键词硬约束口径）",
+      "harmed_review": "相对无重排 hybrid 新增 Hit@4 受损的 answerable 题必须逐题列出并在报告中审查（名次变化、归因类别）；存在受损题时报告必须说明是否仍建议启用及理由，不自动 veto，但不得隐瞒"
+    },
+    "adoption": "仅当主候选 k20 通过以上全部 gate 才建议默认启用 Cross-Encoder；k10 只是敏感性对照，即使 k10 通过而 k20 未通过，也不据此启用（防止在两个已看结果的候选间事后挑选）。未通过则保留负结果，默认不启用（rerank_backend 默认 none，lexical 保持可选现状不变）。",
+    "descriptive_comparisons": [
+      "semantic_hybrid_cross_rerank_k20 vs semantic_hybrid_no_rerank",
+      "semantic_hybrid_cross_rerank_k20 vs semantic_hybrid_lexical_rerank",
+      "semantic_hybrid_cross_rerank_k10 vs semantic_hybrid_no_rerank",
+      "semantic_hybrid_lexical_rerank vs semantic_hybrid_no_rerank"
+    ],
+    "metrics_reported": "每配置：answerable（n=24）Hit@3/Hit@4/MRR@3/nDCG@3/nDCG@4/gold evidence recall@3/@4 与延迟 mean/p50/p95；按 keyword/paraphrase/multi_hop 分层（各 n=8）；partial 支持证据 Hit@4/recall@4（不进入 Hit@k 分母）；unanswerable 只计数不进入分母；system_errors 单独统计。所有分母不得混成 all-32。"
+  },
+  "latency_memory_protocol": {
+    "load_latency": "单独计时 CrossEncoder 从快照加载到可 predict 的耗时（毫秒），权重已在本机缓存时计入、不含下载。",
+    "rerank_only_latency": "取主 dev 前 16 题的 hybrid 前 20 候选，重复 3 轮逐题计时 reranker.rerank(query, pool, 4)；报告 mean/p50/p95（毫秒）。",
+    "memory": "同一进程内 Cross-Encoder 加载前后 RSS 差值（Windows GetProcessMemoryInfo，粗测）；不可得则报告未测，不编造。"
+  }
+}
