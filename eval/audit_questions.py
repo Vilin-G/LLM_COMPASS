@@ -9,6 +9,7 @@
     AUDIT_REPORT.md            汇总审计报告
     REVIEW_CHECKLIST.md        给 owner 的简明人工复核表格
     review_checklist.json      人工复核清单机器可读版本
+    FREEZE_RECORD.md           冻结记录（reviewed_by/at、整体确认依据、legacy/dev 状态）
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from llm_compass.audit import (  # noqa: E402
     build_audit,
     build_review_checklist_json,
     render_audit_report,
+    render_freeze_record,
     render_review_checklist,
 )
 from llm_compass.eval_schema import load_governed_dataset  # noqa: E402
@@ -47,6 +49,7 @@ def generate(dataset_path: Path, notes_dir: Path, out_dir: Path) -> dict[str, st
             build_review_checklist_json(audit), ensure_ascii=False, indent=2
         )
         + "\n",
+        "FREEZE_RECORD.md": render_freeze_record(audit),
     }
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, content in outputs.items():
@@ -67,9 +70,11 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = _resolve(args.out_dir)
     dataset = load_governed_dataset(dataset_path)
     audit = build_audit(dataset, notes_dir)
-    if audit["summary"]["validation_errors"]:
-        print("题集 schema/gold 校验失败：", file=sys.stderr)
+    if audit["summary"]["validation_errors"] or audit["summary"].get("split_leakage_errors"):
+        print("题集 schema/gold/split 校验失败：", file=sys.stderr)
         for error in audit["summary"]["validation_errors"]:
+            print(f"- {error}", file=sys.stderr)
+        for error in audit["summary"].get("split_leakage_errors", []):
             print(f"- {error}", file=sys.stderr)
         return 2
     outputs = {
@@ -80,6 +85,7 @@ def main(argv: list[str] | None = None) -> int:
             build_review_checklist_json(audit), ensure_ascii=False, indent=2
         )
         + "\n",
+        "FREEZE_RECORD.md": render_freeze_record(audit),
     }
     if args.check:
         mismatched: list[str] = []

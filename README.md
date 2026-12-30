@@ -96,10 +96,10 @@ flowchart TD
 ├── notes/                     # 知识库源文件（Markdown）
 ├── eval/
 │   ├── questions.json         # 60 题分层检索评测集（q01-q30 保留并核对，q31-q60 新增）
-│   ├── questions_governed.json# 治理题集：legacy 60 + 32 道 dev 候选（review_pending，frozen 0）
-│   ├── audit_questions.py     # 题集审计/逐题数据/owner 复核清单生成（支持 --check）
-│   ├── run_governance_eval.py # 分层四路基线（answerability 分母、来源/题型/重合分层）
-│   ├── audit/                 # 审计报告、逐题数据、复核清单、分层基线
+│   ├── questions_governed.json# 治理题集：legacy 60（未重审）+ frozen 32（owner 整体确认）；dev 当前为空
+│   ├── audit_questions.py     # 题集审计/逐题数据/owner 复核清单/冻结记录生成（支持 --check）
+│   ├── run_governance_eval.py # 分层四路基线与 frozen 正式验收检索基线（answerability 分母、来源/题型/重合分层）
+│   ├── audit/                 # 审计报告、逐题数据、复核清单、冻结记录、分层与 frozen 基线
 │   ├── FREEZE_RULES.md        # legacy/dev/frozen 冻结规则
 │   ├── README.md              # 评测与题集治理说明（schema/口径/命令）
 │   ├── run_eval.py            # 可复现检索对照评测入口
@@ -434,9 +434,10 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 
 - **题集审计**：`eval/audit/AUDIT_REPORT.md`（汇总）与 `eval/audit/per_question.json`（机器可读逐题数据，含 gold 行号/字符偏移、词面重合、关键实体重合、近重复与校验结果）。原 60 题保留为 `legacy` 基线；审计发现旧题集全部 answerable，缺少 partial/unanswerable/多跳覆盖，且旧 `semantic` 19 题中 14 题仍带明显词面/实体锚点（词面指标仅作提示，不自动判定语义题）。
 - **新 schema 与迁移**：`eval/questions_governed.json` 使用 v3 schema：`query`、`answerability`、`query_type`、`gold` 文档/片段、`reference_answer`、`split`（legacy/dev/frozen）、`review_status`；原 `eval/questions.json` 保持原样，旧格式可通过显式迁移函数兼容。
-- **新候选与人工复核**：新增 32 道候选（paraphrase 8 / multi_hop 8 / unanswerable 8 / partial 8），全部标记 `dev` + `review_pending`，**未标 `human_reviewed`，未进入 frozen**；frozen 当前 0 题，待 owner 人工复核 32 条。复核表格见 `eval/audit/REVIEW_CHECKLIST.md`，规则见 `eval/FREEZE_RULES.md`。
+- **新候选与 owner 整体确认冻结**：32 道候选（`c01`–`c32`；query_type：paraphrase 8 / multi_hop 8 / partial 8 / unanswerable 8；answerability：answerable 16 / partial 8 / unanswerable 8）经 owner 整体确认（原话“我大致看过了，没什么问题感觉”；协调者记录为对 32 道新候选的整体确认，不含 legacy 60 逐题重审）后，全部标记 `split=frozen`、`review_status=human_reviewed`、`reviewed_by=Vilin-G`、`reviewed_at=2026-12-30`、`review_scope=holistic_32_candidates`，保留原 query/gold/query_type/answerability 不变。冻结前自动 schema/gold 原文/chunk/split 隔离校验全部通过（错误数 0）。`dev` 当前为空，后续调参需另建开发集，不得直接拿 frozen 调参。冻结记录见 `eval/audit/FREEZE_RECORD.md`，复核清单见 `eval/audit/REVIEW_CHECKLIST.md`，规则见 `eval/FREEZE_RULES.md`；legacy 60 保持 `legacy_unreviewed`。
 - **分母与拒答/系统错误分离**：`llm_compass/evaluation.py` 新增按 answerability 分母统计，只有 answerable 且无系统故障的题进入 Hit@k/MRR/nDCG；partial/unanswerable 单列且不混入 Hit@k；系统故障与语义拒答（`INSUFFICIENT_EVIDENCE` 等）分开统计。离线检索基线不运行 LLM grade/生成，因此不伪造“正确拒答率”。
-- **分层基线**：`eval/audit/STRATIFIED_BASELINE.md` / `stratified_baseline.json`；legacy 60 题四路指标与第一阶段离线归档完全一致（vector 38/60、BM25 54/60、hybrid 48/60、hybrid+rerank 50/60 Hit@3）。按旧标签、来源文档、词面重合桶与实体锚点分层后：旧题集确实存在 keyword 锚定嫌疑，BM25 在旧 semantic 子集仍 14/19 领先；但离线向量后端是词特征哈希、不是语义模型，且 0/low 重合是相对 gold_span 而非整个 chunk，因此不能断言 BM25 优势完全来自关键词偏差；dev 低重合 paraphrase 上 BM25 仍领先（候选待复核），最终判定需要真实语义 embedding 与 owner 冻结题集。
+- **分层基线与 frozen 正式验收基线**：`eval/audit/STRATIFIED_BASELINE.md` / `stratified_baseline.json`；legacy 60 题四路指标与第一阶段离线归档完全一致（vector 38/60、BM25 54/60、hybrid 48/60、hybrid+rerank 50/60 Hit@3）。按旧标签、来源文档、词面重合桶与实体锚点分层后：旧题集确实存在 keyword 锚定嫌疑，BM25 在旧 semantic 子集仍 14/19 领先；但离线向量后端是词特征哈希、不是语义模型，且 0/low 重合是相对 gold_span 而非整个 chunk，因此不能断言 BM25 优势完全来自关键词偏差。
+- **Frozen 基线与拒答边界**：frozen 32 题在 answerable 分母（16 题）上的离线静态检索结果（仅检索规则口径，非生成式验收）：vector Hit@3 5/16、Hit@4 7/16、MRR 0.3438、nDCG 0.3663；BM25 10/16、11/16、0.4948、0.5433；hybrid 7/16、9/16、0.3958、0.4370；hybrid+rerank 8/16、11/16、0.4427、0.5034。partial 8 题单列支持证据 retrieval（Support Hit@4 0.750~0.875），不进入 Hit@k；unanswerable 8 题不进入 Hit@k。该基线不运行 LLM grade/生成，partial/unanswerable 的生成式拒答/处理指标标注“未评测”，不伪造；`system_errors` 单独统计（本次 0 条）。
 - **测试与文档**：新增 `tests/test_eval_governance.py` 覆盖 schema、gold 引用、split 防串集、answerability 分母、拒答/系统故障分离与历史兼容；详细说明见 `eval/README.md`。
 
 ## 已知限制与后续计划
@@ -448,7 +449,8 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 - 对话没有跨会话的持久记忆；
 - 当前评测只验证检索命中与排序指标，未评估答案正确性、忠实度与引用准确性；
 - 60 题覆盖面仍有限；`hit@k`/MRR/nDCG 不能单独证明最终问答质量；
-- 阶段二新增的 32 道候选尚未经 owner 人工复核，frozen 当前 0 题，尚无最终冻结验收指标；旧 60 题中缺少 partial/unanswerable 与真正低重合语义题；
+- 阶段二 frozen 32 题由 owner 整体确认（`reviewed_by=Vilin-G`，2026-12-30），不是逐题逐字段重审；legacy 60 题保持 `legacy_unreviewed`，未纳入本次确认；`dev` 当前为空，后续调参需另建开发集；
+- frozen 正式基线目前仅为离线检索静态规则口径（`hash-embed-v1`），未运行生成模型；partial/unanswerable 的生成式拒答/处理质量尚未评测；旧 60 题中缺少 partial/unanswerable 与真正低重合语义题；
 - 本阶段不包含 Docker/公网部署、并发压测、Redis 缓存、复杂多智能体或权限系统。
 
 后续计划：
@@ -456,7 +458,7 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 - 在具备真实 provider 凭据后用 `--backend provider` 固定模型版本复测并对比离线基线；
 - 引入真实 Cross-Encoder 重排，实现 `Reranker` 接口并与 `hybrid`/`hybrid+rerank` 同口径对比；
 - 扩充回答质量评测：确定性引用检查、LLM judge 与人工抽检；
-- 由 owner 完成候选人工复核并冻结题集，在真实语义 embedding 下重跑分层验收与拒答/部分回答端到端指标；
+- 另建新的 `dev` 开发集用于后续参数/策略迭代（不得使用 frozen 调参）；在真实语义 embedding 与真实生成模型下重跑 frozen 端到端验收、拒答/部分回答指标；若需修改 frozen 题目，递增 `dataset_version` 并从 dev 重新复核，旧 frozen 保留为历史版本；
 - 支持更多文档格式、会话历史与持久化；
 - 部署为可公开访问的演示服务。
 
@@ -477,3 +479,4 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 | v1.1 | 向量 + BM25 混合检索、RRF 融合与 30 题检索评测集 |
 | v1.2 | 第一阶段工程化：统一应用服务与结构化返回、错误分类与重试/超时、索引配置版本化与安全重建、60 题可复现评测（4 组）、pytest 与 CI |
 | v1.3 | 第二阶段第一部分：题集审计（60 题逐题数据/词面与实体重合/近重复）、v3 schema 与新候选（32 条 review_pending）、answerability 分母与拒答/系统错误分离、分层基线、冻结规则与复核清单（frozen 待 owner 复核） |
+| v1.4 | 第二阶段第二部分：owner 整体确认 32 道新候选并冻结为 frozen（Vilin-G / 2026-12-30）、冻结记录与自动校验、frozen 正式离线检索基线（answerable Hit@3/4、MRR、nDCG；partial/unanswerable 与 system_error 分离且不伪造拒答）、legacy 60 保持 legacy_unreviewed、dev 为空及后续调参需另建开发集说明 |

@@ -1,14 +1,21 @@
 {
   "schema_version": "llm-compass-question-set-v3",
-  "dataset_version": "phase2-governance-v1",
-  "description": "LLM Compass 评测题集治理数据：原 60 题保持 legacy 基线；32 道新增候选覆盖低词面重合改写、多跳、不可回答、部分可回答，全部为 worker_generated_candidate + review_pending + dev，等待 owner 人工复核后才会进入 frozen。",
+  "dataset_version": "phase2-frozen-v1",
+  "description": "LLM Compass 评测题集治理数据：原 60 题保持 legacy 历史基线（legacy_unreviewed，未重审）；32 道新候选（c01–c32）经 owner Vilin-G 于 2026-12-30 整体确认后冻结为 frozen（review_status=human_reviewed），保留原 query/gold/query_type/answerability 不变；dev 当前为空，后续调参需另建开发集，不得使用 frozen 调参。",
   "legacy_source_file": "eval/questions.json",
   "legacy_source_sha256": "ace077a908362925294447dae394dabdbbd6e8690e6535a701fe491741b934f1",
   "legacy_source_count": 60,
   "freeze_policy": {
     "policy_file": "eval/FREEZE_RULES.md",
     "frozen_requires": "split=frozen AND review_status=human_reviewed AND reviewed_by 非空",
-    "frozen_status": "pending_owner_review"
+    "frozen_status": "frozen",
+    "owner_review": {
+      "reviewer": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "scope": "c01–c32 新候选整体确认（不含 legacy 60 逐题重审）",
+      "review_method": "holistic_confirmation",
+      "basis": "owner 原话：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认。"
+    }
   },
   "questions": [
     {
@@ -1043,10 +1050,14 @@
         }
       ],
       "reference_answer": "k1 调小后饱和更快，同一个词出现两三次之后再增加出现次数，得分几乎不再上涨。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "answer",
-      "origin": "worker_generated_candidate"
+      "origin": "worker_generated_candidate",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c02",
@@ -1060,10 +1071,14 @@
         }
       ],
       "reference_answer": "BM25 不需要 GPU 和 embedding 接口，建索引只要几百毫秒，结果可解释且精确词命中强。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "answer",
-      "origin": "worker_generated_candidate"
+      "origin": "worker_generated_candidate",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c03",
@@ -1077,10 +1092,14 @@
         }
       ],
       "reference_answer": "Cross-Encoder 的精度远高于 Bi-Encoder 双塔结构。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "answer",
-      "origin": "worker_generated_candidate"
+      "origin": "worker_generated_candidate",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c04",
@@ -1094,10 +1113,14 @@
         }
       ],
       "reference_answer": "不能；metadata 的值必须是标量（字符串、数字、布尔），不能是嵌套对象或对象数组。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "answer",
-      "origin": "worker_generated_candidate"
+      "origin": "worker_generated_candidate",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c05",
@@ -1111,10 +1134,14 @@
         }
       ],
       "reference_answer": "未指定 Reducer 时，新的值直接更新/覆盖旧的值。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "answer",
-      "origin": "worker_generated_candidate"
+      "origin": "worker_generated_candidate",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c06",
@@ -1128,10 +1155,14 @@
         }
       ],
       "reference_answer": "文档子块存储在向量数据库用于对用户问题做对比，文档父块存储在内存数据库用于对应查找。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "answer",
-      "origin": "worker_generated_candidate"
+      "origin": "worker_generated_candidate",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c07",
@@ -1145,10 +1176,14 @@
         }
       ],
       "reference_answer": "答案相关性（Answer Relevancy）：不关心答案对不对，只关心是否直接回答了用户的问题、有没有跑题。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "answer",
-      "origin": "worker_generated_candidate"
+      "origin": "worker_generated_candidate",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c08",
@@ -1162,10 +1197,14 @@
         }
       ],
       "reference_answer": "人工抽检每条引用，翻回原文必须能找到对应句子。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "answer",
-      "origin": "worker_generated_candidate"
+      "origin": "worker_generated_candidate",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c09",
@@ -1183,12 +1222,16 @@
         }
       ],
       "reference_answer": "b=1 完全按长度归一；余弦距离必须在创建 collection 时指定 hnsw:space=cosine，之后不能改。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "answer",
       "origin": "worker_generated_candidate",
       "hop_count": 2,
-      "multi_hop_kind": "specific"
+      "multi_hop_kind": "specific",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c10",
@@ -1206,12 +1249,16 @@
         }
       ],
       "reference_answer": "同一 collection 内向量维度必须一致，否则写入报错；查询向量与库内向量必须来自同一模型，混用则检索结果无意义。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "answer",
       "origin": "worker_generated_candidate",
       "hop_count": 2,
-      "multi_hop_kind": "specific"
+      "multi_hop_kind": "specific",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c11",
@@ -1229,12 +1276,16 @@
         }
       ],
       "reference_answer": "b 控制文档长度归一化（默认 0.75 折中，惩罚长文档优势）；k1 控制词频饱和速度。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "answer",
       "origin": "worker_generated_candidate",
       "hop_count": 2,
-      "multi_hop_kind": "abstract"
+      "multi_hop_kind": "abstract",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c12",
@@ -1252,12 +1303,16 @@
         }
       ],
       "reference_answer": "检索器质量决定上下文质量；低 Context Recall 会让生成器缺信息而无法完整准确作答，甚至被迫猜测而损害 Faithfulness。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "answer",
       "origin": "worker_generated_candidate",
       "hop_count": 2,
-      "multi_hop_kind": "specific"
+      "multi_hop_kind": "specific",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c13",
@@ -1275,13 +1330,17 @@
         }
       ],
       "reference_answer": "人工评估靠专家/人工评估员，质量高但耗时费力且受主观性与经验差异限制；自动化评估靠 LLM 与算法快速打分。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "answer",
       "origin": "worker_generated_candidate",
       "hop_count": 2,
       "multi_hop_kind": "abstract",
-      "missing_aspects": null
+      "missing_aspects": null,
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c14",
@@ -1299,12 +1358,16 @@
         }
       ],
       "reference_answer": "RRF 的 k 平滑压平头部差距；两路都靠前的文档累加名次分更高，因此可能胜过单路第一名。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "answer",
       "origin": "worker_generated_candidate",
       "hop_count": 2,
-      "multi_hop_kind": "specific"
+      "multi_hop_kind": "specific",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c15",
@@ -1322,12 +1385,16 @@
         }
       ],
       "reference_answer": "Bi-Encoder 两边独立编码，文档可离线批量编码建索引、查询只编码一次；Cross-Encoder 每次查询-文档对都要前向，无法预建索引且延迟成本高。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "answer",
       "origin": "worker_generated_candidate",
       "hop_count": 2,
-      "multi_hop_kind": "abstract"
+      "multi_hop_kind": "abstract",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c16",
@@ -1345,12 +1412,16 @@
         }
       ],
       "reference_answer": "语料小、启动分词快，落盘会引入版本同步问题；分词结果必须与切块结果一一对应，否则名次映射不到原始 Document。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "answer",
       "origin": "worker_generated_candidate",
       "hop_count": 2,
-      "multi_hop_kind": "specific"
+      "multi_hop_kind": "specific",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c17",
@@ -1359,8 +1430,8 @@
       "query_type": "unanswerable",
       "gold": [],
       "reference_answer": "笔记中没有相关内容。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "refuse",
       "origin": "worker_generated_candidate",
       "answerability_basis": "笔记只在 LangGraph 补充中提到持久执行/可从上次中断处恢复，没有介绍 checkpoint 概念或任何存储后端选型。",
@@ -1372,7 +1443,11 @@
         "Redis",
         "Postgres",
         "存储后端"
-      ]
+      ],
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c18",
@@ -1381,8 +1456,8 @@
       "query_type": "unanswerable",
       "gold": [],
       "reference_answer": "笔记中没有相关内容。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "refuse",
       "origin": "worker_generated_candidate",
       "answerability_basis": "notes/*.md 是学习笔记，未记录本项目 API 的限流阈值或 QPS 配额；不能从笔记内容推出具体数值。",
@@ -1393,7 +1468,11 @@
         "限流阈值",
         "QPS",
         "速率限制"
-      ]
+      ],
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c19",
@@ -1402,8 +1481,8 @@
       "query_type": "unanswerable",
       "gold": [],
       "reference_answer": "笔记中没有相关内容。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "refuse",
       "origin": "worker_generated_candidate",
       "answerability_basis": "笔记只说明 metadata filter 的 where 语法及 metadata 值必须是标量，没有讨论 metadata 二级索引类型。",
@@ -1415,7 +1494,11 @@
         "倒排索引",
         "标量索引",
         "metadata index"
-      ]
+      ],
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c20",
@@ -1424,8 +1507,8 @@
       "query_type": "unanswerable",
       "gold": [],
       "reference_answer": "笔记中没有相关内容。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "refuse",
       "origin": "worker_generated_candidate",
       "answerability_basis": "笔记只提到 RAGAS 需要 LLM 当裁判且评测时需固定裁判模型，没有给出默认裁判模型名称或 temperature 参数。",
@@ -1437,7 +1520,11 @@
         "默认裁判",
         "judge model",
         "gpt-4"
-      ]
+      ],
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c21",
@@ -1446,8 +1533,8 @@
       "query_type": "unanswerable",
       "gold": [],
       "reference_answer": "笔记中没有相关内容。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "refuse",
       "origin": "worker_generated_candidate",
       "answerability_basis": "笔记只说明人机协作可在执行中检查/修改智能体状态并融入人工监督，没有给出等待审批的超时时间或重试策略。",
@@ -1459,7 +1546,11 @@
         "重试策略",
         "人工审批",
         "timeout"
-      ]
+      ],
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c22",
@@ -1468,8 +1559,8 @@
       "query_type": "unanswerable",
       "gold": [],
       "reference_answer": "笔记中没有相关内容。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "refuse",
       "origin": "worker_generated_candidate",
       "answerability_basis": "笔记只讨论文本切块常用 token 区间（128-512 等），没有记录本项目 Qwen 模型的上下文窗口大小。",
@@ -1481,7 +1572,11 @@
         "context window",
         "token limit",
         "最大输入长度"
-      ]
+      ],
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c23",
@@ -1490,8 +1585,8 @@
       "query_type": "unanswerable",
       "gold": [],
       "reference_answer": "笔记中没有相关内容。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "refuse",
       "origin": "worker_generated_candidate",
       "answerability_basis": "笔记只介绍本地持久化客户端与内存客户端，没有提及 Chroma 分布式部署或节点角色。",
@@ -1503,7 +1598,11 @@
         "节点角色",
         "集群",
         "分片"
-      ]
+      ],
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c24",
@@ -1512,8 +1611,8 @@
       "query_type": "unanswerable",
       "gold": [],
       "reference_answer": "笔记中没有相关内容。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "refuse",
       "origin": "worker_generated_candidate",
       "answerability_basis": "笔记只说明持久化目录位置及不要手动改/提交 git，没有给出生产备份、快照或恢复流程。",
@@ -1525,7 +1624,11 @@
         "快照",
         "恢复策略",
         "恢复流程"
-      ]
+      ],
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c25",
@@ -1539,8 +1642,8 @@
         }
       ],
       "reference_answer": "笔记能回答 b 默认值 0.75（并对长文档做惩罚）；笔记没有说明 Elasticsearch 对应的配置项名称。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "partial_answer",
       "origin": "worker_generated_candidate",
       "answerability_basis": "notes 检索算法.md 明确给出 b 默认值 0.75，但全库没有 Elasticsearch 配置项相关内容。",
@@ -1549,7 +1652,11 @@
       ],
       "absence_terms": [
         "elasticsearch"
-      ]
+      ],
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c26",
@@ -1563,8 +1670,8 @@
         }
       ],
       "reference_answer": "笔记能回答 M 控制每个节点的邻居数量、越大图越密召回越高但内存越大，表中默认 16；笔记没有给出不重建向量而调整 M 的操作步骤，并提醒默认值以实际版本为准。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "partial_answer",
       "origin": "worker_generated_candidate",
       "answerability_basis": "notes Chroma与向量库.md 给出 M 的作用与表格默认值 16，但未提供在线修改已有 collection 的 M 的步骤，且说明默认值随版本变化。",
@@ -1575,7 +1682,11 @@
         "不重建",
         "在线修改 M",
         "修改 M 步骤"
-      ]
+      ],
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c27",
@@ -1589,8 +1700,8 @@
         }
       ],
       "reference_answer": "笔记能说明把生成答案拆成原子事实并逐一在上下文找依据；没有给出显式评分公式或具体 LLM 调用次数。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "partial_answer",
       "origin": "worker_generated_candidate",
       "answerability_basis": "notes 随手记.md 描述原子事实拆分与上下文核对方法，但未给出 faithfulness 的显式公式/调用次数。",
@@ -1601,7 +1712,11 @@
         "faithfulness 公式",
         "调用次数",
         "原子事实数 /"
-      ]
+      ],
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c28",
@@ -1619,8 +1734,8 @@
         }
       ],
       "reference_answer": "第一种 LLMChainExtractor 需要调用 LLM、成本较高速度较慢；第三种 EmbeddingsFilter 基于向量计算、不调用 LLM、成本低速度快；笔记没有实测中文长文档延迟数据。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "partial_answer",
       "origin": "worker_generated_candidate",
       "answerability_basis": "notes 随手记.md 说明前两种需调用 LLM、EmbeddingsFilter 不需要且成本低速度快；未提供中文长文档实测延迟数据。",
@@ -1631,7 +1746,11 @@
         "实测延迟",
         "延迟数据",
         "benchmark 数据"
-      ]
+      ],
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c29",
@@ -1645,8 +1764,8 @@
         }
       ],
       "reference_answer": "笔记能回答每个块生成 3 个假设性问题并将其向量化检索；没有给出生成问题的 prompt 模板全文。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "partial_answer",
       "origin": "worker_generated_candidate",
       "answerability_basis": "notes 随手记.md 明确 3 个假设性问题与向量形式嵌入，但没有具体 prompt 模板文本。",
@@ -1657,7 +1776,11 @@
         "prompt 模板",
         "问题模板",
         "template 文本"
-      ]
+      ],
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c30",
@@ -1671,8 +1794,8 @@
         }
       ],
       "reference_answer": "笔记能回答生产就绪部署依赖可扩展基础设施来处理有状态、长时间运行工作流；没有给出节点数量或资源配额。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "partial_answer",
       "origin": "worker_generated_candidate",
       "answerability_basis": "notes LangGraph补充.md 说明生产就绪部署使用可扩展基础设施，但没有节点数量/资源配额要求。",
@@ -1684,7 +1807,11 @@
         "资源配额",
         "CPU 配额",
         "内存配额"
-      ]
+      ],
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c31",
@@ -1702,8 +1829,8 @@
         }
       ],
       "reference_answer": "笔记能回答先按标签过滤、再结合向量检索定位前 K 个知识块；没有列出支持的大模型清单。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "partial_answer",
       "origin": "worker_generated_candidate",
       "answerability_basis": "notes 随手记.md 说明元数据索引先按标签过滤再向量检索，并提到 SelfQueryRetriever，但没有支持的大模型清单。",
@@ -1714,7 +1841,11 @@
         "支持的大模型",
         "模型列表",
         "LLM 列表"
-      ]
+      ],
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c32",
@@ -1728,8 +1859,8 @@
         }
       ],
       "reference_answer": "笔记能回答问题分解会把复杂问题拆成子问题并依次/同步解决以获取最终答案；没有真实用户请求上的效果对比或延迟数据。",
-      "split": "dev",
-      "review_status": "review_pending",
+      "split": "frozen",
+      "review_status": "human_reviewed",
       "expected_behavior": "partial_answer",
       "origin": "worker_generated_candidate",
       "answerability_basis": "notes 随手记.md 描述 Decomposition 的拆分与依次/同步解决思路，但未提供真实用户日志上的效果对比或延迟数据。",
@@ -1740,7 +1871,11 @@
         "真实用户请求",
         "效果对比",
         "延迟数据"
-      ]
+      ],
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     }
   ]
 }

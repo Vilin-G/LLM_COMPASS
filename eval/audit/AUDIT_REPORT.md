@@ -1,9 +1,10 @@
 # LLM Compass 题集审计报告
 
 - 审计版本：`lexical-audit-v1`
-- 数据版本：`phase2-governance-v1`（dataset_sha256 `958689276704afcf166e6c0ca5960cbb13c3e92964b9850b785876e4850dfdf0`）
-- 题目总数：92 (legacy 60, dev 32, frozen 0)
+- 数据版本：`phase2-frozen-v1`（dataset_sha256 `dbbe56d7c0a0603d184963976426b8c4489005ba431a9a4a4f536c91be4d5cd1`）
+- 题目总数：92 (legacy 60, dev 0, frozen 32)
 - 自动 schema/gold 校验错误数：0
+- split 隔离校验错误数：0
 
 ## 1. 审计口径（可复现）
 
@@ -40,10 +41,13 @@
 
 | 维度 | 分布 |
 | --- | --- |
-| split | {'legacy': 60, 'dev': 32, 'frozen': 0} |
+| split | {'legacy': 60, 'dev': 0, 'frozen': 32} |
 | query_type | {'keyword': 28, 'paraphrase': 27, 'multi_hop': 8, 'mixed': 13, 'partial': 8, 'unanswerable': 8} |
 | legacy_type（原 60 题） | {'keyword': 28, 'semantic': 19, 'both': 13} |
-| review_status | {'legacy_unreviewed': 60, 'candidate': 0, 'review_pending': 32, 'human_reviewed': 0, 'rejected': 0} |
+| review_status | {'legacy_unreviewed': 60, 'candidate': 0, 'review_pending': 0, 'human_reviewed': 32, 'rejected': 0} |
+| frozen reviewed_by | ['Vilin-G'] |
+| frozen reviewed_at | ['2026-12-30'] |
+| frozen 复核口径 | ['holistic_32_candidates'] |
 
 ### 2.4 来源文档覆盖（治理题集全部 gold）
 
@@ -117,9 +121,13 @@
 - `q20, q45, q47`（Recall@K / Hit@K / Context Recall 区分）：q45/q47 词面相似度较高；与 q20 共享 Recall@K 主题，需 owner 确认是否合并或保留。
 - 说明：近重复检测也是算法提示；低相似度的同主题题（例如同一概念的不同问法）仍需 owner 结合原始 notes 人工判断语义是否重叠。
 
-## 5. 结论与待 owner 决定事项
+## 5. 结论与冻结状态
 
-- 原 60 题仍全部保留为 legacy 历史基线；其中可回答标签：76 answerable、8 partial、8 unanswerable（含新候选）。
-- 新候选 32 条全部标记 `review_pending` / `dev`，未标 `human_reviewed`，未进入 frozen 与最终冻结指标；frozen 当前 0 条。
-- 待 owner 人工复核：新候选的 query_type、answerability、gold、以及不可回答/部分可回答的依据；legacy 旧 `semantic` 标签是否需重标。
+- 原 60 题仍全部保留为 legacy 历史基线（`review_status=legacy_unreviewed`，未重审）；其中可回答标签：{'answerable': 60, 'partial': 0, 'unanswerable': 0}。
+- 治理题集全量可回答标签：{'answerable': 76, 'partial': 8, 'unanswerable': 8}（含冻结的新候选）。
+- frozen 当前 32 条；review_status：{'human_reviewed': 32}；reviewed_by：['Vilin-G']；reviewed_at：['2026-12-30']；answerability：{'answerable': 16, 'partial': 8, 'unanswerable': 8}。
+- owner 确认依据：owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。
+- dev 当前 0 条；32 道候选已全部转入 frozen，后续调参需另建开发集，不得直接拿 frozen 调参。
+- 本次整体确认不包含 legacy 60 的逐题重审；legacy 旧 `semantic` 标签是否需重标仍待 owner 决定。
 - 逐题机器可读数据见 `eval/audit/per_question.json`；人工复核表格见 `eval/audit/REVIEW_CHECKLIST.md`；分层检索基线见 `eval/audit/STRATIFIED_BASELINE.md`。
+- 冻结后的正式验收基线（离线检索静态规则口径，未运行真实生成模型，不伪造拒答结果）见 `eval/audit/STRATIFIED_BASELINE.md` / `eval/audit/stratified_baseline.json`；冻结记录见 `eval/audit/FREEZE_RECORD.md`。

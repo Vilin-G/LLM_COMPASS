@@ -60,18 +60,93 @@ jobs:
           print({m: first["results"][m]["summary"]["hit_at_4"] for m in first["results"]})
           PY
           python eval/run_governance_eval.py --quiet --out /tmp/gov_eval.json --report /tmp/GOV_REPORT.md
+          python eval/run_governance_eval.py --quiet --out /tmp/gov_eval2.json --report /tmp/GOV_REPORT2.md
           python - <<'PY'
           import json
 
-          payload = json.load(open("/tmp/gov_eval.json", encoding="utf-8"))
-          assert payload["legacy_compatibility"]["all_legacy_modes_match_stored"] is True
-          assert payload["split_counts"]["frozen"] == 0
-          assert payload["splits"]["dev"]["answerability_counts"]["partial"] == 8
-          assert payload["splits"]["dev"]["answerability_counts"]["unanswerable"] == 8
+          first = json.load(open("/tmp/gov_eval.json", encoding="utf-8"))
+          second = json.load(open("/tmp/gov_eval2.json", encoding="utf-8"))
+          assert first["legacy_compatibility"]["all_legacy_modes_match_stored"] is True
+          assert first["split_counts"] == {"legacy": 60, "dev": 0, "frozen": 32}
+          assert first["frozen"]["all_human_reviewed"] is True
+          assert first["frozen"]["status"] == "frozen_formal_baseline"
+          assert first["frozen"]["reviewed_by"] == ["Vilin-G"]
+          assert first["frozen"]["reviewed_at"] == ["2026-12-30"]
+          assert first["evaluation"]["metric_scope"] == "offline_retrieval_static_rule_only"
+          assert first["evaluation"]["generative_model_evaluated"] is False
+          frozen = first["splits"]["frozen"]
+          assert frozen["answerability_counts"] == {
+              "answerable": 16,
+              "partial": 8,
+              "unanswerable": 8,
+          }
+
+          def frozen_metrics(payload):
+              out = {}
+              for mode in ("vector", "bm25", "hybrid", "hybrid+rerank"):
+                  summary = payload["splits"]["frozen"]["modes"][mode]["summary"]
+                  ret = summary["answerable_retrieval"]
+                  out[mode] = {
+                      "denominators": summary["denominators"],
+                      "answerable": {
+                          key: ret[key]
+                          for key in (
+                              "count",
+                              "hit_at_3",
+                              "hit_at_4",
+                              "hit_at_3_rate",
+                              "hit_at_4_rate",
+                              "mrr_at_k",
+                              "ndcg_at_k",
+                              "evidence_recall_at_3",
+                              "evidence_recall_at_4",
+                              "failed_ids_hit_at_4",
+                          )
+                      },
+                      "partial_support": summary["partial"]["retrieval_support"],
+                      "partial_outcomes": summary["partial"]["outcomes"],
+                      "unanswerable_outcomes": summary["unanswerable"]["outcomes"],
+                      "system_errors": summary["system_errors"],
+                  }
+              return out
+
+          assert frozen_metrics(first) == frozen_metrics(second)
           for mode in ("vector", "bm25", "hybrid", "hybrid+rerank"):
-              denominators = payload["splits"]["dev"]["modes"][mode]["summary"]["denominators"]
+              summary = first["splits"]["frozen"]["modes"][mode]["summary"]
+              denominators = summary["denominators"]
               assert denominators["retrieval_hit_k_mrr_ndcg"] == 16
               assert denominators["partial_total"] == 8
               assert denominators["unanswerable_total"] == 8
+              assert summary["answerable_retrieval"]["count"] == 16
+              assert summary["partial"]["outcomes"]["outcomes_evaluated"] is False
+              assert summary["unanswerable"]["outcomes"]["outcomes_evaluated"] is False
+              assert summary["system_errors"]["count"] == 0
+
+          check = json.load(open("eval/audit/review_checklist.json", encoding="utf-8"))
+          assert check["pending_human_review_count"] == 60
+          assert check["frozen_count"] == 32
+          assert all(
+              item["review_status"] == "human_reviewed"
+              and item.get("reviewed_by") == "Vilin-G"
+              and item.get("reviewed_at") == "2026-12-30"
+              for item in check["items"]
+              if item["split"] == "frozen"
+          )
+          dataset = json.load(open("eval/questions_governed.json", encoding="utf-8"))
+          candidates = [q for q in dataset["questions"] if q["id"].startswith("c")]
+          assert len(candidates) == 32
+          assert all(
+              q["split"] == "frozen"
+              and q["review_status"] == "human_reviewed"
+              and q["reviewed_by"] == "Vilin-G"
+              and q["reviewed_at"] == "2026-12-30"
+              for q in candidates
+          )
+          legacy = [q for q in dataset["questions"] if q["id"].startswith("q")]
+          assert len(legacy) == 60
+          assert all(
+              q["split"] == "legacy" and q["review_status"] == "legacy_unreviewed"
+              for q in legacy
+          )
           print("governance eval ok")
           PY

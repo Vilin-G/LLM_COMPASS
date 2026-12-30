@@ -1,8 +1,120 @@
 {
   "schema_version": "llm-compass-review-checklist-v1",
-  "dataset_version": "phase2-governance-v1",
-  "dataset_sha256": "958689276704afcf166e6c0ca5960cbb13c3e92964b9850b785876e4850dfdf0",
-  "pending_human_review_count": 92,
+  "dataset_version": "phase2-frozen-v1",
+  "dataset_sha256": "dbbe56d7c0a0603d184963976426b8c4489005ba431a9a4a4f536c91be4d5cd1",
+  "split_counts": {
+    "legacy": 60,
+    "dev": 0,
+    "frozen": 32
+  },
+  "review_status_counts": {
+    "legacy_unreviewed": 60,
+    "candidate": 0,
+    "review_pending": 0,
+    "human_reviewed": 32,
+    "rejected": 0
+  },
+  "frozen_review": {
+    "count": 32,
+    "ids": [
+      "c01",
+      "c02",
+      "c03",
+      "c04",
+      "c05",
+      "c06",
+      "c07",
+      "c08",
+      "c09",
+      "c10",
+      "c11",
+      "c12",
+      "c13",
+      "c14",
+      "c15",
+      "c16",
+      "c17",
+      "c18",
+      "c19",
+      "c20",
+      "c21",
+      "c22",
+      "c23",
+      "c24",
+      "c25",
+      "c26",
+      "c27",
+      "c28",
+      "c29",
+      "c30",
+      "c31",
+      "c32"
+    ],
+    "review_status_counts": {
+      "human_reviewed": 32
+    },
+    "reviewed_by": [
+      "Vilin-G"
+    ],
+    "reviewed_at": [
+      "2026-12-30"
+    ],
+    "review_scopes": [
+      "holistic_32_candidates"
+    ],
+    "review_bases": [
+      "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
+    ],
+    "answerability_counts": {
+      "answerable": 16,
+      "partial": 8,
+      "unanswerable": 8
+    },
+    "query_type_counts": {
+      "keyword": 0,
+      "paraphrase": 8,
+      "multi_hop": 8,
+      "mixed": 0,
+      "partial": 8,
+      "unanswerable": 8
+    }
+  },
+  "frozen_count": 32,
+  "frozen_ids": [
+    "c01",
+    "c02",
+    "c03",
+    "c04",
+    "c05",
+    "c06",
+    "c07",
+    "c08",
+    "c09",
+    "c10",
+    "c11",
+    "c12",
+    "c13",
+    "c14",
+    "c15",
+    "c16",
+    "c17",
+    "c18",
+    "c19",
+    "c20",
+    "c21",
+    "c22",
+    "c23",
+    "c24",
+    "c25",
+    "c26",
+    "c27",
+    "c28",
+    "c29",
+    "c30",
+    "c31",
+    "c32"
+  ],
+  "pending_human_review_count": 60,
   "pending_ids": [
     "q01",
     "q02",
@@ -63,39 +175,7 @@
     "q57",
     "q58",
     "q59",
-    "q60",
-    "c01",
-    "c02",
-    "c03",
-    "c04",
-    "c05",
-    "c06",
-    "c07",
-    "c08",
-    "c09",
-    "c10",
-    "c11",
-    "c12",
-    "c13",
-    "c14",
-    "c15",
-    "c16",
-    "c17",
-    "c18",
-    "c19",
-    "c20",
-    "c21",
-    "c22",
-    "c23",
-    "c24",
-    "c25",
-    "c26",
-    "c27",
-    "c28",
-    "c29",
-    "c30",
-    "c31",
-    "c32"
+    "q60"
   ],
   "items": [
     {
@@ -136,7 +216,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q02",
@@ -176,7 +260,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q03",
@@ -216,7 +304,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q04",
@@ -256,7 +348,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q05",
@@ -294,7 +390,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q06",
@@ -332,7 +432,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q07",
@@ -370,7 +474,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q08",
@@ -408,7 +516,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q09",
@@ -446,7 +558,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q10",
@@ -486,7 +602,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q11",
@@ -526,7 +646,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q12",
@@ -566,7 +690,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q13",
@@ -604,7 +732,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q14",
@@ -644,7 +776,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q15",
@@ -686,7 +822,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q16",
@@ -726,7 +866,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q17",
@@ -766,7 +910,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q18",
@@ -804,7 +952,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q19",
@@ -842,7 +994,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q20",
@@ -883,7 +1039,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q21",
@@ -921,7 +1081,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q22",
@@ -962,7 +1126,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q23",
@@ -1004,7 +1172,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q24",
@@ -1045,7 +1217,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q25",
@@ -1083,7 +1259,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q26",
@@ -1121,7 +1301,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q27",
@@ -1161,7 +1345,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q28",
@@ -1203,7 +1391,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q29",
@@ -1245,7 +1437,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q30",
@@ -1285,7 +1481,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q31",
@@ -1327,7 +1527,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q32",
@@ -1368,7 +1572,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q33",
@@ -1406,7 +1614,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q34",
@@ -1449,7 +1661,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q35",
@@ -1492,7 +1708,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q36",
@@ -1532,7 +1752,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q37",
@@ -1572,7 +1796,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q38",
@@ -1612,7 +1840,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q39",
@@ -1652,7 +1884,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q40",
@@ -1692,7 +1928,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q41",
@@ -1732,7 +1972,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q42",
@@ -1774,7 +2018,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q43",
@@ -1815,7 +2063,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q44",
@@ -1853,7 +2105,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q45",
@@ -1895,7 +2151,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q46",
@@ -1933,7 +2193,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q47",
@@ -1975,7 +2239,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q48",
@@ -2013,7 +2281,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q49",
@@ -2054,7 +2326,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q50",
@@ -2094,7 +2370,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q51",
@@ -2134,7 +2414,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q52",
@@ -2176,7 +2460,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q53",
@@ -2217,7 +2505,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q54",
@@ -2259,7 +2551,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q55",
@@ -2299,7 +2595,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q56",
@@ -2342,7 +2642,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q57",
@@ -2383,7 +2687,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q58",
@@ -2427,7 +2735,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q59",
@@ -2467,7 +2779,11 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "q60",
@@ -2507,11 +2823,15 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": null,
-      "review_status": "legacy_unreviewed"
+      "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null
     },
     {
       "id": "c01",
-      "split": "dev",
+      "split": "frozen",
       "query": "把控制重复次数收益的系数调低以后，同一个词出现十次和三次的得分还差很多吗？",
       "suggested_query_type": "paraphrase",
       "suggested_answerability": "answerable",
@@ -2547,11 +2867,15 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": "k1 调小后饱和更快，同一个词出现两三次之后再增加出现次数，得分几乎不再上涨。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c02",
-      "split": "dev",
+      "split": "frozen",
       "query": "哪种经典排序方法落地时既不用显卡也不依赖外部向量接口，建索引还快、结果能解释？",
       "suggested_query_type": "paraphrase",
       "suggested_answerability": "answerable",
@@ -2588,11 +2912,15 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": "BM25 不需要 GPU 和 embedding 接口，建索引只要几百毫秒，结果可解释且精确词命中强。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c03",
-      "split": "dev",
+      "split": "frozen",
       "query": "把查询和文档拼成一个输入逐对打分的结构，和两边分开编码再比向量相比，准确度如何？",
       "suggested_query_type": "paraphrase",
       "suggested_answerability": "answerable",
@@ -2626,11 +2954,15 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": "Cross-Encoder 的精度远高于 Bi-Encoder 双塔结构。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c04",
-      "split": "dev",
+      "split": "frozen",
       "query": "往向量库记录里附带过滤信息时，能不能塞进字典或列表？",
       "suggested_query_type": "paraphrase",
       "suggested_answerability": "answerable",
@@ -2664,11 +2996,15 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": "不能；metadata 的值必须是标量（字符串、数字、布尔），不能是嵌套对象或对象数组。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c05",
-      "split": "dev",
+      "split": "frozen",
       "query": "没给某个状态字段声明合并函数时，后来收到的内容会怎样处理原来的内容？",
       "suggested_query_type": "paraphrase",
       "suggested_answerability": "answerable",
@@ -2702,11 +3038,15 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": "未指定 Reducer 时，新的值直接更新/覆盖旧的值。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c06",
-      "split": "dev",
+      "split": "frozen",
       "query": "做分层检索时，小片段和被替换的大段落分别放在哪类存储里？",
       "suggested_query_type": "paraphrase",
       "suggested_answerability": "answerable",
@@ -2740,11 +3080,15 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": "文档子块存储在向量数据库用于对用户问题做对比，文档父块存储在内存数据库用于对应查找。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c07",
-      "split": "dev",
+      "split": "frozen",
       "query": "评估生成结果是否切题、有没有直截了当回应用户最初那句话时，指的是哪项关注点？",
       "suggested_query_type": "paraphrase",
       "suggested_answerability": "answerable",
@@ -2780,11 +3124,15 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": "答案相关性（Answer Relevancy）：不关心答案对不对，只关心是否直接回答了用户的问题、有没有跑题。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c08",
-      "split": "dev",
+      "split": "frozen",
       "query": "检查引用是否可靠时，小项目最省事的人工做法遵循哪条核对原则？",
       "suggested_query_type": "paraphrase",
       "suggested_answerability": "answerable",
@@ -2821,11 +3169,15 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": "人工抽检每条引用，翻回原文必须能找到对应句子。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c09",
-      "split": "dev",
+      "split": "frozen",
       "query": "把 BM25 的长度归一设为完全按长度归一，同时让 Chroma 使用余弦距离，这两个设置各是什么、分别要在什么时候确定？",
       "suggested_query_type": "multi_hop",
       "suggested_answerability": "answerable",
@@ -2877,11 +3229,15 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": "b=1 完全按长度归一；余弦距离必须在创建 collection 时指定 hnsw:space=cosine，之后不能改。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c10",
-      "split": "dev",
+      "split": "frozen",
       "query": "同一个 collection 里的向量有哪些一致性要求，违反时分别会发生什么？",
       "suggested_query_type": "multi_hop",
       "suggested_answerability": "answerable",
@@ -2933,11 +3289,15 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": "同一 collection 内向量维度必须一致，否则写入报错；查询向量与库内向量必须来自同一模型，混用则检索结果无意义。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c11",
-      "split": "dev",
+      "split": "frozen",
       "query": "BM25 的两个旋钮分别解决什么偏差：文档长短影响得分、词频无限线性增长？",
       "suggested_query_type": "multi_hop",
       "suggested_answerability": "answerable",
@@ -2989,11 +3349,15 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": "b 控制文档长度归一化（默认 0.75 折中，惩罚长文档优势）；k1 控制词频饱和速度。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c12",
-      "split": "dev",
+      "split": "frozen",
       "query": "检索阶段漏掉必要依据时，会怎样影响生成答案的完整性与忠实度？",
       "suggested_query_type": "multi_hop",
       "suggested_answerability": "answerable",
@@ -3044,11 +3408,15 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": "检索器质量决定上下文质量；低 Context Recall 会让生成器缺信息而无法完整准确作答，甚至被迫猜测而损害 Faithfulness。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c13",
-      "split": "dev",
+      "split": "frozen",
       "query": "人工评估和自动化评估各依赖什么、主要代价分别是什么？",
       "suggested_query_type": "multi_hop",
       "suggested_answerability": "answerable",
@@ -3099,11 +3467,15 @@
       "answerability_basis": null,
       "missing_aspects": null,
       "reference_answer": "人工评估靠专家/人工评估员，质量高但耗时费力且受主观性与经验差异限制；自动化评估靠 LLM 与算法快速打分。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c14",
-      "split": "dev",
+      "split": "frozen",
       "query": "为什么名次融合里，两路都靠前的中游文档可能比单路冠军更占优势？",
       "suggested_query_type": "multi_hop",
       "suggested_answerability": "answerable",
@@ -3152,11 +3524,15 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": "RRF 的 k 平滑压平头部差距；两路都靠前的文档累加名次分更高，因此可能胜过单路第一名。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c15",
-      "split": "dev",
+      "split": "frozen",
       "query": "两种编码结构在能否提前建索引和查询成本上有什么根本差别？",
       "suggested_query_type": "multi_hop",
       "suggested_answerability": "answerable",
@@ -3209,11 +3585,15 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": "Bi-Encoder 两边独立编码，文档可离线批量编码建索引、查询只编码一次；Cross-Encoder 每次查询-文档对都要前向，无法预建索引且延迟成本高。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c16",
-      "split": "dev",
+      "split": "frozen",
       "query": "项目在落地混合检索时，为什么 BM25 索引放在内存而不是落盘，以及分词结果要和什么一一对应？",
       "suggested_query_type": "multi_hop",
       "suggested_answerability": "answerable",
@@ -3268,11 +3648,15 @@
       "answerability_basis": null,
       "missing_aspects": [],
       "reference_answer": "语料小、启动分词快，落盘会引入版本同步问题；分词结果必须与切块结果一一对应，否则名次映射不到原始 Document。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c17",
-      "split": "dev",
+      "split": "frozen",
       "query": "LangGraph 的 checkpoint 持久化支持哪几种存储后端？",
       "suggested_query_type": "unanswerable",
       "suggested_answerability": "unanswerable",
@@ -3291,11 +3675,15 @@
         "checkpoint 持久化支持的具体存储后端列表"
       ],
       "reference_answer": "笔记中没有相关内容。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c18",
-      "split": "dev",
+      "split": "frozen",
       "query": "这个项目在 API 层使用的请求限流阈值是多少？",
       "suggested_query_type": "unanswerable",
       "suggested_answerability": "unanswerable",
@@ -3314,11 +3702,15 @@
         "本项目 API 限流阈值/QPS"
       ],
       "reference_answer": "笔记中没有相关内容。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c19",
-      "split": "dev",
+      "split": "frozen",
       "query": "Chroma 的 HNSW 索引支持哪些类型的 metadata 二级索引？",
       "suggested_query_type": "unanswerable",
       "suggested_answerability": "unanswerable",
@@ -3337,11 +3729,15 @@
         "Chroma HNSW 的 metadata 索引类型列表"
       ],
       "reference_answer": "笔记中没有相关内容。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c20",
-      "split": "dev",
+      "split": "frozen",
       "query": "RAGAS 的 Faithfulness 评判默认调用哪个裁判模型、temperature 设多少？",
       "suggested_query_type": "unanswerable",
       "suggested_answerability": "unanswerable",
@@ -3360,11 +3756,15 @@
         "默认裁判模型名称与 temperature 默认值"
       ],
       "reference_answer": "笔记中没有相关内容。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c21",
-      "split": "dev",
+      "split": "frozen",
       "query": "LangGraph 的人机协作在等待人工审批时，默认超时时间和重试策略是什么？",
       "suggested_query_type": "unanswerable",
       "suggested_answerability": "unanswerable",
@@ -3383,11 +3783,15 @@
         "人工审批等待默认超时与重试策略"
       ],
       "reference_answer": "笔记中没有相关内容。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c22",
-      "split": "dev",
+      "split": "frozen",
       "query": "这个项目里 Qwen 模型的上下文窗口大小是多少 tokens？",
       "suggested_query_type": "unanswerable",
       "suggested_answerability": "unanswerable",
@@ -3406,11 +3810,15 @@
         "Qwen 模型上下文窗口 token 数"
       ],
       "reference_answer": "笔记中没有相关内容。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c23",
-      "split": "dev",
+      "split": "frozen",
       "query": "Chroma 的分布式部署模式支持哪些节点角色？",
       "suggested_query_type": "unanswerable",
       "suggested_answerability": "unanswerable",
@@ -3429,11 +3837,15 @@
         "Chroma 分布式部署的节点角色"
       ],
       "reference_answer": "笔记中没有相关内容。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c24",
-      "split": "dev",
+      "split": "frozen",
       "query": "这个项目的 Chroma 向量库在生产环境采用的备份与恢复策略是什么？",
       "suggested_query_type": "unanswerable",
       "suggested_answerability": "unanswerable",
@@ -3452,11 +3864,15 @@
         "生产环境 Chroma 备份与恢复策略"
       ],
       "reference_answer": "笔记中没有相关内容。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c25",
-      "split": "dev",
+      "split": "frozen",
       "query": "BM25 的 b 参数默认值是多少？如果我想在 Elasticsearch 里修改它，对应哪个配置项？",
       "suggested_query_type": "partial",
       "suggested_answerability": "partial",
@@ -3494,11 +3910,15 @@
         "Elasticsearch 中 b 参数对应的配置项名称"
       ],
       "reference_answer": "笔记能回答 b 默认值 0.75（并对长文档做惩罚）；笔记没有说明 Elasticsearch 对应的配置项名称。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c26",
-      "split": "dev",
+      "split": "frozen",
       "query": "Chroma 的 HNSW 索引里 M 参数控制什么、表里给的默认值是多少？如果只想调整已有 collection 的 M 而不重建向量，笔记里有没有操作步骤？",
       "suggested_query_type": "partial",
       "suggested_answerability": "partial",
@@ -3536,11 +3956,15 @@
         "不重建向量调整已有 collection M 的操作步骤"
       ],
       "reference_answer": "笔记能回答 M 控制每个节点的邻居数量、越大图越密召回越高但内存越大，表中默认 16；笔记没有给出不重建向量而调整 M 的操作步骤，并提醒默认值以实际版本为准。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c27",
-      "split": "dev",
+      "split": "frozen",
       "query": "RAGAS 的 faithfulness 会把生成答案拆成原子事实逐一核对；如果上下文找不到依据，笔记里给出了计算 faithfulness 的显式公式或 LLM 调用次数吗？",
       "suggested_query_type": "partial",
       "suggested_answerability": "partial",
@@ -3580,11 +4004,15 @@
         "Faithfulness 显式评分公式与 LLM 调用次数"
       ],
       "reference_answer": "笔记能说明把生成答案拆成原子事实并逐一在上下文找依据；没有给出显式评分公式或具体 LLM 调用次数。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c28",
-      "split": "dev",
+      "split": "frozen",
       "query": "上下文压缩里第一种和第三种方案在是否调用大模型、成本速度上有什么区别？笔记里有没有给出它们在中文长文档上的实测延迟数据？",
       "suggested_query_type": "partial",
       "suggested_answerability": "partial",
@@ -3637,11 +4065,15 @@
         "中文长文档上各压缩方案的实测延迟/成本数据"
       ],
       "reference_answer": "第一种 LLMChainExtractor 需要调用 LLM、成本较高速度较慢；第三种 EmbeddingsFilter 基于向量计算、不调用 LLM、成本低速度快；笔记没有实测中文长文档延迟数据。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c29",
-      "split": "dev",
+      "split": "frozen",
       "query": "假设性问题索引会为每个块生成几个问题、用什么来检索？它使用的 prompt 模板具体长什么样？",
       "suggested_query_type": "partial",
       "suggested_answerability": "partial",
@@ -3680,11 +4112,15 @@
         "生成假设性问题的 prompt 模板全文"
       ],
       "reference_answer": "笔记能回答每个块生成 3 个假设性问题并将其向量化检索；没有给出生成问题的 prompt 模板全文。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c30",
-      "split": "dev",
+      "split": "frozen",
       "query": "LangGraph 的生产就绪部署依赖哪类基础设施？官方是否给出了所需的节点数量或资源配额？",
       "suggested_query_type": "partial",
       "suggested_answerability": "partial",
@@ -3723,11 +4159,15 @@
         "生产就绪部署所需节点数量/资源配额"
       ],
       "reference_answer": "笔记能回答生产就绪部署依赖可扩展基础设施来处理有状态、长时间运行工作流；没有给出节点数量或资源配额。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c31",
-      "split": "dev",
+      "split": "frozen",
       "query": "元数据索引里 SelfQueryRetriever 的自查询机制怎么工作？它支持哪些大模型作为底层？",
       "suggested_query_type": "partial",
       "suggested_answerability": "partial",
@@ -3778,11 +4218,15 @@
         "SelfQueryRetriever 支持的大模型列表"
       ],
       "reference_answer": "笔记能回答先按标签过滤、再结合向量检索定位前 K 个知识块；没有列出支持的大模型清单。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     },
     {
       "id": "c32",
-      "split": "dev",
+      "split": "frozen",
       "query": "问题分解（Decomposition）如何处理复杂问题？笔记里是否有它在真实用户请求上的效果对比或延迟数据？",
       "suggested_query_type": "partial",
       "suggested_answerability": "partial",
@@ -3821,7 +4265,11 @@
         "真实用户请求上的效果对比或延迟数据"
       ],
       "reference_answer": "笔记能回答问题分解会把复杂问题拆成子问题并依次/同步解决以获取最终答案；没有真实用户请求上的效果对比或延迟数据。",
-      "review_status": "review_pending"
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
     }
   ]
 }

@@ -22,6 +22,7 @@ from .eval_schema import (
     normalize_governed_item,
     query_similarity,
     validate_governed_questions,
+    validate_split_leakage,
 )
 from .retrieval import content_tokens
 
@@ -307,6 +308,7 @@ def build_audit(
         chunk_size=chunk_size,
         chunk_overlap=chunk_overlap,
     )
+    split_leakage_errors = validate_split_leakage(questions)
 
     rows: list[dict[str, Any]] = []
     for item in questions:
@@ -322,6 +324,10 @@ def build_audit(
             "query_type": item["query_type"],
             "legacy_type": item.get("legacy_type"),
             "review_status": item["review_status"],
+            "reviewed_by": item.get("reviewed_by"),
+            "reviewed_at": item.get("reviewed_at"),
+            "review_scope": item.get("review_scope"),
+            "review_basis": item.get("review_basis"),
             "gold": evidence,
             "gold_trace": traces,
             "lexical": lexical,
@@ -345,6 +351,58 @@ def build_audit(
         for evidence in row["gold"]
         if evidence.get("file")
     )
+    frozen_rows = [row for row in rows if row["split"] == "frozen"]
+    frozen_review = {
+        "count": len(frozen_rows),
+        "ids": [row["id"] for row in frozen_rows],
+        "review_status_counts": {
+            status: sum(1 for row in frozen_rows if row["review_status"] == status)
+            for status in sorted({row["review_status"] for row in frozen_rows})
+        },
+        "reviewed_by": sorted(
+            {
+                str(row["reviewed_by"])
+                for row in frozen_rows
+                if str(row.get("reviewed_by") or "").strip()
+            }
+        ),
+        "reviewed_at": sorted(
+            {
+                str(row["reviewed_at"])
+                for row in frozen_rows
+                if str(row.get("reviewed_at") or "").strip()
+            }
+        ),
+        "review_scopes": sorted(
+            {
+                str(row["review_scope"])
+                for row in frozen_rows
+                if str(row.get("review_scope") or "").strip()
+            }
+        ),
+        "review_bases": sorted(
+            {
+                str(row["review_basis"])
+                for row in frozen_rows
+                if str(row.get("review_basis") or "").strip()
+            }
+        ),
+        "answerability_counts": {
+            value: sum(1 for row in frozen_rows if row["answerability"] == value)
+            for value in ("answerable", "partial", "unanswerable")
+        },
+        "query_type_counts": {
+            value: sum(1 for row in frozen_rows if row["query_type"] == value)
+            for value in (
+                "keyword",
+                "paraphrase",
+                "multi_hop",
+                "mixed",
+                "partial",
+                "unanswerable",
+            )
+        },
+    }
 
     rows_by_legacy_type: dict[str, list[dict[str, Any]]] = defaultdict(list)
     rows_by_query_type: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -464,6 +522,7 @@ def build_audit(
             )
         },
         "source_coverage": source_coverage,
+        "frozen_review": frozen_review,
         "legacy": {
             "total": len(legacy_rows),
             "by_answerability": {
@@ -505,6 +564,7 @@ def build_audit(
         "related_template_pairs": related_template_pairs,
         "manual_topic_overlap_notes": MANUAL_TOPIC_OVERLAP_NOTES,
         "validation_errors": validation_errors,
+        "split_leakage_errors": split_leakage_errors,
         "legacy_question_count": len(legacy_rows),
     }
 
@@ -540,12 +600,18 @@ def _gold_display(row: Mapping[str, Any]) -> str:
 
 def render_review_checklist(audit: Mapping[str, Any]) -> str:
     rows = audit["questions"]
-    candidate_rows = [row for row in rows if row["split"] != "legacy"]
+    non_legacy_rows = [row for row in rows if row["split"] != "legacy"]
     legacy_rows = [row for row in rows if row["split"] == "legacy"]
-    pending_count = sum(
-        1 for row in rows if row["review_status"] != "human_reviewed"
-    )
+    pending_rows = [row for row in rows if row["review_status"] != "human_reviewed"]
+    pending_new_rows = [
+        row for row in non_legacy_rows if row["review_status"] != "human_reviewed"
+    ]
+    reviewed_rows = [row for row in rows if row["review_status"] == "human_reviewed"]
     summary = audit["summary"]
+    frozen_review = summary.get("frozen_review", {})
+    frozen_reviewers = ", ".join(frozen_review.get("reviewed_by", [])) or "—"
+    frozen_review_dates = ", ".join(frozen_review.get("reviewed_at", [])) or "—"
+    dev_count = summary["by_split"].get("dev", 0)
     lines: list[str] = [
         "# 题集人工复核清单（Owner Review Checklist）",
         "",
@@ -553,18 +619,23 @@ def render_review_checklist(audit: Mapping[str, Any]) -> str:
         f"- 题目总数：{summary['total_questions']}；"
         f"legacy {summary['by_split']['legacy']}，dev {summary['by_split']['dev']}，"
         f"frozen {summary['by_split']['frozen']}",
-        f"- 待 owner 人工确认（非 `human_reviewed`）：**{pending_count}** 条"
-        f"（其中新候选 {len(candidate_rows)} 条；frozen 当前 {summary['by_split']['frozen']} 条）",
+        f"- Owner 已确认（`human_reviewed`）：**{len(reviewed_rows)}** 条"
+        f"（frozen {summary['by_split']['frozen']} 条；reviewed_by `{frozen_reviewers}`；"
+        f"reviewed_at `{frozen_review_dates}`；确认方式为整体确认，非逐题逐字段重审）",
+        f"- 待 owner 人工确认（非 `human_reviewed`）：**{len(pending_rows)}** 条"
+        f"（其中新候选 {len(pending_new_rows)} 条；frozen 当前 {summary['by_split']['frozen']} 条；"
+        "legacy 60 条保持 `legacy_unreviewed`，本次不重审）",
         "- **重要**：自动 schema/词面/引用校验只是 worker 自动检查，不等于 owner 人工审核。"
-        "未经 owner 确认的候选不得标为 `human_reviewed`，也不得进入最终 frozen 指标。",
+        "本次 32 条新候选由 owner 整体确认后冻结；后续任何未经 owner 确认的候选不得标为 "
+        "`human_reviewed`，也不得进入最终 frozen 指标。",
         "- gold 溯源格式：`文件名:行号 :: 原文片段`；所有片段均已由脚本检查必须逐字出现在 notes 原文中。",
         "",
-        "## A. 新候选（review_status: `review_pending`，split: `dev`）",
+        f"## A. 新候选与冻结题（split != legacy；当前 frozen {summary['by_split']['frozen']}、dev {dev_count}）",
         "",
-        "| id | query | 建议类型 query_type | 建议 answerability | 建议 gold / 原文溯源 | 依据（partial/unanswerable 必填） | review_status | owner 决定 |",
-        "| --- | --- | --- | --- | --- | --- | --- | --- |",
+        "| id | query | query_type | answerability | gold / 原文溯源 | 依据（partial/unanswerable 必填） | split | review_status | reviewed_by | reviewed_at | 复核依据 / owner 决定 |",
+        "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ]
-    for row in candidate_rows:
+    for row in non_legacy_rows:
         basis = str(row.get("answerability_basis") or "").strip()
         if row.get("missing_aspects"):
             missing_text = "；".join(row["missing_aspects"])
@@ -572,6 +643,13 @@ def render_review_checklist(audit: Mapping[str, Any]) -> str:
                 basis = basis.rstrip("。；") + "；缺失部分：" + missing_text
             else:
                 basis = "缺失部分：" + missing_text
+        review_basis = str(row.get("review_basis") or "").strip()
+        if row["review_status"] == "human_reviewed" and review_basis:
+            owner_decision = review_basis
+        else:
+            owner_decision = "待填写"
+        reviewed_by = str(row.get("reviewed_by") or "").strip() or "—"
+        reviewed_at = str(row.get("reviewed_at") or "").strip() or "—"
         lines.append(
             "| "
             + " | ".join(
@@ -582,8 +660,11 @@ def render_review_checklist(audit: Mapping[str, Any]) -> str:
                     _escape_cell(row["answerability"]),
                     _escape_cell(_gold_display(row)),
                     _escape_cell(basis or "—"),
+                    _escape_cell(row["split"]),
                     _escape_cell(row["review_status"]),
-                    "待填写",
+                    _escape_cell(reviewed_by),
+                    _escape_cell(reviewed_at),
+                    _escape_cell(owner_decision),
                 ]
             )
             + " |"
@@ -625,15 +706,18 @@ def render_review_checklist(audit: Mapping[str, Any]) -> str:
     lines.extend(
         [
             "",
-            "## C. Owner 复核操作约定",
-            "",
-            "1. 复核候选的 query、建议类型、answerability、gold 原文与依据；"
-            "不可回答/部分可回答必须核对 notes 是否真的缺少相应内容，不能因为检索未命中就判为不可回答。",
-            "2. 确认后在 `eval/questions_governed.json` 中把 `review_status` 改为 `human_reviewed`，"
-            "填写 `reviewed_by`（例如 `owner`），并把确认纳入最终验收的条目 `split` 改为 `frozen`。",
-            "3. 参数/检索方案只能在 `dev` 上调整；`frozen` 建立后只用于最终验收，"
-            "不得根据 frozen 结果反复改题或调参（详见 `eval/FREEZE_RULES.md`）。",
-        ]
+        "## C. Owner 复核操作约定",
+        "",
+        "1. 本次 `c01`–`c32` 已由 owner 整体确认并冻结为 `frozen`（`reviewed_by=Vilin-G`、"
+        "`reviewed_at=2026-12-30`）；该确认是整体确认，不等于对 legacy 60 的逐题重审。",
+        "2. legacy 60 条继续保留 `split=legacy`、`review_status=legacy_unreviewed`；"
+        "如未来要将其纳入冻结，仍需 owner 人工复核并修改复核状态。",
+        "3. 后续新增候选需复核 query、类型、answerability、gold 原文与依据；"
+        "确认后在 `eval/questions_governed.json` 中设置 `review_status=human_reviewed`、"
+        "`reviewed_by`、`reviewed_at`、`review_basis`，再把纳入最终验收的条目 `split` 改为 `frozen`。",
+        "4. 参数/检索方案只能在 `dev` 上调整；当前 `dev` 为空，后续调参需另建开发集，"
+        "不得直接拿 `frozen` 调参（详见 `eval/FREEZE_RULES.md`）。",
+    ]
     )
     return "\n".join(lines) + "\n"
 
@@ -641,6 +725,8 @@ def render_review_checklist(audit: Mapping[str, Any]) -> str:
 def render_audit_report(audit: Mapping[str, Any]) -> str:
     summary = audit["summary"]
     tokenization = audit["tokenization"]
+    frozen_review = summary.get("frozen_review", {})
+    frozen_review_bases = "；".join(frozen_review.get("review_bases", [])) or "—"
     lines: list[str] = [
         "# LLM Compass 题集审计报告",
         "",
@@ -649,6 +735,7 @@ def render_audit_report(audit: Mapping[str, Any]) -> str:
         f"- 题目总数：{summary['total_questions']} "
         f"(legacy {summary['by_split']['legacy']}, dev {summary['by_split']['dev']}, frozen {summary['by_split']['frozen']})",
         f"- 自动 schema/gold 校验错误数：{len(summary['validation_errors'])}",
+        f"- split 隔离校验错误数：{len(summary.get('split_leakage_errors', []))}",
         "",
         "## 1. 审计口径（可复现）",
         "",
@@ -693,6 +780,9 @@ def render_audit_report(audit: Mapping[str, Any]) -> str:
             f"| query_type | {summary['by_query_type']} |",
             f"| legacy_type（原 60 题） | {summary['by_legacy_type']} |",
             f"| review_status | {summary['by_review_status']} |",
+            f"| frozen reviewed_by | {frozen_review.get('reviewed_by')} |",
+            f"| frozen reviewed_at | {frozen_review.get('reviewed_at')} |",
+            f"| frozen 复核口径 | {frozen_review.get('review_scopes')} |",
             "",
             "### 2.4 来源文档覆盖（治理题集全部 gold）",
             "",
@@ -828,21 +918,65 @@ def render_audit_report(audit: Mapping[str, Any]) -> str:
             "- 说明：近重复检测也是算法提示；低相似度的同主题题（例如同一概念的不同问法）"
             "仍需 owner 结合原始 notes 人工判断语义是否重叠。",
             "",
-            "## 5. 结论与待 owner 决定事项",
+            "## 5. 结论与冻结状态",
             "",
-            f"- 原 60 题仍全部保留为 legacy 历史基线；其中可回答标签："
-            f"{summary['by_answerability'].get('answerable', 0)} answerable、"
-            f"{summary['by_answerability'].get('partial', 0)} partial、"
-            f"{summary['by_answerability'].get('unanswerable', 0)} unanswerable（含新候选）。",
-            f"- 新候选 {summary['by_split']['dev']} 条全部标记 `review_pending` / `dev`，"
-            "未标 `human_reviewed`，未进入 frozen 与最终冻结指标；frozen 当前 "
-            f"{summary['by_split']['frozen']} 条。",
-            "- 待 owner 人工复核：新候选的 query_type、answerability、gold、"
-            "以及不可回答/部分可回答的依据；legacy 旧 `semantic` 标签是否需重标。",
+            f"- 原 60 题仍全部保留为 legacy 历史基线（`review_status=legacy_unreviewed`，未重审）；"
+            f"其中可回答标签：{summary['legacy']['by_answerability']}。",
+            f"- 治理题集全量可回答标签：{summary['by_answerability']}（含冻结的新候选）。",
+            f"- frozen 当前 {summary['by_split']['frozen']} 条；review_status："
+            f"{frozen_review.get('review_status_counts')}；reviewed_by："
+            f"{frozen_review.get('reviewed_by')}；reviewed_at：{frozen_review.get('reviewed_at')}；"
+            f"answerability：{frozen_review.get('answerability_counts')}。",
+            f"- owner 确认依据：{frozen_review_bases}",
+            f"- dev 当前 {summary['by_split']['dev']} 条；32 道候选已全部转入 frozen，"
+            "后续调参需另建开发集，不得直接拿 frozen 调参。",
+            "- 本次整体确认不包含 legacy 60 的逐题重审；legacy 旧 `semantic` 标签是否需重标仍待 owner 决定。",
             "- 逐题机器可读数据见 `eval/audit/per_question.json`；人工复核表格见 "
             "`eval/audit/REVIEW_CHECKLIST.md`；分层检索基线见 `eval/audit/STRATIFIED_BASELINE.md`。",
+            "- 冻结后的正式验收基线（离线检索静态规则口径，未运行真实生成模型，不伪造拒答结果）"
+            "见 `eval/audit/STRATIFIED_BASELINE.md` / `eval/audit/stratified_baseline.json`；"
+            "冻结记录见 `eval/audit/FREEZE_RECORD.md`。",
         ]
     )
+    return "\n".join(lines) + "\n"
+
+
+def render_freeze_record(audit: Mapping[str, Any]) -> str:
+    summary = audit["summary"]
+    frozen_review = summary.get("frozen_review", {})
+    frozen_ids = ", ".join(frozen_review.get("ids", [])) or "无"
+    review_bases = "；".join(frozen_review.get("review_bases", [])) or "—"
+    lines = [
+        "# 题集冻结记录（Freeze Record）",
+        "",
+        f"- 数据版本：`{audit['dataset_version']}`",
+        f"- dataset_sha256：`{audit['dataset_sha256']}`",
+        f"- 冻结题数：**{frozen_review.get('count', 0)}**（{frozen_ids}）",
+        f"- 可回答标签分布：{frozen_review.get('answerability_counts')}",
+        f"- 题型分布：{frozen_review.get('query_type_counts')}",
+        f"- review_status 分布：{frozen_review.get('review_status_counts')}",
+        f"- reviewed_by：{frozen_review.get('reviewed_by')}",
+        f"- reviewed_at：{frozen_review.get('reviewed_at')}",
+        f"- review_scope：{frozen_review.get('review_scopes')}",
+        f"- 整体确认依据：{review_bases}",
+        "- 确认范围：仅 `c01`–`c32` 新候选，属于 owner 整体确认（holistic confirmation），"
+        "不等同于逐题逐字段人工重审；不包含 legacy 60 的逐题重审。",
+        f"- 自动校验证据：schema/gold 原文/chunk 校验错误数 "
+        f"{len(summary['validation_errors'])}，split 隔离校验错误数 "
+        f"{len(summary.get('split_leakage_errors', []))}；"
+        "自动校验只作冻结前技术前置，不替代 owner 人工确认。",
+        f"- legacy 状态：{summary['legacy']['total']} 条全部保持 `split=legacy`、"
+        "`review_status=legacy_unreviewed`，未标 `human_reviewed`。",
+        f"- dev 状态：当前 {summary['by_split']['dev']} 条（为空）；"
+        "后续参数/策略调优需另建新的开发集，不得拿 frozen 调参。",
+        "- 冻结后使用规则：frozen 只用于最终验收；每次验收报告记录 commit、dataset_sha256、"
+        "嵌入后端/模型版本与固定参数；不得根据 frozen 结果反复改题或调参。",
+        "- 指标口径边界：当前离线基线仅覆盖检索静态规则（`hash-embed-v1`），"
+        "不运行 LLM grade/生成；partial/unanswerable 的生成式拒答结果标注“未评测”，不伪造。",
+        "- 相关产物：`eval/audit/REVIEW_CHECKLIST.md`、`eval/audit/review_checklist.json`、"
+        "`eval/audit/per_question.json`、`eval/audit/STRATIFIED_BASELINE.md`、"
+        "`eval/audit/stratified_baseline.json`。",
+    ]
     return "\n".join(lines) + "\n"
 
 
@@ -870,13 +1004,23 @@ def build_review_checklist_json(audit: Mapping[str, Any]) -> dict[str, Any]:
                 "missing_aspects": row.get("missing_aspects", []),
                 "reference_answer": row.get("reference_answer"),
                 "review_status": row["review_status"],
+                "reviewed_by": row.get("reviewed_by"),
+                "reviewed_at": row.get("reviewed_at"),
+                "review_scope": row.get("review_scope"),
+                "review_basis": row.get("review_basis"),
             }
         )
     pending = [row for row in rows if row["review_status"] != "human_reviewed"]
+    frozen = [row for row in rows if row["split"] == "frozen"]
     return {
         "schema_version": "llm-compass-review-checklist-v1",
         "dataset_version": audit["dataset_version"],
         "dataset_sha256": audit["dataset_sha256"],
+        "split_counts": audit["summary"]["by_split"],
+        "review_status_counts": audit["summary"]["by_review_status"],
+        "frozen_review": audit["summary"].get("frozen_review", {}),
+        "frozen_count": len(frozen),
+        "frozen_ids": [row["id"] for row in frozen],
         "pending_human_review_count": len(pending),
         "pending_ids": [row["id"] for row in pending],
         "items": rows,

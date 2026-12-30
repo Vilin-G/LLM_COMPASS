@@ -300,6 +300,15 @@ def validate_governed_questions(
         if review_status == "human_reviewed":
             if not str(item.get("reviewed_by", "")).strip():
                 errors.append(f"{label}: human_reviewed 必须填写 reviewed_by")
+            reviewed_at = item.get("reviewed_at")
+            if reviewed_at is not None and not re.fullmatch(
+                r"\d{4}-\d{2}-\d{2}", str(reviewed_at).strip()
+            ):
+                errors.append(
+                    f"{label}: reviewed_at 必须是 YYYY-MM-DD 日期，实际 {reviewed_at!r}"
+                )
+            if "review_basis" in item and not str(item.get("review_basis", "")).strip():
+                errors.append(f"{label}: review_basis 存在但为空")
         if split == "frozen" and review_status != "human_reviewed":
             errors.append(
                 f"{label}: frozen 条目必须经过 owner 人工确认（review_status=human_reviewed）"

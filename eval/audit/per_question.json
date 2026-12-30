@@ -1,8 +1,8 @@
 {
   "schema_version": "llm-compass-audit-v1",
   "audit_version": "lexical-audit-v1",
-  "dataset_version": "phase2-governance-v1",
-  "dataset_sha256": "958689276704afcf166e6c0ca5960cbb13c3e92964b9850b785876e4850dfdf0",
+  "dataset_version": "phase2-frozen-v1",
+  "dataset_sha256": "dbbe56d7c0a0603d184963976426b8c4489005ba431a9a4a4f536c91be4d5cd1",
   "tokenization": {
     "tokenizer": "jieba.lcut(lowercased text)",
     "content_token_filter": "保留含字母/数字/中文的 token，去掉标点空白与 llm_compass.retrieval._STOPWORDS 停用词；与 retrieval.content_tokens 共用同一口径",
@@ -26,8 +26,8 @@
     "total_questions": 92,
     "by_split": {
       "legacy": 60,
-      "dev": 32,
-      "frozen": 0
+      "dev": 0,
+      "frozen": 32
     },
     "by_answerability": {
       "answerable": 76,
@@ -50,8 +50,8 @@
     "by_review_status": {
       "legacy_unreviewed": 60,
       "candidate": 0,
-      "review_pending": 32,
-      "human_reviewed": 0,
+      "review_pending": 0,
+      "human_reviewed": 32,
       "rejected": 0
     },
     "source_coverage": {
@@ -71,6 +71,71 @@
         "RAG评估.md": 16,
         "检索算法.md": 29,
         "随手记.md": 25
+      }
+    },
+    "frozen_review": {
+      "count": 32,
+      "ids": [
+        "c01",
+        "c02",
+        "c03",
+        "c04",
+        "c05",
+        "c06",
+        "c07",
+        "c08",
+        "c09",
+        "c10",
+        "c11",
+        "c12",
+        "c13",
+        "c14",
+        "c15",
+        "c16",
+        "c17",
+        "c18",
+        "c19",
+        "c20",
+        "c21",
+        "c22",
+        "c23",
+        "c24",
+        "c25",
+        "c26",
+        "c27",
+        "c28",
+        "c29",
+        "c30",
+        "c31",
+        "c32"
+      ],
+      "review_status_counts": {
+        "human_reviewed": 32
+      },
+      "reviewed_by": [
+        "Vilin-G"
+      ],
+      "reviewed_at": [
+        "2026-12-30"
+      ],
+      "review_scopes": [
+        "holistic_32_candidates"
+      ],
+      "review_bases": [
+        "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。"
+      ],
+      "answerability_counts": {
+        "answerable": 16,
+        "partial": 8,
+        "unanswerable": 8
+      },
+      "query_type_counts": {
+        "keyword": 0,
+        "paraphrase": 8,
+        "multi_hop": 8,
+        "mixed": 0,
+        "partial": 8,
+        "unanswerable": 8
       }
     },
     "legacy": {
@@ -480,6 +545,7 @@
       }
     ],
     "validation_errors": [],
+    "split_leakage_errors": [],
     "legacy_question_count": 60
   },
   "questions": [
@@ -491,6 +557,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "检索算法.md",
@@ -580,6 +650,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "检索算法.md",
@@ -667,6 +741,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "随手记.md",
@@ -744,6 +822,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -827,6 +909,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -913,6 +999,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "RAG评估.md",
@@ -998,6 +1088,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "RAG评估.md",
@@ -1085,6 +1179,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "检索算法.md",
@@ -1169,6 +1267,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "检索算法.md",
@@ -1258,6 +1360,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -1356,6 +1462,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "RAG评估.md",
@@ -1444,6 +1554,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "RAG评估.md",
@@ -1538,6 +1652,10 @@
       "query_type": "mixed",
       "legacy_type": "both",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "检索算法.md",
@@ -1624,6 +1742,10 @@
       "query_type": "mixed",
       "legacy_type": "both",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "检索算法.md",
@@ -1715,6 +1837,10 @@
       "query_type": "mixed",
       "legacy_type": "both",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -1809,6 +1935,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "LangGraph补充.md",
@@ -1894,6 +2024,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "随手记.md",
@@ -1974,6 +2108,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "随手记.md",
@@ -2059,6 +2197,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -2140,6 +2282,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "RAG评估.md",
@@ -2223,6 +2369,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "随手记.md",
@@ -2309,6 +2459,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "检索算法.md",
@@ -2396,6 +2550,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "LangGraph补充.md",
@@ -2498,6 +2656,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "随手记.md",
@@ -2604,6 +2766,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -2691,6 +2857,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "RAG评估.md",
@@ -2771,6 +2941,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "检索算法.md",
@@ -2860,6 +3034,10 @@
       "query_type": "mixed",
       "legacy_type": "both",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "检索算法.md",
@@ -2963,6 +3141,10 @@
       "query_type": "mixed",
       "legacy_type": "both",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -3067,6 +3249,10 @@
       "query_type": "mixed",
       "legacy_type": "both",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "RAG评估.md",
@@ -3161,6 +3347,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "检索算法.md",
@@ -3257,6 +3447,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "检索算法.md",
@@ -3361,6 +3555,10 @@
       "query_type": "mixed",
       "legacy_type": "both",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "检索算法.md",
@@ -3445,6 +3643,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "检索算法.md",
@@ -3545,6 +3747,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "检索算法.md",
@@ -3650,6 +3856,10 @@
       "query_type": "mixed",
       "legacy_type": "both",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "检索算法.md",
@@ -3747,6 +3957,10 @@
       "query_type": "mixed",
       "legacy_type": "both",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "检索算法.md",
@@ -3838,6 +4052,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -3915,6 +4133,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -3999,6 +4221,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -4082,6 +4308,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -4172,6 +4402,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -4276,6 +4510,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -4363,6 +4601,10 @@
       "query_type": "mixed",
       "legacy_type": "both",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -4442,6 +4684,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "RAG评估.md",
@@ -4530,6 +4776,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "RAG评估.md",
@@ -4611,6 +4861,10 @@
       "query_type": "mixed",
       "legacy_type": "both",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "RAG评估.md",
@@ -4705,6 +4959,10 @@
       "query_type": "mixed",
       "legacy_type": "both",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "RAG评估.md",
@@ -4785,6 +5043,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "RAG评估.md",
@@ -4874,6 +5136,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "RAG评估.md",
@@ -4962,6 +5228,10 @@
       "query_type": "mixed",
       "legacy_type": "both",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "RAG评估.md",
@@ -5058,6 +5328,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "随手记.md",
@@ -5158,6 +5432,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "随手记.md",
@@ -5261,6 +5539,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "随手记.md",
@@ -5359,6 +5641,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "随手记.md",
@@ -5452,6 +5738,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "随手记.md",
@@ -5562,6 +5852,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "随手记.md",
@@ -5652,6 +5946,10 @@
       "query_type": "paraphrase",
       "legacy_type": "semantic",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "随手记.md",
@@ -5756,6 +6054,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "LangGraph补充.md",
@@ -5849,6 +6151,10 @@
       "query_type": "keyword",
       "legacy_type": "keyword",
       "review_status": "legacy_unreviewed",
+      "reviewed_by": null,
+      "reviewed_at": null,
+      "review_scope": null,
+      "review_basis": null,
       "gold": [
         {
           "file": "LangGraph补充.md",
@@ -5923,12 +6229,16 @@
     },
     {
       "id": "c01",
-      "split": "dev",
+      "split": "frozen",
       "query": "把控制重复次数收益的系数调低以后，同一个词出现十次和三次的得分还差很多吗？",
       "answerability": "answerable",
       "query_type": "paraphrase",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "检索算法.md",
@@ -6016,12 +6326,16 @@
     },
     {
       "id": "c02",
-      "split": "dev",
+      "split": "frozen",
       "query": "哪种经典排序方法落地时既不用显卡也不依赖外部向量接口，建索引还快、结果能解释？",
       "answerability": "answerable",
       "query_type": "paraphrase",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "检索算法.md",
@@ -6133,12 +6447,16 @@
     },
     {
       "id": "c03",
-      "split": "dev",
+      "split": "frozen",
       "query": "把查询和文档拼成一个输入逐对打分的结构，和两边分开编码再比向量相比，准确度如何？",
       "answerability": "answerable",
       "query_type": "paraphrase",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "检索算法.md",
@@ -6216,12 +6534,16 @@
     },
     {
       "id": "c04",
-      "split": "dev",
+      "split": "frozen",
       "query": "往向量库记录里附带过滤信息时，能不能塞进字典或列表？",
       "answerability": "answerable",
       "query_type": "paraphrase",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -6314,12 +6636,16 @@
     },
     {
       "id": "c05",
-      "split": "dev",
+      "split": "frozen",
       "query": "没给某个状态字段声明合并函数时，后来收到的内容会怎样处理原来的内容？",
       "answerability": "answerable",
       "query_type": "paraphrase",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "随手记.md",
@@ -6397,12 +6723,16 @@
     },
     {
       "id": "c06",
-      "split": "dev",
+      "split": "frozen",
       "query": "做分层检索时，小片段和被替换的大段落分别放在哪类存储里？",
       "answerability": "answerable",
       "query_type": "paraphrase",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "随手记.md",
@@ -6500,12 +6830,16 @@
     },
     {
       "id": "c07",
-      "split": "dev",
+      "split": "frozen",
       "query": "评估生成结果是否切题、有没有直截了当回应用户最初那句话时，指的是哪项关注点？",
       "answerability": "answerable",
       "query_type": "paraphrase",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "RAG评估.md",
@@ -6602,12 +6936,16 @@
     },
     {
       "id": "c08",
-      "split": "dev",
+      "split": "frozen",
       "query": "检查引用是否可靠时，小项目最省事的人工做法遵循哪条核对原则？",
       "answerability": "answerable",
       "query_type": "paraphrase",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "RAG评估.md",
@@ -6705,12 +7043,16 @@
     },
     {
       "id": "c09",
-      "split": "dev",
+      "split": "frozen",
       "query": "把 BM25 的长度归一设为完全按长度归一，同时让 Chroma 使用余弦距离，这两个设置各是什么、分别要在什么时候确定？",
       "answerability": "answerable",
       "query_type": "multi_hop",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "检索算法.md",
@@ -6847,12 +7189,16 @@
     },
     {
       "id": "c10",
-      "split": "dev",
+      "split": "frozen",
       "query": "同一个 collection 里的向量有哪些一致性要求，违反时分别会发生什么？",
       "answerability": "answerable",
       "query_type": "multi_hop",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -6972,12 +7318,16 @@
     },
     {
       "id": "c11",
-      "split": "dev",
+      "split": "frozen",
       "query": "BM25 的两个旋钮分别解决什么偏差：文档长短影响得分、词频无限线性增长？",
       "answerability": "answerable",
       "query_type": "multi_hop",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "检索算法.md",
@@ -7092,12 +7442,16 @@
     },
     {
       "id": "c12",
-      "split": "dev",
+      "split": "frozen",
       "query": "检索阶段漏掉必要依据时，会怎样影响生成答案的完整性与忠实度？",
       "answerability": "answerable",
       "query_type": "multi_hop",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "随手记.md",
@@ -7236,12 +7590,16 @@
     },
     {
       "id": "c13",
-      "split": "dev",
+      "split": "frozen",
       "query": "人工评估和自动化评估各依赖什么、主要代价分别是什么？",
       "answerability": "answerable",
       "query_type": "multi_hop",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "随手记.md",
@@ -7389,12 +7747,16 @@
     },
     {
       "id": "c14",
-      "split": "dev",
+      "split": "frozen",
       "query": "为什么名次融合里，两路都靠前的中游文档可能比单路冠军更占优势？",
       "answerability": "answerable",
       "query_type": "multi_hop",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "检索算法.md",
@@ -7529,12 +7891,16 @@
     },
     {
       "id": "c15",
-      "split": "dev",
+      "split": "frozen",
       "query": "两种编码结构在能否提前建索引和查询成本上有什么根本差别？",
       "answerability": "answerable",
       "query_type": "multi_hop",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "检索算法.md",
@@ -7689,12 +8055,16 @@
     },
     {
       "id": "c16",
-      "split": "dev",
+      "split": "frozen",
       "query": "项目在落地混合检索时，为什么 BM25 索引放在内存而不是落盘，以及分词结果要和什么一一对应？",
       "answerability": "answerable",
       "query_type": "multi_hop",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "检索算法.md",
@@ -7855,12 +8225,16 @@
     },
     {
       "id": "c17",
-      "split": "dev",
+      "split": "frozen",
       "query": "LangGraph 的 checkpoint 持久化支持哪几种存储后端？",
       "answerability": "unanswerable",
       "query_type": "unanswerable",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [],
       "gold_trace": [],
       "lexical": {
@@ -7906,12 +8280,16 @@
     },
     {
       "id": "c18",
-      "split": "dev",
+      "split": "frozen",
       "query": "这个项目在 API 层使用的请求限流阈值是多少？",
       "answerability": "unanswerable",
       "query_type": "unanswerable",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [],
       "gold_trace": [],
       "lexical": {
@@ -7958,12 +8336,16 @@
     },
     {
       "id": "c19",
-      "split": "dev",
+      "split": "frozen",
       "query": "Chroma 的 HNSW 索引支持哪些类型的 metadata 二级索引？",
       "answerability": "unanswerable",
       "query_type": "unanswerable",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [],
       "gold_trace": [],
       "lexical": {
@@ -8012,12 +8394,16 @@
     },
     {
       "id": "c20",
-      "split": "dev",
+      "split": "frozen",
       "query": "RAGAS 的 Faithfulness 评判默认调用哪个裁判模型、temperature 设多少？",
       "answerability": "unanswerable",
       "query_type": "unanswerable",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [],
       "gold_trace": [],
       "lexical": {
@@ -8067,12 +8453,16 @@
     },
     {
       "id": "c21",
-      "split": "dev",
+      "split": "frozen",
       "query": "LangGraph 的人机协作在等待人工审批时，默认超时时间和重试策略是什么？",
       "answerability": "unanswerable",
       "query_type": "unanswerable",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [],
       "gold_trace": [],
       "lexical": {
@@ -8124,12 +8514,16 @@
     },
     {
       "id": "c22",
-      "split": "dev",
+      "split": "frozen",
       "query": "这个项目里 Qwen 模型的上下文窗口大小是多少 tokens？",
       "answerability": "unanswerable",
       "query_type": "unanswerable",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [],
       "gold_trace": [],
       "lexical": {
@@ -8176,12 +8570,16 @@
     },
     {
       "id": "c23",
-      "split": "dev",
+      "split": "frozen",
       "query": "Chroma 的分布式部署模式支持哪些节点角色？",
       "answerability": "unanswerable",
       "query_type": "unanswerable",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [],
       "gold_trace": [],
       "lexical": {
@@ -8230,12 +8628,16 @@
     },
     {
       "id": "c24",
-      "split": "dev",
+      "split": "frozen",
       "query": "这个项目的 Chroma 向量库在生产环境采用的备份与恢复策略是什么？",
       "answerability": "unanswerable",
       "query_type": "unanswerable",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [],
       "gold_trace": [],
       "lexical": {
@@ -8286,12 +8688,16 @@
     },
     {
       "id": "c25",
-      "split": "dev",
+      "split": "frozen",
       "query": "BM25 的 b 参数默认值是多少？如果我想在 Elasticsearch 里修改它，对应哪个配置项？",
       "answerability": "partial",
       "query_type": "partial",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "检索算法.md",
@@ -8387,12 +8793,16 @@
     },
     {
       "id": "c26",
-      "split": "dev",
+      "split": "frozen",
       "query": "Chroma 的 HNSW 索引里 M 参数控制什么、表里给的默认值是多少？如果只想调整已有 collection 的 M 而不重建向量，笔记里有没有操作步骤？",
       "answerability": "partial",
       "query_type": "partial",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "Chroma与向量库.md",
@@ -8497,12 +8907,16 @@
     },
     {
       "id": "c27",
-      "split": "dev",
+      "split": "frozen",
       "query": "RAGAS 的 faithfulness 会把生成答案拆成原子事实逐一核对；如果上下文找不到依据，笔记里给出了计算 faithfulness 的显式公式或 LLM 调用次数吗？",
       "answerability": "partial",
       "query_type": "partial",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "随手记.md",
@@ -8622,12 +9036,16 @@
     },
     {
       "id": "c28",
-      "split": "dev",
+      "split": "frozen",
       "query": "上下文压缩里第一种和第三种方案在是否调用大模型、成本速度上有什么区别？笔记里有没有给出它们在中文长文档上的实测延迟数据？",
       "answerability": "partial",
       "query_type": "partial",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "随手记.md",
@@ -8768,12 +9186,16 @@
     },
     {
       "id": "c29",
-      "split": "dev",
+      "split": "frozen",
       "query": "假设性问题索引会为每个块生成几个问题、用什么来检索？它使用的 prompt 模板具体长什么样？",
       "answerability": "partial",
       "query_type": "partial",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "随手记.md",
@@ -8880,12 +9302,16 @@
     },
     {
       "id": "c30",
-      "split": "dev",
+      "split": "frozen",
       "query": "LangGraph 的生产就绪部署依赖哪类基础设施？官方是否给出了所需的节点数量或资源配额？",
       "answerability": "partial",
       "query_type": "partial",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "LangGraph补充.md",
@@ -8986,12 +9412,16 @@
     },
     {
       "id": "c31",
-      "split": "dev",
+      "split": "frozen",
       "query": "元数据索引里 SelfQueryRetriever 的自查询机制怎么工作？它支持哪些大模型作为底层？",
       "answerability": "partial",
       "query_type": "partial",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "随手记.md",
@@ -9103,12 +9533,16 @@
     },
     {
       "id": "c32",
-      "split": "dev",
+      "split": "frozen",
       "query": "问题分解（Decomposition）如何处理复杂问题？笔记里是否有它在真实用户请求上的效果对比或延迟数据？",
       "answerability": "partial",
       "query_type": "partial",
       "legacy_type": null,
-      "review_status": "review_pending",
+      "review_status": "human_reviewed",
+      "reviewed_by": "Vilin-G",
+      "reviewed_at": "2026-12-30",
+      "review_scope": "holistic_32_candidates",
+      "review_basis": "owner 整体确认：『我大致看过了，没什么问题感觉』；协调者记录为 owner 对 32 道新候选（冻结前为待复核候选）的整体确认，不包括对 legacy 60 的逐题重审。",
       "gold": [
         {
           "file": "随手记.md",
