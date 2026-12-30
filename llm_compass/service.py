@@ -9,7 +9,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeoutError
 from contextvars import copy_context
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any, TypedDict
 
 from langchain_core.documents import Document
@@ -17,6 +17,11 @@ from langgraph.graph import END, START, StateGraph
 
 from .config import Settings, validate_provider_fields
 from .errors import CompassError, redact_secrets, reset_request_id, set_request_id
+from .evidence_gate import (
+    assess_evidence,
+    build_grade_prompt,
+    build_partial_answer_prompt,
+)
 from .indexing import IndexInfo, IndexManager, load_and_split
 from .metrics import MetricsRegistry
 from .providers import build_chat_model, build_embeddings
@@ -44,6 +49,12 @@ class RAGState(TypedDict, total=False):
     outcome: str
     refusal_code: str
     retrieved_count: int
+    # 第五阶段三态证据门：逐事实判定与覆盖信息（不含密钥/系统提示）。
+    evidence_blocks: list[dict[str, Any]]
+    assessment: dict[str, Any]
+    answerability: str
+    evidence_coverage: float | None
+    evidence_gaps: list[str]
 
 
 @dataclass(frozen=True)
@@ -56,6 +67,11 @@ class AskResult:
     grade: str | None
     sources: list[str]
     retrieved_count: int
+    # 第五阶段新增（向后兼容的附加字段）：chat 路由时为空值。
+    answerability: str | None = None
+    evidence_coverage: float | None = None
+    evidence_gaps: list[str] = field(default_factory=list)
+    fact_judgments: list[dict[str, Any]] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -92,17 +108,6 @@ def _direct_prompt(question: str) -> str:
         问题：
             {question}
         """
-
-
-def _grade_prompt(question: str, context: str) -> str:
-    return f"""
-                你是检索质量评估员，下面是用户问题和检索到的知识内容，判断这些内容是否足以回答问题，
-                只准回答 yes 或 no。
-                知识内容：
-                    {context}
-                问题：
-                    {question}
-                """
 
 
 def _answer_prompt(question: str, context: str) -> str:
@@ -264,24 +269,58 @@ class RAGService:
                 }
             blocks: list[str] = []
             sources: list[str] = []
+            evidence_blocks: list[dict[str, Any]] = []
             for doc in results:
                 source = str(doc.metadata.get("source", ""))
                 if source and source not in sources:
                     sources.append(source)
                 blocks.append(f"【来源】：{source}\n{doc.page_content}")
+                evidence_blocks.append(
+                    {"source": source, "content": str(doc.page_content)}
+                )
             return {
                 "context": "\n\n".join(blocks),
                 "sources": sources,
                 "retrieved_count": len(results),
                 "refusal_code": "",
+                "evidence_blocks": evidence_blocks,
             }
 
         def grade_node(state: RAGState) -> dict[str, Any]:
-            raw = self._invoke_llm(
-                _grade_prompt(state["question"], state.get("context", ""))
+            # 第五阶段三态证据门：模型做逐事实判定，代码按确定性规则决策
+            # （不信任模型自报 grade；解析失败 fail-closed 为 no，见 evidence_gate）。
+            retrieved_sources = [
+                str(block.get("source", ""))
+                for block in (state.get("evidence_blocks") or [])
+            ]
+            if not retrieved_sources:
+                retrieved_sources = list(state.get("sources") or [])
+            prompt = build_grade_prompt(
+                state["question"], state.get("evidence_blocks") or []
             )
-            grade = "yes" if "yes" in raw.strip().lower() else "no"
-            return {"grade": grade}
+            raw = self._invoke_llm(prompt)
+            mode = str(getattr(self.settings, "evidence_gate_mode", "gap_aware")).lower()
+            assessment = assess_evidence(
+                raw, retrieved_sources=retrieved_sources, mode=mode
+            )
+            payload = assessment.to_dict()
+            if not assessment.parse_ok:
+                logger.warning(
+                    "evidence gate parse issue mode=%s grade=%s parse_error=%s legacy_token=%s coverage_source=%s facts=%d",
+                    mode,
+                    assessment.grade,
+                    assessment.parse_error,
+                    assessment.legacy_token,
+                    assessment.coverage_source,
+                    len(assessment.facts),
+                )
+            return {
+                "grade": assessment.grade,
+                "assessment": payload,
+                "answerability": payload["answerability"],
+                "evidence_coverage": payload["evidence_coverage"],
+                "evidence_gaps": list(payload["evidence_gaps"]),
+            }
 
         def answer_node(state: RAGState) -> dict[str, Any]:
             context = state.get("context", "")
@@ -299,6 +338,35 @@ class RAGService:
                 "answer": answer,
                 "code": "OK",
                 "outcome": "answered",
+            }
+
+        def partial_answer_node(state: RAGState) -> dict[str, Any]:
+            # 部分回答：只答有据部分并声明缺口；sources 收窄为 supported 事实
+            # 实际引用的来源（无明细时回退到全部检索来源）。
+            context = state.get("context", "")
+            if not context.strip():
+                return {
+                    "answer": EMPTY_ANSWER,
+                    "code": "NO_RETRIEVAL_RESULT",
+                    "outcome": "no_answer",
+                    "sources": [],
+                }
+            gaps = list(state.get("evidence_gaps") or [])
+            answer = self._invoke_llm(
+                build_partial_answer_prompt(state["question"], context, gaps)
+            )
+            supported: list[str] = []
+            assessment = state.get("assessment") or {}
+            for judgment in assessment.get("fact_judgments") or []:
+                if judgment.get("verdict") == "supported":
+                    for source in judgment.get("evidence_sources") or []:
+                        if source not in supported:
+                            supported.append(str(source))
+            return {
+                "answer": answer,
+                "code": "OK",
+                "outcome": "partial_answer",
+                "sources": supported or list(state.get("sources") or []),
             }
 
         def no_answer_node(state: RAGState) -> dict[str, Any]:
@@ -339,6 +407,7 @@ class RAGService:
         builder.add_node("retrieve", retrieve_node)
         builder.add_node("grade", grade_node)
         builder.add_node("answer", answer_node)
+        builder.add_node("partial_answer", partial_answer_node)
         builder.add_node("no_answer", no_answer_node)
 
         builder.add_edge(START, "router")
@@ -355,9 +424,10 @@ class RAGService:
         builder.add_conditional_edges(
             "grade",
             grade_decision,
-            {"yes": "answer", "no": "no_answer"},
+            {"yes": "answer", "partial": "partial_answer", "no": "no_answer"},
         )
         builder.add_edge("answer", END)
+        builder.add_edge("partial_answer", END)
         builder.add_edge("no_answer", END)
         builder.add_edge("direct_answer", END)
         return builder.compile()
@@ -371,6 +441,9 @@ class RAGService:
                 "top_k": self.settings.top_k,
                 "candidate_k": self.settings.candidate_k,
                 "rrf_k": self.settings.rrf_k,
+                "evidence_gate_mode": str(
+                    getattr(self.settings, "evidence_gate_mode", "gap_aware")
+                ).lower(),
             },
             "config": self.settings.public_dict(),
             "concurrency": {
@@ -555,6 +628,7 @@ class RAGService:
                 details={"route": route, "code": code},
                 hint="检查模型服务状态；该错误不会自动重试无限次。",
             )
+        assessment = state.get("assessment") or {}
         result = AskResult(
             request_id=request_id,
             answer=answer,
@@ -564,6 +638,22 @@ class RAGService:
             grade=state.get("grade") if route == "notes" else None,
             sources=list(state.get("sources") or []),
             retrieved_count=int(state.get("retrieved_count") or 0),
+            answerability=(
+                (state.get("answerability") or assessment.get("answerability"))
+                if route == "notes"
+                else None
+            ),
+            evidence_coverage=(
+                assessment.get("evidence_coverage") if route == "notes" else None
+            ),
+            evidence_gaps=(
+                list(state.get("evidence_gaps") or assessment.get("evidence_gaps") or [])
+                if route == "notes"
+                else []
+            ),
+            fact_judgments=(
+                list(assessment.get("fact_judgments") or []) if route == "notes" else []
+            ),
         )
         logger.info(
             "request_id=%s route=%s code=%s outcome=%s retrieved=%d",

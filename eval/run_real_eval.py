@@ -198,7 +198,7 @@ def build_report_markdown(payload: Mapping[str, Any]) -> str:
     retrieval = provider.get("retrieval") or {}
     semantic = provider.get("semantic_embedding") or {}
     lines: list[str] = []
-    lines.append(f"# LLM Compass 第四阶段真实模型端到端评测（{payload.get('split', '')}）")
+    lines.append(f"# LLM Compass 真实模型端到端评测（{payload.get('split', '')}）")
     lines.append("")
     lines.append(f"- 状态：`{payload.get('status', '')}`（schema `{payload.get('schema_version', '')}`）")
     lines.append(f"- 运行时间（UTC）：{payload.get('finished_at_utc', '')}；耗时 {payload.get('elapsed_seconds', '—')} 秒")

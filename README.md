@@ -19,6 +19,7 @@ LLM Compass 是一个基于个人学习笔记的检索增强生成（RAG）问�
 - **可复现检索评测**：60 题真实笔记评测集，支持向量、BM25、向量+BM25+RRF 与 `hybrid+rerank` 四组；输出 Hit@3、Hit@4、MRR、nDCG、延迟均值/p95 和 Markdown 报告。
 - **真实语义 Embedding 与 dev 实验**：可选本地 CPU 语义后端（`BAAI/bge-small-zh-v1.5` @ `7999e1d3359715c523056ef9478215996d62a620`，MIT，512 维，查询指令/归一化/依赖固定）；独立 dev 32 题（`machine_reviewed`，非人工审核）只用于开发迭代；支持逐题候选来源/排名/融合前后位置/延迟/归因，按预登记有限空间做融合参数实验。
 - **frozen 一次性验收**：frozen 32 题只做一次静态检索最终验收，重复运行被脚本 guard 拒绝；生成式拒答/部分回答未运行真实生成模型时明确标为“未评测”，不伪造。
+- **三态证据门（第五阶段）**：`grade` 门由二元 yes/no 扩展为逐事实判定的 yes/partial/no——模型逐条判定必要事实（supported/missing/conflict、是否关键/决定性、证据引用），代码硬校验直接证据真实性后按确定性规则决策（选中 `gap_aware`：决定性事实缺失即拒答，即使覆盖率达标；部分回答只答有据部分并声明缺口）。`POST /ask` 附加返回 `answerability`、`evidence_coverage`、`evidence_gaps`、`fact_judgments`（旧字段不变）；模式由 `EVIDENCE_GATE_MODE` 控制（`gap_aware` 默认，`threshold_0.4/0.5/0.6`/`legacy` 为对照）。独立 phase5 dev（`phase5-dev-v1`，machine_reviewed，30 题逐事实标注）离线对照：gap_aware 30/30 与理想一致，固定 0.5 为 29/30、0.6 与二元为 21/30；真实模型冒烟（dev 分层 5 题）已运行：正常回答 2、恰当部分回答 1、正确拒答 1，p01 误拒经归因为语义检索未召回（含数值 chunk 未进 top-3）而非判定错误，p13 生成层出现缺口声明下的数值泄露瑕疵；独立验收留待 owner 确认后另行冻结，详见 `eval/PHASE5_EVIDENCE_GATE.md`。
 - **测试与 CI**：pytest 覆盖核心检索/图流程、API 正常与异常、配置校验、超时重试边界、空库/无结果/证据不足、索引配置变化；GitHub Actions 执行编译检查、pytest 与离线评测复现检查。
 
 ## 界面
@@ -91,7 +92,8 @@ flowchart TD
 │   ├── semantic.py            # 本地真实语义嵌入（固定模型/revision/指令/归一化/超时/错误边界）
 │   ├── indexing.py            # 加载/切块、Chroma 索引版本、状态与安全重建
 │   ├── retrieval.py           # 向量、BM25、RRF、可插拔 rerank 与统一命中定义
-│   ├── service.py             # RAGService 与 LangGraph 图流程（端到端超时/并发背压）
+│   ├── service.py             # RAGService 与 LangGraph 图流程（端到端超时/并发背压）+ 三态证据门接入
+│   ├── evidence_gate.py       # 第五阶段三态证据门：逐事实判定解析/硬校验与 gap_aware 等决策规则
 │   ├── metrics.py             # 轻量进程内指标（/metrics 计数与延迟汇总）
 │   ├── evaluation.py          # 评测集校验、Hit/MRR/nDCG/延迟计算、answerability 分母与拒答/系统错误分离
 │   ├── eval_schema.py         # v3 题集治理 schema、旧格式迁移、gold/chunk/split/frozen 校验
@@ -116,6 +118,11 @@ flowchart TD
 │   ├── run_phase2_experiments.py # dev 实验入口（只允许 dev）
 │   ├── run_frozen_acceptance.py  # frozen 一次性最终验收（重复运行被拒）
 │   ├── run_real_eval.py          # 第四阶段真实模型端到端评测（dev 冒烟 + frozen 生成式验收，重复运行被拒）
+│   ├── questions_phase5_dev.json # 第五阶段独立 dev（phase5-dev-v1，30 题逐事实标注，machine_reviewed）
+│   ├── build_phase5_dev.py       # 生成 phase5 dev 与 owner 抽检对照（eval/audit/PHASE5_DEV_REVIEW.md）
+│   ├── run_phase5_gate_eval.py   # 第五阶段三态门离线规则对照（确定性模拟，不调用 LLM）
+│   ├── PHASE5_EVIDENCE_GATE.md   # 第五阶段设计/治理/选择理由/边界与真实模型状态
+│   ├── PHASE5_GATE_EVAL_REPORT.md # 离线对照指标与失败例（脚本生成）
 │   ├── run_eval.py            # 可复现检索对照评测入口
 │   ├── REPORT.md              # 离线复现评测报告与旧材料口径核对
 │   ├── FROZEN_ACCEPTANCE.md   # frozen 一次性最终验收报告
@@ -351,6 +358,7 @@ python eval/run_governance_eval.py --quiet
 ```
 
 - 语义拒答：`code` 为 `EMPTY_KNOWLEDGE_BASE` / `NO_RETRIEVAL_RESULT` / `INSUFFICIENT_EVIDENCE`，`outcome="no_answer"`，`sources=[]`。
+- 部分回答（第五阶段）：`grade="partial"`、`outcome="partial_answer"`、`code="OK"`（HTTP 200），只回答有直接证据支持的部分并在答案中声明缺口；附加字段 `answerability="partially_answerable"`、`evidence_coverage`（有据必要事实占比）、`evidence_gaps`（缺失/冲突的事实列表）、`fact_judgments`（逐事实判定明细）。完整回答时 `answerability="answerable"`、覆盖率为 1.0；拒答时 `answerability="not_answerable"`。旧客户端忽略附加字段即可。
 - 闲聊：`route="chat"`、`outcome="chat"`、`grade=null`、`sources=[]`。
 - 错误响应（非 2xx）：
 
@@ -627,6 +635,14 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 - **质量与引用（仅 12 题实质回答）**：LLM judge 全部 `correct/supported`（12/12）；确定性引用平均精确率 1.0000、平均 gold 文件覆盖 1.0000，无证据外引用、无缺失引用段。高分只覆盖已回答子集，不能抵消误拒、partial 完全拒答与超时。
 - **成本与延迟**：生成 calls 78 / attempts 80 / retries 2，prompt 40,935 + completion 4,663 = total 45,598 tokens（2 题失败调用的 usage 未知，未编造）；judge total 21,138 tokens（12 calls）。ask 延迟 mean 6,634ms / p95 27,000ms（p95 受两题生成超时+重试影响）。无可核验价格依据，仅报告 token；未做真实高并发压测。
 
+### 第五阶段 A：三态证据门（yes / partial / no）与覆盖率验证
+
+详细设计、治理审计与边界见 `eval/PHASE5_EVIDENCE_GATE.md`，离线指标见 `eval/PHASE5_GATE_EVAL_REPORT.md` 与 `eval/results/phase5_gate_offline_simulation.json`。
+
+- **新 dev（不碰旧基线）**：独立 `phase5-dev-v1` 30 题（answerable 12 / partial 10 / unanswerable 8），逐事实标注 `necessary_facts`，全部 `machine_reviewed`（非人工审核），与 legacy/dev/frozen 隔离；既有治理题集未改动（`dataset_sha256` 与冻结记录一致），frozen 零触碰。owner 抽检对照见 `eval/audit/PHASE5_DEV_REVIEW.md`。
+- **预登记对照**（`eval/experiments/phase5_gate_search_space.json`，运行前登记）：legacy 二元、纯覆盖率 0.4/0.5/0.6 与 `gap_aware`（必要事实+关键缺口）五候选，离线确定性模拟（hash 嵌入 hybrid top-3，逐事实判定为检索证据对 gold 的确定性对照，不调用 LLM）。结果：gap_aware 与理想 grade 一致 30/30，0.4/0.5 为 29/30（漏 p22 类低覆盖但决定性有据的部分回答），0.6 与 legacy 为 21/30（partial 全过度拒答）；answerable 规则误拒与 unanswerable 违规均为 0，另 3 题不一致来自检索失败（p06/p09/p19 决定性事实未召回）单独归因。**不宣称 0.5 最优**：固定阈值有“覆盖率达标但缺决定性结论仍放行”的结构盲区（规则层测试证明，本次检索分布未实例化），且数值含义随事实拆解粒度漂移。
+- **真实模型冒烟已运行（dev 分层 5 题）**：正常回答 2（judge correct/supported）、恰当部分回答 1（p13，门判定 2/2 正确但生成在缺口声明中泄露迁移数值，judge mostly_supported）、正确拒答 1、误拒 1（p01 语义检索未召回含数值 chunk，判定与证据相符）；生成 11,195 tokens / judge 5,548 tokens，无系统错误。未新建独立验收集、未复用旧 frozen 再评，停在 dev；离线（规则，n=30）与真实（判定+生成，n=5）口径不可混用，详见主报告第 7 节。
+
 ## 已知限制与后续计划
 
 当前限制：
@@ -634,7 +650,7 @@ python eval/run_eval.py --backend provider --out eval/results/provider_eval.json
 - 离线评测嵌入是确定性哈希而非语义模型；真实语义 Embedding 实验在 dev/frozen 静态检索上完成，第四阶段已在该本地检索之上用真实生成模型完成端到端评测，但云端 provider 嵌入的检索评测仍未运行；
 - 笔记目前只支持 Markdown 格式；
 - 对话没有跨会话的持久记忆；
-- 答案正确性、忠实度与引用准确性已在第四阶段评测（LLM judge 为模型评审、引用为文件级确定性口径）；关键限制是二元 grade 门无法表达“部分回答”：frozen partial 8/8 完全拒答，后续改进需另建 dev 登记实验，不得用 frozen 结果调参；
+- 答案正确性、忠实度与引用准确性已在第四阶段评测（LLM judge 为模型评审、引用为文件级确定性口径）；二元 grade 门无法表达“部分回答”的问题已在第五阶段 A 以三态证据门 + 独立 phase5 dev 处理（离线规则对照完成；真实冒烟 n=5 已运行，判定质量小样本一致但生成层有泄露瑕疵，大样本复测待后续阶段，见第五阶段 A 小节），不得用 frozen 结果调参；
 - `dev` 32 题由 worker 基于 notes 原文生成并通过自动校验（`machine_reviewed`），**不是 owner 人工审核**；其结果只用于开发迭代，不作为最终验收；`frozen` 32 题由 owner 整体确认（`reviewed_by=Vilin-G`，2026-12-30），不是逐题逐字段重审；legacy 60 题保持 `legacy_unreviewed`；
 - 关键词硬约束下 dev 无可采用的语义融合配置，按预登记规则保留 BM25；这是真实负结果，不强行上线；semantic hybrid+rerank 的 answerable nDCG@3 虽更高但 keyword nDCG@3 退化触发约束，如需改变约束或引入加权融合，需重新登记 dev 实验版本；
 - `hybrid+rerank` 使用本地确定性词面重排示例，不是 Cross-Encoder 语义重排模型；语义推理延迟/内存/首次加载成本见 `eval/PHASE2_RETRIEVAL.md`（CPU ~12.5s 首次加载+建索引）；

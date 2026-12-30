@@ -828,6 +828,10 @@ def run_real_evaluation(
             route: str | None = None
             grade: str | None = None
             result_sources: list[str] = []
+            gate_answerability: str | None = None
+            gate_coverage: float | None = None
+            gate_gaps: list[str] = []
+            gate_facts: list[Any] = []
             if result_payload is not None:
                 answer = str(result_payload.get("answer", ""))
                 outcome = str(result_payload.get("outcome", ""))
@@ -836,6 +840,15 @@ def run_real_evaluation(
                 grade_value = result_payload.get("grade")
                 grade = str(grade_value) if grade_value is not None else None
                 result_sources = [str(s) for s in (result_payload.get("sources") or [])]
+                gate_answerability = (
+                    str(result_payload.get("answerability"))
+                    if result_payload.get("answerability")
+                    else None
+                )
+                coverage_value = result_payload.get("evidence_coverage")
+                gate_coverage = float(coverage_value) if coverage_value is not None else None
+                gate_gaps = [str(g) for g in (result_payload.get("evidence_gaps") or [])]
+                gate_facts = list(result_payload.get("fact_judgments") or [])
             answer = str(redact_secrets(answer, secrets) or "")
 
             classification_row: dict[str, Any] = {
@@ -930,6 +943,12 @@ def run_real_evaluation(
                     "outcome_detail_code": outcome_info["code"],
                     "route": route,
                     "grade": grade,
+                    "evidence_gate": {
+                        "answerability": gate_answerability,
+                        "evidence_coverage": gate_coverage,
+                        "evidence_gaps": gate_gaps,
+                        "fact_judgments": gate_facts,
+                    },
                     "outcome": outcome or None,
                     "code": code or None,
                     "answer": answer,
@@ -1009,6 +1028,9 @@ def describe_provider_config(
         "retry_backoff_seconds": float(settings.retry_backoff),
         "embedding_backend": settings.embedding_backend,
         "embedding_model": settings.embedding_model,
+        "evidence_gate_mode": str(
+            getattr(settings, "evidence_gate_mode", "gap_aware")
+        ).lower(),
         "retrieval": {
             "mode": "hybrid",
             "top_k": settings.top_k,

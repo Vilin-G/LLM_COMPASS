@@ -150,3 +150,19 @@ python eval/download_semantic_model.py                            # 下载/校�
 python eval/run_phase2_experiments.py --semantic-local-files-only  # 只跑 dev；拒绝 frozen
 python eval/run_frozen_acceptance.py --semantic-local-files-only   # 冻结后仅运行一次；重复被拒
 ```
+
+## 9. 第五阶段 A：三态证据门与独立 phase5 dev
+
+详细设计、治理审计、选择理由与真实模型状态见 `eval/PHASE5_EVIDENCE_GATE.md`；本节只给地图。
+
+- **独立新集**：`eval/questions_phase5_dev.json`（`phase5-dev-v1`，30 题：answerable 12 / partial 10 / unanswerable 8），全部 `machine_reviewed`、非人工审核；每题带 `necessary_facts` 逐事实标注（`eval_schema.validate_necessary_facts` 校验）。生成：`eval/build_phase5_dev.py`（同时生成 owner 抽检对照 `eval/audit/PHASE5_DEV_REVIEW.md`，含文件行号）。与 legacy/dev/frozen 隔离校验通过；既有治理题集未改动，frozen 零触碰。
+- **为什么新建**：既有 dev（d01–d32）已用于第二阶段检索调参、partial/unanswerable 仅各 4 题且无逐事实标注，不足以支撑本阶段部分回答调参（审计细节见主报告第 2 节）。
+- **预登记对照**：`eval/experiments/phase5_gate_search_space.json`（运行前登记 legacy / 0.4 / 0.5 / 0.6 / gap_aware 与字典序选择规则）；离线入口 `eval/run_phase5_gate_eval.py`（确定性规则模拟，不调用 LLM），结果 `eval/results/phase5_gate_offline_simulation.json` 与 `eval/PHASE5_GATE_EVAL_REPORT.md`。选中 `gap_aware`（30/30），0.5 为 29/30、0.6 与 legacy 为 21/30；不宣称 0.5 最优。
+- **真实模型**：冒烟已运行（dev 分层 5 题：answered 2 / appropriate_partial 1 / correct_refusal 1 / false_refusal 1，后者归因语义检索未召回；p13 生成层缺口声明下数值泄露瑕疵），结果 `eval/results/phase5_dev_smoke_real_eval.json` 与 `eval/PHASE5_DEV_SMOKE_REPORT.md`，细节见主报告第 7 节；未新建独立验收集、未复用旧 frozen，停在 dev。
+- **复现**：
+
+```bash
+python eval/build_phase5_dev.py          # 生成题集与抽检对照（校验失败即报错）
+python eval/run_phase5_gate_eval.py      # 离线规则对照（确定性，无网络）
+python -m pytest tests/test_evidence_gate.py tests/test_phase5_dev.py -q
+```

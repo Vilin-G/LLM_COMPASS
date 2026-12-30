@@ -1,0 +1,83 @@
+{
+  "phase": "phase5_evidence_gate",
+  "registered_before_run": true,
+  "registered_note": "本文件在运行 phase5 dev 对照评测之前登记候选方案、指标定义与选择规则；运行后不得修改候选集合与选择规则（与第二阶段 fusion_search_space.json 同一治理口径）。",
+  "dataset": {
+    "path": "eval/questions_phase5_dev.json",
+    "dataset_version": "phase5-dev-v1",
+    "split": "dev",
+    "review_status": "machine_reviewed",
+    "counts": {"total": 30, "answerable": 12, "partial": 10, "unanswerable": 8},
+    "isolation_note": "与既有治理题集（legacy 60 / dev 32 / frozen 32）无共享 id/query/gold，跨题集最大 query 相似度 < 0.8；frozen 不参与本阶段任何调参或评测。",
+    "fact_annotation": "每题 necessary_facts 逐条标注 fact/is_critical/is_decisive/support(supported|missing)/evidence；coverage = supported 数 / 必要事实总数。"
+  },
+  "candidates": [
+    {
+      "id": "legacy",
+      "mode": "legacy",
+      "description": "二元基线：覆盖率 1.0 才 yes，否则 no（复刻旧 grade 二元语义，不产生 partial）。"
+    },
+    {
+      "id": "threshold_0.4",
+      "mode": "threshold_0.4",
+      "coverage_partial_floor": 0.4,
+      "description": "纯覆盖率候选：覆盖率 1.0 → yes；[0.4, 1.0) → partial；<0.4 → no。不看决定性事实与冲突。"
+    },
+    {
+      "id": "threshold_0.5",
+      "mode": "threshold_0.5",
+      "coverage_partial_floor": 0.5,
+      "description": "纯覆盖率候选（初始候选 0.5）：覆盖率 1.0 → yes；[0.5, 1.0) → partial；<0.5 → no。不看决定性事实与冲突；未验证前不宣称最优。"
+    },
+    {
+      "id": "threshold_0.6",
+      "mode": "threshold_0.6",
+      "coverage_partial_floor": 0.6,
+      "description": "纯覆盖率候选：覆盖率 1.0 → yes；[0.6, 1.0) → partial；<0.6 → no。不看决定性事实与冲突。"
+    },
+    {
+      "id": "gap_aware",
+      "mode": "gap_aware",
+      "coverage_partial_floor": null,
+      "description": "必要事实+关键缺口方案（不依赖固定数值）：全部支持且无冲突 → yes；决定性事实全部支持、无决定性冲突且至少一项支持 → partial；决定性事实缺失/冲突或零支持 → no。"
+    }
+  ],
+  "expected_grade_definition": {
+    "label_expected": "按题目 answerability 标签：answerable → yes，partial → partial，unanswerable → no。",
+    "retrieval_expected": "按本次检索实际覆盖的 ground-truth 事实支持状态用 gap_aware 规则计算的理想 grade（检索决定性事实未召回时理想 grade 为 no，属检索失败不计规则错）。"
+  },
+  "metrics": {
+    "retrieval_expected_accuracy": "candidate grade 与 retrieval_expected 一致的比例（全体题），及按 retrieval_expected=yes/partial/no 分组的一致率。",
+    "decisive_missing_answered_count": "candidate 给出 yes/partial 但决定性事实未被检索证据支持的题数（越低越好，0 为理想）。",
+    "unanswerable_violation_count": "unanswerable 标签题中 grade!=no 的题数（违规作答）。",
+    "answerable_label_yes_rate": "answerable 标签题中 grade==yes 的比例（正常回答率的标签口径）。",
+    "answerable_rule_caused_false_refusal_count": "answerable 标签题中 retrieval_expected!=no 但 candidate 给 no 的题数（规则误拒，与检索失败区分）。",
+    "partial_label_partial_rate": "partial 标签题中 grade==partial 的比例；同时报告 grade==yes（过度声称）与 grade==no（过度拒答）计数。",
+    "grounded_rate_among_answered_facts": "已答题所依赖 supported 事实中确实被检索证据支持的比例；离线模拟下判定即真值，恒为 1.0，仅作口径占位（真实 judge 误差只能由真实模型冒烟测量）。"
+  },
+  "selection_rule": {
+    "description": "按以下字典序逐级比较，取最优候选；不得在看过结果后修改本规则。",
+    "lexicographic": [
+      "decisive_missing_answered_count 升序（决定性结论缺失仍作答的题数最少者优先）",
+      "retrieval_expected_accuracy 降序",
+      "unanswerable_violation_count 升序",
+      "answerable_rule_caused_false_refusal_count 升序",
+      "partial_label_partial_rate 降序",
+      "平局时优先 gap_aware（不依赖固定数值阈值），其次数值阈值更低者"
+    ],
+    "eligibility_note": "若最优候选 decisive_missing_answered_count > 0，报告必须如实保留该负结果，不得事后改规则掩盖。"
+  },
+  "offline_simulation": {
+    "retrieval": "离线确定性后端 hash-embed-v1 + hybrid（服务默认 top_k=3/candidate_k=20/rrf_k=60），与 run_eval 离线口径一致；不联网、不调用真实模型。",
+    "judgment_source": "逐事实判定 = 检索证据与标注 gold 证据的确定性对照（每条事实的 evidence 是否在 top-3 命中）；本层比较的是决策规则在给定逐事实判定下的行为，不测量 LLM 逐事实判定本身的准确率。",
+    "limitations": [
+      "离线判定即真值，grounded_rate 恒 1.0，无法暴露真实模型误判 supported 的幻觉风险；须以真实模型 dev 冒烟补充（见 PHASE5_EVIDENCE_GATE.md 的真实模型一节）。",
+      "hash 嵌入非语义模型，检索召回分布与语义后端不同；规则相对比较有效，绝对率值不可外推为真实服务质量。",
+      "本集为 machine_reviewed，未经 owner 人工抽检前，指标仅作 dev 相对比较，不是独立验收结论。"
+    ]
+  },
+  "real_model": {
+    "smoke": "方案冻结后在 phase5 dev 上做真实模型小规模冒烟（连通性检查 + 分层抽样），记录逐题 grade/coverage/judge/usage/延迟。",
+    "independent_acceptance": "not_run：本阶段不新建独立验收集（进入验收集须 owner 人工确认），且禁止复用旧 frozen 再次评测；正式独立验收留待后续阶段。"
+  }
+}

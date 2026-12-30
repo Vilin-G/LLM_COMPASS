@@ -41,6 +41,8 @@ SEMANTIC_DEVICES = ("cpu", "cuda", "auto")
 
 EMBEDDING_BACKENDS = ("provider", "offline", "semantic")
 DISTANCE_SPACES = ("l2", "cosine")
+# 三态证据门模式（规则见 llm_compass/evidence_gate.py；此处复制取值避免循环导入）。
+GATE_MODE_VALUES = ("gap_aware", "threshold_0.4", "threshold_0.5", "threshold_0.6", "legacy")
 
 _PLACEHOLDER_VALUES = {
     "your_api_key_here",
@@ -117,6 +119,9 @@ class Settings:
     embedding_max_retries: int = 1
     retry_backoff: float = 0.5
     auto_rebuild_on_config_change: bool = False
+    # 第五阶段三态证据门模式：gap_aware（默认候选）/ threshold_0.4 / threshold_0.5 /
+    # threshold_0.6（纯覆盖率对照）/ legacy（二元基线）。规则见 llm_compass/evidence_gate.py。
+    evidence_gate_mode: str = "gap_aware"
     # 第三阶段服务韧性边界：端到端请求超时（0=禁用）、并发上限/背压、请求体上限。
     request_timeout_seconds: float = 180.0
     max_concurrent_requests: int = 20
@@ -238,6 +243,7 @@ class Settings:
             "request_timeout_seconds": self.request_timeout_seconds,
             "max_concurrent_requests": self.max_concurrent_requests,
             "max_request_body_bytes": self.max_request_body_bytes,
+            "evidence_gate_mode": self.evidence_gate_mode,
         }
 
     @classmethod
@@ -482,6 +488,15 @@ class Settings:
             "EMBEDDING_MAX_RETRIES", 1, minimum=0, maximum=5
         )
         auto_rebuild = parse_bool("INDEX_REBUILD_ON_CONFIG_CHANGE", False)
+        evidence_gate_mode = (get("EVIDENCE_GATE_MODE") or "gap_aware").lower()
+        if evidence_gate_mode not in GATE_MODE_VALUES:
+            raise CompassError(
+                "CONFIG_INVALID",
+                f"EVIDENCE_GATE_MODE={evidence_gate_mode!r} 不受支持，只能是 "
+                + " / ".join(GATE_MODE_VALUES),
+                details={"field": "EVIDENCE_GATE_MODE", "allowed": list(GATE_MODE_VALUES)},
+                hint="默认 gap_aware（必要事实+关键缺口）；纯覆盖率对照可用 threshold_0.4/0.5/0.6。",
+            )
         # request_timeout=0 表示禁用端到端超时；parse_float 下限放到 0 后再校验取值。
         request_timeout = parse_float(
             "API_REQUEST_TIMEOUT_SECONDS", 180.0, minimum=0.0, maximum=600.0
@@ -564,6 +579,7 @@ class Settings:
             embedding_max_retries=embedding_max_retries,
             retry_backoff=retry_backoff,
             auto_rebuild_on_config_change=auto_rebuild,
+            evidence_gate_mode=evidence_gate_mode,
             request_timeout_seconds=request_timeout,
             max_concurrent_requests=max_concurrent,
             max_request_body_bytes=max_body_bytes,
@@ -676,6 +692,15 @@ def validate_provider_fields(
             "CONFIG_INVALID",
             f"embedding_backend={settings.embedding_backend!r} 不受支持",
             details={"field": "embedding_backend", "allowed": list(EMBEDDING_BACKENDS)},
+        )
+    if str(settings.evidence_gate_mode).lower() not in GATE_MODE_VALUES:
+        raise CompassError(
+            "CONFIG_INVALID",
+            f"evidence_gate_mode={settings.evidence_gate_mode!r} 不受支持",
+            details={
+                "field": "EVIDENCE_GATE_MODE",
+                "allowed": list(GATE_MODE_VALUES),
+            },
         )
     if settings.distance_space not in DISTANCE_SPACES:
         raise CompassError(

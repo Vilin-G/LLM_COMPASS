@@ -84,6 +84,11 @@ class AskResponse(BaseModel):
     grade: str | None = None
     sources: list[str] = Field(default_factory=list)
     retrieved_count: int = 0
+    # 第五阶段三态证据门附加字段（向后兼容）：chat 路由时为空值。
+    answerability: str | None = None
+    evidence_coverage: float | None = None
+    evidence_gaps: list[str] = Field(default_factory=list)
+    fact_judgments: list[dict[str, Any]] = Field(default_factory=list)
 
 
 def create_app(service: RAGService | None = None) -> FastAPI:

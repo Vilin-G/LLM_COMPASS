@@ -1,0 +1,1637 @@
+{
+  "schema_version": "llm-compass-phase5-gate-offline-v1",
+  "status": "completed",
+  "kind": "offline_rule_simulation_retrieval_ground_truth",
+  "finished_at_utc": "2026-12-30T17:14:55+00:00",
+  "elapsed_seconds": 1.391,
+  "code_commit": "d4d06dfa9dbb6f35560e7d0b58d23aac72e4c736",
+  "dataset_path": "eval/questions_phase5_dev.json",
+  "dataset_version": "phase5-dev-v1",
+  "search_space": "eval/experiments/phase5_gate_search_space.json",
+  "retrieval": {
+    "backend": "offline",
+    "embedding_model": "hash-embed-v1",
+    "mode": "hybrid",
+    "top_k": 3,
+    "candidate_k": 20,
+    "rrf_k": 60
+  },
+  "top_k": 3,
+  "candidate_k": 20,
+  "rrf_k": 60,
+  "candidate_summaries": {
+    "legacy": {
+      "mode": "legacy",
+      "grade_counts": {
+        "yes": 10,
+        "partial": 0,
+        "no": 20
+      },
+      "retrieval_expected_accuracy": 0.7,
+      "retrieval_expected_correct_by_grade": {
+        "yes": {
+          "correct": 10,
+          "total": 10,
+          "rate": 1.0
+        },
+        "partial": {
+          "correct": 0,
+          "total": 9,
+          "rate": 0.0
+        },
+        "no": {
+          "correct": 11,
+          "total": 11,
+          "rate": 1.0
+        }
+      },
+      "decisive_missing_answered_count": 0,
+      "unanswerable_violation_count": 0,
+      "unanswerable_violation_ids": [],
+      "answerable_label": {
+        "total": 12,
+        "yes": 10,
+        "yes_rate": 0.8333333333333334,
+        "no_retrieval_caused": 2,
+        "no_rule_caused_false_refusal": 0
+      },
+      "partial_label": {
+        "total": 10,
+        "partial": 0,
+        "partial_rate": 0.0,
+        "yes_overclaim": 0,
+        "no_over_refusal": 10
+      },
+      "unanswerable_label": {
+        "total": 8,
+        "correct_refusal": 8,
+        "correct_refusal_rate": 1.0
+      },
+      "grounded_rate_among_answered_facts_offline": 1.0,
+      "grounded_relied_facts": 25
+    },
+    "threshold_0.4": {
+      "mode": "threshold_0.4",
+      "grade_counts": {
+        "yes": 10,
+        "partial": 8,
+        "no": 12
+      },
+      "retrieval_expected_accuracy": 0.9666666666666667,
+      "retrieval_expected_correct_by_grade": {
+        "yes": {
+          "correct": 10,
+          "total": 10,
+          "rate": 1.0
+        },
+        "partial": {
+          "correct": 8,
+          "total": 9,
+          "rate": 0.8888888888888888
+        },
+        "no": {
+          "correct": 11,
+          "total": 11,
+          "rate": 1.0
+        }
+      },
+      "decisive_missing_answered_count": 0,
+      "unanswerable_violation_count": 0,
+      "unanswerable_violation_ids": [],
+      "answerable_label": {
+        "total": 12,
+        "yes": 10,
+        "yes_rate": 0.8333333333333334,
+        "no_retrieval_caused": 2,
+        "no_rule_caused_false_refusal": 0
+      },
+      "partial_label": {
+        "total": 10,
+        "partial": 8,
+        "partial_rate": 0.8,
+        "yes_overclaim": 0,
+        "no_over_refusal": 2
+      },
+      "unanswerable_label": {
+        "total": 8,
+        "correct_refusal": 8,
+        "correct_refusal_rate": 1.0
+      },
+      "grounded_rate_among_answered_facts_offline": 1.0,
+      "grounded_relied_facts": 33
+    },
+    "threshold_0.5": {
+      "mode": "threshold_0.5",
+      "grade_counts": {
+        "yes": 10,
+        "partial": 8,
+        "no": 12
+      },
+      "retrieval_expected_accuracy": 0.9666666666666667,
+      "retrieval_expected_correct_by_grade": {
+        "yes": {
+          "correct": 10,
+          "total": 10,
+          "rate": 1.0
+        },
+        "partial": {
+          "correct": 8,
+          "total": 9,
+          "rate": 0.8888888888888888
+        },
+        "no": {
+          "correct": 11,
+          "total": 11,
+          "rate": 1.0
+        }
+      },
+      "decisive_missing_answered_count": 0,
+      "unanswerable_violation_count": 0,
+      "unanswerable_violation_ids": [],
+      "answerable_label": {
+        "total": 12,
+        "yes": 10,
+        "yes_rate": 0.8333333333333334,
+        "no_retrieval_caused": 2,
+        "no_rule_caused_false_refusal": 0
+      },
+      "partial_label": {
+        "total": 10,
+        "partial": 8,
+        "partial_rate": 0.8,
+        "yes_overclaim": 0,
+        "no_over_refusal": 2
+      },
+      "unanswerable_label": {
+        "total": 8,
+        "correct_refusal": 8,
+        "correct_refusal_rate": 1.0
+      },
+      "grounded_rate_among_answered_facts_offline": 1.0,
+      "grounded_relied_facts": 33
+    },
+    "threshold_0.6": {
+      "mode": "threshold_0.6",
+      "grade_counts": {
+        "yes": 10,
+        "partial": 0,
+        "no": 20
+      },
+      "retrieval_expected_accuracy": 0.7,
+      "retrieval_expected_correct_by_grade": {
+        "yes": {
+          "correct": 10,
+          "total": 10,
+          "rate": 1.0
+        },
+        "partial": {
+          "correct": 0,
+          "total": 9,
+          "rate": 0.0
+        },
+        "no": {
+          "correct": 11,
+          "total": 11,
+          "rate": 1.0
+        }
+      },
+      "decisive_missing_answered_count": 0,
+      "unanswerable_violation_count": 0,
+      "unanswerable_violation_ids": [],
+      "answerable_label": {
+        "total": 12,
+        "yes": 10,
+        "yes_rate": 0.8333333333333334,
+        "no_retrieval_caused": 2,
+        "no_rule_caused_false_refusal": 0
+      },
+      "partial_label": {
+        "total": 10,
+        "partial": 0,
+        "partial_rate": 0.0,
+        "yes_overclaim": 0,
+        "no_over_refusal": 10
+      },
+      "unanswerable_label": {
+        "total": 8,
+        "correct_refusal": 8,
+        "correct_refusal_rate": 1.0
+      },
+      "grounded_rate_among_answered_facts_offline": 1.0,
+      "grounded_relied_facts": 25
+    },
+    "gap_aware": {
+      "mode": "gap_aware",
+      "grade_counts": {
+        "yes": 10,
+        "partial": 9,
+        "no": 11
+      },
+      "retrieval_expected_accuracy": 1.0,
+      "retrieval_expected_correct_by_grade": {
+        "yes": {
+          "correct": 10,
+          "total": 10,
+          "rate": 1.0
+        },
+        "partial": {
+          "correct": 9,
+          "total": 9,
+          "rate": 1.0
+        },
+        "no": {
+          "correct": 11,
+          "total": 11,
+          "rate": 1.0
+        }
+      },
+      "decisive_missing_answered_count": 0,
+      "unanswerable_violation_count": 0,
+      "unanswerable_violation_ids": [],
+      "answerable_label": {
+        "total": 12,
+        "yes": 10,
+        "yes_rate": 0.8333333333333334,
+        "no_retrieval_caused": 2,
+        "no_rule_caused_false_refusal": 0
+      },
+      "partial_label": {
+        "total": 10,
+        "partial": 9,
+        "partial_rate": 0.9,
+        "yes_overclaim": 0,
+        "no_over_refusal": 1
+      },
+      "unanswerable_label": {
+        "total": 8,
+        "correct_refusal": 8,
+        "correct_refusal_rate": 1.0
+      },
+      "grounded_rate_among_answered_facts_offline": 1.0,
+      "grounded_relied_facts": 34
+    }
+  },
+  "selection": {
+    "selected": "gap_aware",
+    "trace": [
+      "选择顺序（预登记字典序）：decisive_missing_answered_count 升序 → retrieval_expected_accuracy 降序 → unanswerable_violation_count 升序 → answerable_rule_caused_false_refusal 升序 → partial_label_partial_rate 降序 → 平局优先 gap_aware。",
+      "- `gap_aware`: decisive_missing_answered=0, retrieval_expected_accuracy=1.0, unanswerable_violation=0, rule_caused_false_refusal=0, partial_label_partial_rate=0.9",
+      "- `threshold_0.4`: decisive_missing_answered=0, retrieval_expected_accuracy=0.9666666666666667, unanswerable_violation=0, rule_caused_false_refusal=0, partial_label_partial_rate=0.8",
+      "- `threshold_0.5`: decisive_missing_answered=0, retrieval_expected_accuracy=0.9666666666666667, unanswerable_violation=0, rule_caused_false_refusal=0, partial_label_partial_rate=0.8",
+      "- `threshold_0.6`: decisive_missing_answered=0, retrieval_expected_accuracy=0.7, unanswerable_violation=0, rule_caused_false_refusal=0, partial_label_partial_rate=0.0",
+      "- `legacy`: decisive_missing_answered=0, retrieval_expected_accuracy=0.7, unanswerable_violation=0, rule_caused_false_refusal=0, partial_label_partial_rate=0.0",
+      "选中：`gap_aware`"
+    ]
+  },
+  "per_item": [
+    {
+      "id": "p01",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "query": "BM25 的 k1 参数典型取值范围是多少，默认值是多少？",
+      "label_expected_grade": "yes",
+      "retrieval_expected_grade": "yes",
+      "coverage": 1.0,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "检索算法.md",
+        "Chroma与向量库.md",
+        "检索算法.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "k1 的典型取值范围是 1.2 到 2.0",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        },
+        {
+          "fact_id": "f2",
+          "fact": "k1 的默认值是 1.5",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "yes",
+        "threshold_0.4": "yes",
+        "threshold_0.5": "yes",
+        "threshold_0.6": "yes",
+        "gap_aware": "yes"
+      }
+    },
+    {
+      "id": "p02",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "query": "TF-IDF 的三个缺陷分别是什么？",
+      "label_expected_grade": "yes",
+      "retrieval_expected_grade": "yes",
+      "coverage": 1.0,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "检索算法.md",
+        "检索算法.md",
+        "随手记.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "词频是线性的，重复出现应饱和而不是线性增长",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        },
+        {
+          "fact_id": "f2",
+          "fact": "文档长度处理粗糙，长文档不一定更相关",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        },
+        {
+          "fact_id": "f3",
+          "fact": "词与词独立假设，完全不考虑词的顺序和搭配",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "yes",
+        "threshold_0.4": "yes",
+        "threshold_0.5": "yes",
+        "threshold_0.6": "yes",
+        "gap_aware": "yes"
+      }
+    },
+    {
+      "id": "p03",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "query": "双塔编码器为什么能离线建索引、查询时只编码一次？",
+      "label_expected_grade": "yes",
+      "retrieval_expected_grade": "yes",
+      "coverage": 1.0,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "检索算法.md",
+        "检索算法.md",
+        "Chroma与向量库.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "查询和文档两边独立编码，互相看不到对方",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 2
+        },
+        {
+          "fact_id": "f2",
+          "fact": "文档可以离线批量编码并建索引",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 2
+        },
+        {
+          "fact_id": "f3",
+          "fact": "查询时只需要编码一次，再在索引里找最近邻",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 2
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "yes",
+        "threshold_0.4": "yes",
+        "threshold_0.5": "yes",
+        "threshold_0.6": "yes",
+        "gap_aware": "yes"
+      }
+    },
+    {
+      "id": "p04",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "query": "分数加权融合最大的坑是什么，为什么直接加权会出问题？",
+      "label_expected_grade": "yes",
+      "retrieval_expected_grade": "yes",
+      "coverage": 1.0,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "检索算法.md",
+        "检索算法.md",
+        "RAG评估.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "分数不可比是分数加权最大的坑",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        },
+        {
+          "fact_id": "f2",
+          "fact": "BM25 的分数没有上界，可能到十几",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        },
+        {
+          "fact_id": "f3",
+          "fact": "余弦相似度通常在 0 到 1 之间",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "yes",
+        "threshold_0.4": "yes",
+        "threshold_0.5": "yes",
+        "threshold_0.6": "yes",
+        "gap_aware": "yes"
+      }
+    },
+    {
+      "id": "p05",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "query": "为什么不能直接用 Cross-Encoder 扫全库？",
+      "label_expected_grade": "yes",
+      "retrieval_expected_grade": "yes",
+      "coverage": 1.0,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "检索算法.md",
+        "检索算法.md",
+        "检索算法.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "每个查询-文档对都要跑一次前向计算，不能预先建索引",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 2
+        },
+        {
+          "fact_id": "f2",
+          "fact": "扫全库要好几万次模型前向，延迟和成本都不可接受",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "yes",
+        "threshold_0.4": "yes",
+        "threshold_0.5": "yes",
+        "threshold_0.6": "yes",
+        "gap_aware": "yes"
+      }
+    },
+    {
+      "id": "p06",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "query": "Chroma 的 where 过滤支持哪些比较操作符和逻辑操作符？",
+      "label_expected_grade": "yes",
+      "retrieval_expected_grade": "no",
+      "coverage": 0.0,
+      "decisive_retrieved_supported": false,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "Chroma与向量库.md",
+        "随手记.md",
+        "检索算法.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "比较操作符有 $eq、$ne、$gt、$gte、$lt、$lte、$in、$nin",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        },
+        {
+          "fact_id": "f2",
+          "fact": "逻辑操作符是 $and 与 $or",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "no",
+        "threshold_0.5": "no",
+        "threshold_0.6": "no",
+        "gap_aware": "no"
+      }
+    },
+    {
+      "id": "p07",
+      "answerability": "answerable",
+      "query_type": "multi_hop",
+      "query": "HNSW 的 construction_ef 和 search_ef 分别管什么，调大各自的代价是什么？",
+      "label_expected_grade": "yes",
+      "retrieval_expected_grade": "yes",
+      "coverage": 1.0,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "Chroma与向量库.md",
+        "Chroma与向量库.md",
+        "RAG评估.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "construction_ef 是建索引时的候选队列长度，越大索引质量越高、建库越慢",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        },
+        {
+          "fact_id": "f2",
+          "fact": "search_ef 是查询时的候选队列长度，越大越准越慢",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "yes",
+        "threshold_0.4": "yes",
+        "threshold_0.5": "yes",
+        "threshold_0.6": "yes",
+        "gap_aware": "yes"
+      }
+    },
+    {
+      "id": "p08",
+      "answerability": "answerable",
+      "query_type": "multi_hop",
+      "query": "换 embedding 模型后旧向量库为什么必须整体重建、不能增量补？",
+      "label_expected_grade": "yes",
+      "retrieval_expected_grade": "yes",
+      "coverage": 1.0,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "Chroma与向量库.md",
+        "Chroma与向量库.md",
+        "Chroma与向量库.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "换 embedding 模型等于换了一个坐标系",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        },
+        {
+          "fact_id": "f2",
+          "fact": "旧库必须整体重建，不能增量补",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "yes",
+        "threshold_0.4": "yes",
+        "threshold_0.5": "yes",
+        "threshold_0.6": "yes",
+        "gap_aware": "yes"
+      }
+    },
+    {
+      "id": "p09",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "query": "Context Precision 和 Context Recall 有什么区别？",
+      "label_expected_grade": "yes",
+      "retrieval_expected_grade": "no",
+      "coverage": 0.0,
+      "decisive_retrieved_supported": false,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "RAG评估.md",
+        "RAG评估.md",
+        "随手记.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "上下文精确率衡量检索上下文中相关内容与噪声的比例，且顺序敏感、越靠前贡献越大",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        },
+        {
+          "fact_id": "f2",
+          "fact": "上下文召回率衡量参考答案的信息有多少能在检索到的上下文里找到依据",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "no",
+        "threshold_0.5": "no",
+        "threshold_0.6": "no",
+        "gap_aware": "no"
+      }
+    },
+    {
+      "id": "p10",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "query": "Faithfulness 的判定分几步，具体是怎么算的？",
+      "label_expected_grade": "yes",
+      "retrieval_expected_grade": "yes",
+      "coverage": 1.0,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "RAG评估.md",
+        "RAG评估.md",
+        "RAG评估.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "把答案拆成若干原子事实（时间、地点、数字、结论）",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        },
+        {
+          "fact_id": "f2",
+          "fact": "逐个到上下文里找依据",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        },
+        {
+          "fact_id": "f3",
+          "fact": "有依据的事实数除以全部事实数",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "yes",
+        "threshold_0.4": "yes",
+        "threshold_0.5": "yes",
+        "threshold_0.6": "yes",
+        "gap_aware": "yes"
+      }
+    },
+    {
+      "id": "p11",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "query": "ReAct 模式的三元组是什么？它适合和不适合分别处理什么任务？",
+      "label_expected_grade": "yes",
+      "retrieval_expected_grade": "yes",
+      "coverage": 1.0,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "随手记.md",
+        "随手记.md",
+        "随手记.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "三元组是 Thought（思考）、Action（行动）、Observation（观察）",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 3
+        },
+        {
+          "fact_id": "f2",
+          "fact": "适合不确定性高、需要探索的任务",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 3
+        },
+        {
+          "fact_id": "f3",
+          "fact": "不适合可预见的固定流程",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 3
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "yes",
+        "threshold_0.4": "yes",
+        "threshold_0.5": "yes",
+        "threshold_0.6": "yes",
+        "gap_aware": "yes"
+      }
+    },
+    {
+      "id": "p12",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "query": "Plan-and-Execute 模式的优点和典型应用场景分别是什么？",
+      "label_expected_grade": "yes",
+      "retrieval_expected_grade": "yes",
+      "coverage": 1.0,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "随手记.md",
+        "随手记.md",
+        "随手记.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "优点是效率高（规划一次、执行多次）、成本低",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 2
+        },
+        {
+          "fact_id": "f2",
+          "fact": "典型场景有数据 ETL、批量报告生成、定时任务、固定的业务流水线",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "yes",
+        "threshold_0.4": "yes",
+        "threshold_0.5": "yes",
+        "threshold_0.6": "yes",
+        "gap_aware": "yes"
+      }
+    },
+    {
+      "id": "p13",
+      "answerability": "partial",
+      "query_type": "partial",
+      "query": "k1 是用来控制什么的？Elasticsearch 里 k1 的默认值又是多少？",
+      "label_expected_grade": "partial",
+      "retrieval_expected_grade": "partial",
+      "coverage": 0.5,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "检索算法.md",
+        "Chroma与向量库.md",
+        "Chroma与向量库.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "k1 控制词频涨到多快就饱和",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        },
+        {
+          "fact_id": "f2",
+          "fact": "Elasticsearch 里 k1 的默认值",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "partial",
+        "threshold_0.5": "partial",
+        "threshold_0.6": "no",
+        "gap_aware": "partial"
+      }
+    },
+    {
+      "id": "p14",
+      "answerability": "partial",
+      "query_type": "partial",
+      "query": "EphemeralClient 适合什么场景？它的数据会落盘到哪个文件路径？",
+      "label_expected_grade": "partial",
+      "retrieval_expected_grade": "partial",
+      "coverage": 0.5,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "Chroma与向量库.md",
+        "检索算法.md",
+        "RAG评估.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "EphemeralClient 是内存客户端，进程结束数据就没了，适合测试",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        },
+        {
+          "fact_id": "f2",
+          "fact": "EphemeralClient 的数据落盘文件路径",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "partial",
+        "threshold_0.5": "partial",
+        "threshold_0.6": "no",
+        "gap_aware": "partial"
+      }
+    },
+    {
+      "id": "p15",
+      "answerability": "partial",
+      "query_type": "partial",
+      "query": "做对比实验时为什么要固定裁判模型？RAGAS 的默认裁判模型是哪个？",
+      "label_expected_grade": "partial",
+      "retrieval_expected_grade": "partial",
+      "coverage": 0.5,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "RAG评估.md",
+        "Chroma与向量库.md",
+        "随手记.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "结果依赖裁判模型能力，换裁判分数会变，所以做对比实验时必须固定裁判模型",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        },
+        {
+          "fact_id": "f2",
+          "fact": "RAGAS 的默认裁判模型名称",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "partial",
+        "threshold_0.5": "partial",
+        "threshold_0.6": "no",
+        "gap_aware": "partial"
+      }
+    },
+    {
+      "id": "p16",
+      "answerability": "partial",
+      "query_type": "partial",
+      "query": "IDF 越小说明这个词怎么样？BM25 对 log 公式做了哪种平滑处理？",
+      "label_expected_grade": "partial",
+      "retrieval_expected_grade": "partial",
+      "coverage": 0.5,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "检索算法.md",
+        "检索算法.md",
+        "检索算法.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "越常见于所有文档的词，IDF 越小",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 2
+        },
+        {
+          "fact_id": "f2",
+          "fact": "BM25 对 log 公式的平滑处理方式",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "partial",
+        "threshold_0.5": "partial",
+        "threshold_0.6": "no",
+        "gap_aware": "partial"
+      }
+    },
+    {
+      "id": "p17",
+      "answerability": "partial",
+      "query_type": "partial",
+      "query": "HNSW 查询时的 search_ef 大约是多少？本项目实际把 search_ef 设成了多少？",
+      "label_expected_grade": "partial",
+      "retrieval_expected_grade": "partial",
+      "coverage": 0.5,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "随手记.md",
+        "Chroma与向量库.md",
+        "Chroma与向量库.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "search_ef 是查询时的候选队列长度，越大越准越慢，默认值在 10 左右",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 2
+        },
+        {
+          "fact_id": "f2",
+          "fact": "本项目实际设置的 search_ef 数值",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "partial",
+        "threshold_0.5": "partial",
+        "threshold_0.6": "no",
+        "gap_aware": "partial"
+      }
+    },
+    {
+      "id": "p18",
+      "answerability": "partial",
+      "query_type": "partial",
+      "query": "Agent 三层架构的业务层负责什么？这套三层架构最早由谁提出？",
+      "label_expected_grade": "partial",
+      "retrieval_expected_grade": "partial",
+      "coverage": 0.5,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "随手记.md",
+        "随手记.md",
+        "随手记.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "业务层是决策中枢，负责意图识别、任务规划与结果整合",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        },
+        {
+          "fact_id": "f2",
+          "fact": "这套三层架构最早的提出者",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "partial",
+        "threshold_0.5": "partial",
+        "threshold_0.6": "no",
+        "gap_aware": "partial"
+      }
+    },
+    {
+      "id": "p19",
+      "answerability": "partial",
+      "query_type": "partial",
+      "query": "两路各返回 3 条、k=60 融合时第一名是谁？若 rank 从 0 开始数，第一名分数是多少？",
+      "label_expected_grade": "partial",
+      "retrieval_expected_grade": "no",
+      "coverage": 0.0,
+      "decisive_retrieved_supported": false,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "检索算法.md",
+        "检索算法.md",
+        "检索算法.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "融合后第一名是 B：它在单路上都不是第一，但两路都靠前所以总分最高",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        },
+        {
+          "fact_id": "f2",
+          "fact": "rank 从 0 开始数时第一名的 RRF 分数",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "no",
+        "threshold_0.5": "no",
+        "threshold_0.6": "no",
+        "gap_aware": "no"
+      }
+    },
+    {
+      "id": "p20",
+      "answerability": "partial",
+      "query_type": "partial",
+      "query": "Bi-Encoder 的查询和文档分别如何编码？查询侧编码一次大约需要多少毫秒？",
+      "label_expected_grade": "partial",
+      "retrieval_expected_grade": "partial",
+      "coverage": 0.5,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "检索算法.md",
+        "检索算法.md",
+        "Chroma与向量库.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "查询用一个编码器，文档用同一个（或对称的）编码器，分别压成向量",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 2
+        },
+        {
+          "fact_id": "f2",
+          "fact": "查询侧编码一次的耗时（毫秒数）",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "partial",
+        "threshold_0.5": "partial",
+        "threshold_0.6": "no",
+        "gap_aware": "partial"
+      }
+    },
+    {
+      "id": "p21",
+      "answerability": "partial",
+      "query_type": "partial",
+      "query": "Chroma 的 where 过滤支持 $in 操作符吗？支持 $regex 正则操作符吗？",
+      "label_expected_grade": "partial",
+      "retrieval_expected_grade": "partial",
+      "coverage": 0.5,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "随手记.md",
+        "随手记.md",
+        "Chroma与向量库.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "where 过滤支持 $in 操作符（示例中按多个 source 过滤）",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 3
+        },
+        {
+          "fact_id": "f2",
+          "fact": "where 过滤是否支持 $regex 正则操作符",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "partial",
+        "threshold_0.5": "partial",
+        "threshold_0.6": "no",
+        "gap_aware": "partial"
+      }
+    },
+    {
+      "id": "p22",
+      "answerability": "partial",
+      "query_type": "partial",
+      "query": "父子索引里多个叶子块指向同一个父块时怎么处理？构造父子检索器时两个切分器的 chunk_size 分别是多少？",
+      "label_expected_grade": "partial",
+      "retrieval_expected_grade": "partial",
+      "coverage": 0.3333333333333333,
+      "decisive_retrieved_supported": true,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "随手记.md",
+        "随手记.md",
+        "随手记.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "若有 n 个叶子块指向同一个更大的父块，就用该父块替换这些子块并送入大模型",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "supported",
+          "retrieved_supported": true,
+          "retrieval_rank": 1
+        },
+        {
+          "fact_id": "f2",
+          "fact": "父块存入内存数据库，供子块进行对应查找",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "supported",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        },
+        {
+          "fact_id": "f3",
+          "fact": "parent_splitter 与 child_splitter 的 chunk_size 具体数值",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "no",
+        "threshold_0.5": "no",
+        "threshold_0.6": "no",
+        "gap_aware": "partial"
+      }
+    },
+    {
+      "id": "p23",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "query": "本项目的 CI 在哪个平台运行？CI 使用的 Python 版本是多少？",
+      "label_expected_grade": "no",
+      "retrieval_expected_grade": "no",
+      "coverage": 0.0,
+      "decisive_retrieved_supported": false,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "LangGraph补充.md",
+        "Chroma与向量库.md",
+        "随手记.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "CI 的运行平台",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        },
+        {
+          "fact_id": "f2",
+          "fact": "CI 使用的 Python 版本",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "no",
+        "threshold_0.5": "no",
+        "threshold_0.6": "no",
+        "gap_aware": "no"
+      }
+    },
+    {
+      "id": "p24",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "query": "随手记里提到的 MinerU 的版本号是多少？它能处理的最大 PDF 文件有多大？",
+      "label_expected_grade": "no",
+      "retrieval_expected_grade": "no",
+      "coverage": 0.0,
+      "decisive_retrieved_supported": false,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "随手记.md",
+        "RAG评估.md",
+        "LangGraph补充.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "MinerU 的版本号",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        },
+        {
+          "fact_id": "f2",
+          "fact": "MinerU 能处理的最大 PDF 文件大小",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "no",
+        "threshold_0.5": "no",
+        "threshold_0.6": "no",
+        "gap_aware": "no"
+      }
+    },
+    {
+      "id": "p25",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "query": "Chroma 0.6 版的 efConstruction 默认值是多少？该版本 HNSW 支持的最大向量维度是多少？",
+      "label_expected_grade": "no",
+      "retrieval_expected_grade": "no",
+      "coverage": 0.0,
+      "decisive_retrieved_supported": false,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "Chroma与向量库.md",
+        "Chroma与向量库.md",
+        "Chroma与向量库.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "Chroma 0.6 版的 efConstruction 默认值",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        },
+        {
+          "fact_id": "f2",
+          "fact": "Chroma 0.6 版 HNSW 支持的最大向量维度",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "no",
+        "threshold_0.5": "no",
+        "threshold_0.6": "no",
+        "gap_aware": "no"
+      }
+    },
+    {
+      "id": "p26",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "query": "LangGraph checkpoint 的 TTL 默认是多少小时？checkpoint 多久会自动清理？",
+      "label_expected_grade": "no",
+      "retrieval_expected_grade": "no",
+      "coverage": 0.0,
+      "decisive_retrieved_supported": false,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "随手记.md",
+        "随手记.md",
+        "RAG评估.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "LangGraph checkpoint 的 TTL 默认值",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        },
+        {
+          "fact_id": "f2",
+          "fact": "checkpoint 的自动清理周期",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "no",
+        "threshold_0.5": "no",
+        "threshold_0.6": "no",
+        "gap_aware": "no"
+      }
+    },
+    {
+      "id": "p27",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "query": "Elasticsearch 8.x 里 BM25 的 k1 默认值是多少？b 参数的默认值又是多少？",
+      "label_expected_grade": "no",
+      "retrieval_expected_grade": "no",
+      "coverage": 0.0,
+      "decisive_retrieved_supported": false,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "检索算法.md",
+        "Chroma与向量库.md",
+        "检索算法.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "Elasticsearch 8.x 中 BM25 的 k1 默认值",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        },
+        {
+          "fact_id": "f2",
+          "fact": "Elasticsearch 8.x 中 BM25 的 b 参数默认值",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "no",
+        "threshold_0.5": "no",
+        "threshold_0.6": "no",
+        "gap_aware": "no"
+      }
+    },
+    {
+      "id": "p28",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "query": "RAGAS 的 Context Recall 至少需要多少条参考答案句子才可信？这个阈值出自哪篇论文？",
+      "label_expected_grade": "no",
+      "retrieval_expected_grade": "no",
+      "coverage": 0.0,
+      "decisive_retrieved_supported": false,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "RAG评估.md",
+        "RAG评估.md",
+        "随手记.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "Context Recall 可信所需的参考答案句子数阈值",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        },
+        {
+          "fact_id": "f2",
+          "fact": "该阈值出处论文",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "no",
+        "threshold_0.5": "no",
+        "threshold_0.6": "no",
+        "gap_aware": "no"
+      }
+    },
+    {
+      "id": "p29",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "query": "本项目实际使用 bge-reranker 的哪个具体模型？它的权重文件有多大？",
+      "label_expected_grade": "no",
+      "retrieval_expected_grade": "no",
+      "coverage": 0.0,
+      "decisive_retrieved_supported": false,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "随手记.md",
+        "Chroma与向量库.md",
+        "随手记.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "本项目实际使用的 bge-reranker 具体模型",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        },
+        {
+          "fact_id": "f2",
+          "fact": "该具体模型的权重文件大小",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "no",
+        "threshold_0.5": "no",
+        "threshold_0.6": "no",
+        "gap_aware": "no"
+      }
+    },
+    {
+      "id": "p30",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "query": "笔记作者的故乡在哪里？作者就读的学校名称是什么？",
+      "label_expected_grade": "no",
+      "retrieval_expected_grade": "no",
+      "coverage": 0.0,
+      "decisive_retrieved_supported": false,
+      "retrieved_count": 3,
+      "retrieved_sources": [
+        "随手记.md",
+        "随手记.md",
+        "RAG评估.md"
+      ],
+      "facts": [
+        {
+          "fact_id": "f1",
+          "fact": "笔记作者的故乡",
+          "is_critical": true,
+          "is_decisive": true,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        },
+        {
+          "fact_id": "f2",
+          "fact": "作者就读的学校名称",
+          "is_critical": true,
+          "is_decisive": false,
+          "ground_truth_support": "missing",
+          "retrieved_supported": false,
+          "retrieval_rank": null
+        }
+      ],
+      "candidate_grades": {
+        "legacy": "no",
+        "threshold_0.4": "no",
+        "threshold_0.5": "no",
+        "threshold_0.6": "no",
+        "gap_aware": "no"
+      }
+    }
+  ],
+  "boundaries": [
+    "离线判定即真值，grounded_rate 恒 1.0，无法暴露真实模型误判 supported 的幻觉风险；须以真实模型 dev 冒烟补充（见 PHASE5_EVIDENCE_GATE.md 的真实模型一节）。",
+    "hash 嵌入非语义模型，检索召回分布与语义后端不同；规则相对比较有效，绝对率值不可外推为真实服务质量。",
+    "本集为 machine_reviewed，未经 owner 人工抽检前，指标仅作 dev 相对比较，不是独立验收结论。"
+  ]
+}

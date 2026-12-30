@@ -673,6 +673,117 @@ def pending_human_review(questions: Sequence[Mapping[str, Any]]) -> list[dict[st
     return pending
 
 
+FACT_SUPPORT_VALUES = ("supported", "missing")
+
+
+def validate_necessary_facts(
+    questions: Sequence[Mapping[str, Any]],
+    notes_dir: Path | str,
+) -> list[str]:
+    """校验第五阶段 ``necessary_facts`` 逐事实标注（存在该字段才校验）。
+
+    规则：facts 非空列表；每条事实含 id/fact/is_critical/is_decisive/
+    support/evidence；support 只能 supported|missing；supported 必须有
+    evidence 且每条证据 span 在对应笔记原文中唯一出现；missing 不得有
+    evidence；恰好 1 条 decisive；partial 的 decisive 事实必须 supported
+    且 missing_aspects 覆盖全部 missing 事实；unanswerable 不得有
+    supported 事实；有 necessary_facts 的条目其 gold 必须与 supported
+    事实证据一致（顺序一致）。gold 的全局唯一/chunk 等规则仍由
+    ``validate_governed_questions`` 负责，本函数只管事实层一致性。
+    """
+
+    errors: list[str] = []
+    notes_path = Path(notes_dir)
+    notes = {
+        path.name: path.read_text(encoding="utf-8")
+        for path in sorted(notes_path.glob("*.md"))
+    } if notes_path.is_dir() else {}
+    for raw_item in questions:
+        item = normalize_governed_item(raw_item)
+        if "necessary_facts" not in item or item.get("necessary_facts") is None:
+            continue
+        qid = str(item.get("id", "")).strip() or "?"
+        facts = item.get("necessary_facts")
+        if not isinstance(facts, list) or not facts:
+            errors.append(f"{qid}: necessary_facts 必须是非空列表")
+            continue
+        decisive_count = 0
+        expected_gold: list[dict[str, str]] = []
+        missing_texts: list[str] = []
+        seen_fact_ids: set[str] = set()
+        for index, fact in enumerate(facts):
+            label = f"{qid}/facts[{index}]"
+            if not isinstance(fact, Mapping):
+                errors.append(f"{label}: 事实必须是对象")
+                continue
+            fact_id = str(fact.get("id", "")).strip()
+            if not fact_id:
+                errors.append(f"{label}: 缺少 id")
+            elif fact_id in seen_fact_ids:
+                errors.append(f"{label}: 事实 id 重复 {fact_id!r}")
+            seen_fact_ids.add(fact_id)
+            if not str(fact.get("fact", "")).strip():
+                errors.append(f"{label}: fact 文本为空")
+            for flag in ("is_critical", "is_decisive"):
+                if not isinstance(fact.get(flag), bool):
+                    errors.append(f"{label}: {flag} 必须是布尔值")
+            if fact.get("is_decisive") is True:
+                decisive_count += 1
+            support = str(fact.get("support", ""))
+            if support not in FACT_SUPPORT_VALUES:
+                errors.append(f"{label}: support={support!r} 不合法，只能是 {FACT_SUPPORT_VALUES}")
+            evidence = fact.get("evidence")
+            if not isinstance(evidence, list):
+                errors.append(f"{label}: evidence 必须是列表")
+                evidence = []
+            if support == "supported":
+                if not evidence:
+                    errors.append(f"{label}: supported 事实必须有 evidence")
+                for entry in evidence:
+                    if not isinstance(entry, Mapping):
+                        errors.append(f"{label}: evidence 必须是对象")
+                        continue
+                    file = str(entry.get("file", "")).strip()
+                    span = str(entry.get("span", "")).strip()
+                    if not file or not span:
+                        errors.append(f"{label}: evidence 缺少 file 或 span")
+                        continue
+                    if file not in notes:
+                        errors.append(f"{label}: evidence file={file!r} 不在 notes 中")
+                        continue
+                    expected_gold.append({"file": file, "span": span})
+                    if notes[file].count(span) != 1:
+                        errors.append(
+                            f"{label}: span 在 {file} 中出现 {notes[file].count(span)} 次，需唯一"
+                        )
+            elif support == "missing":
+                if evidence:
+                    errors.append(f"{label}: missing 事实不应有 evidence")
+                missing_texts.append(str(fact.get("fact", "")))
+        if decisive_count != 1:
+            errors.append(f"{qid}: decisive 事实数应为 1，实际 {decisive_count}")
+        answerability = str(item.get("answerability", ""))
+        if answerability == "partial":
+            decisive_support = [
+                str(f.get("support", ""))
+                for f in facts
+                if isinstance(f, Mapping) and f.get("is_decisive") is True
+            ]
+            if decisive_support != ["supported"]:
+                errors.append(f"{qid}: partial 的 decisive 事实必须 supported（缺口在非决定性事实）")
+            aspects = " ".join(str(a) for a in item.get("missing_aspects", []) or [])
+            for text in missing_texts:
+                if text and text not in aspects:
+                    errors.append(f"{qid}: missing_aspects 未覆盖 missing 事实 {text!r}")
+        if answerability == "unanswerable" and expected_gold:
+            errors.append(f"{qid}: unanswerable 不应有 supported 事实")
+        if answerability == "answerable" and missing_texts:
+            errors.append(f"{qid}: answerable 不应有 missing 事实")
+        if expected_gold != item_evidence(item):
+            errors.append(f"{qid}: gold 与 supported facts 证据不一致（顺序/内容）")
+    return errors
+
+
 def item_evidence(item: Mapping[str, Any]) -> list[dict[str, str]]:
     """返回 canonical 的 gold 证据列表（兼容旧 gold_file/gold_span）。"""
 

@@ -153,7 +153,14 @@ def main(argv: list[str] | None = None) -> int:
             print(json.dumps(result.to_dict(), ensure_ascii=False))
         else:
             print(result.answer)
-            if result.sources and result.outcome == "answered":
+            if result.outcome == "partial_answer":
+                coverage_note = "（部分回答）"
+                if result.evidence_coverage is not None:
+                    coverage_note += f" 证据覆盖 {result.evidence_coverage:.0%}"
+                print(coverage_note)
+                if result.evidence_gaps:
+                    print("缺失/不确定的内容: " + "；".join(result.evidence_gaps))
+            if result.sources and result.outcome in {"answered", "partial_answer"}:
                 print("\n来源: " + "、".join(result.sources))
         return 0
 
@@ -177,7 +184,9 @@ def main(argv: list[str] | None = None) -> int:
             _print_error(exc, request_id, settings=settings)
             continue
         print(result.answer)
-        if result.sources and result.outcome == "answered":
+        if result.outcome == "partial_answer" and result.evidence_gaps:
+            print("缺失/不确定的内容: " + "；".join(result.evidence_gaps))
+        if result.sources and result.outcome in {"answered", "partial_answer"}:
             print("来源: " + "、".join(result.sources))
 
 

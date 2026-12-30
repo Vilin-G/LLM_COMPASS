@@ -249,6 +249,14 @@ function showKindBadge(data) {
     box.innerHTML += '<span class="badge chat">闲聊路由，未检索笔记</span>';
   } else if (data.outcome === "answered") {
     box.innerHTML += '<span class="badge ok">笔记证据足够，已生成回答</span>';
+  } else if (data.outcome === "partial_answer") {
+    const cov = (typeof data.evidence_coverage === "number")
+      ? "（证据覆盖 " + Math.round(data.evidence_coverage * 100) + "%）" : "";
+    box.innerHTML += '<span class="badge refuse">部分回答' + cov + '：仅回答有据部分</span>';
+    if (Array.isArray(data.evidence_gaps) && data.evidence_gaps.length) {
+      box.innerHTML += '<div style="margin-top:6px;font-size:13px;color:var(--ink-2)">'
+        + "笔记未覆盖/无法确定：" + data.evidence_gaps.map(escapeHtml).join("；") + "</div>";
+    }
   }
 }
 

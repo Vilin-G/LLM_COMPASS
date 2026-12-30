@@ -190,10 +190,39 @@ class FakeProviderState:
                 return "chat"
             return "notes"
         if "检索质量评估员" in prompt:
-            if "知识内容：" in prompt:
-                context = prompt.split("知识内容：", 1)[-1].split("问题：", 1)[0].strip()
-                return "yes" if context else "no"
-            return "no"
+            # 第五阶段三态证据门：返回逐事实 JSON（fake 只按“有无证据”判定）。
+            has_evidence = "【证据" in prompt
+            if has_evidence:
+                return json.dumps(
+                    {
+                        "facts": [
+                            {
+                                "fact": "检索证据是否足以回答该问题（fake provider 判定）",
+                                "verdict": "supported",
+                                "is_critical": True,
+                                "is_decisive": True,
+                                "evidence": ["证据1"],
+                                "reason": "fake provider：存在检索证据",
+                            }
+                        ]
+                    },
+                    ensure_ascii=False,
+                )
+            return json.dumps(
+                {
+                    "facts": [
+                        {
+                            "fact": "检索证据是否足以回答该问题（fake provider 判定）",
+                            "verdict": "missing",
+                            "is_critical": True,
+                            "is_decisive": True,
+                            "evidence": [],
+                            "reason": "fake provider：无检索证据",
+                        }
+                    ]
+                },
+                ensure_ascii=False,
+            )
         if "你是用户的学习助手" in prompt:
             return "你好，我是学习助手（fake provider）。"
         sources = re.findall(r"【来源】：([^\n]+)", prompt)

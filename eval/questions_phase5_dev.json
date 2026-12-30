@@ -1,0 +1,1503 @@
+{
+  "schema_version": "llm-compass-question-set-v3",
+  "dataset_version": "phase5-dev-v1",
+  "description": "第五阶段三态证据门独立 dev：逐事实标注（necessary_facts）的机器审核题集；与 phase2 治理题集隔离，不用于冒充人工审核或 frozen 验收。",
+  "freeze_policy": "split=dev、review_status=machine_reviewed；仅用于第五阶段证据门规则比较与冒烟；不得用 frozen 调参，不得将本集冒充 human_reviewed 或独立验收集。",
+  "phase": "phase5_evidence_gate",
+  "questions": [
+    {
+      "id": "p01",
+      "query": "BM25 的 k1 参数典型取值范围是多少，默认值是多少？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "典型取值范围 1.2 到 2.0"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "默认值 1.5"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "k1 典型取值范围 1.2 到 2.0，默认值 1.5。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "k1 的典型取值范围是 1.2 到 2.0",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "典型取值范围 1.2 到 2.0"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "k1 的默认值是 1.5",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "默认值 1.5"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p02",
+      "query": "TF-IDF 的三个缺陷分别是什么？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "词频是线性的"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "文档长度处理粗糙"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "词与词独立假设"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "三个缺陷：词频线性、文档长度处理粗糙、词与词独立假设。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "词频是线性的，重复出现应饱和而不是线性增长",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "词频是线性的"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "文档长度处理粗糙，长文档不一定更相关",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "文档长度处理粗糙"
+            }
+          ]
+        },
+        {
+          "id": "f3",
+          "fact": "词与词独立假设，完全不考虑词的顺序和搭配",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "词与词独立假设"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p03",
+      "query": "双塔编码器为什么能离线建索引、查询时只编码一次？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "两边独立编码，互相看不到对方"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "文档可以离线批量编码并建索引"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "查询时只需要编码一次，再在索引里找最近邻"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "双塔两边独立编码，文档可离线批量编码建索引，查询只需编码一次找最近邻。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "查询和文档两边独立编码，互相看不到对方",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "两边独立编码，互相看不到对方"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "文档可以离线批量编码并建索引",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "文档可以离线批量编码并建索引"
+            }
+          ]
+        },
+        {
+          "id": "f3",
+          "fact": "查询时只需要编码一次，再在索引里找最近邻",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "查询时只需要编码一次，再在索引里找最近邻"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p04",
+      "query": "分数加权融合最大的坑是什么，为什么直接加权会出问题？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "最大的坑是分数不可比"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "BM25 的分数没有上界，可能到十几"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "余弦相似度通常在 0 到 1 之间"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "分数不可比：BM25 分无上界（可到十几），余弦在 0~1，直接加权被 BM25 主导。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "分数不可比是分数加权最大的坑",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "最大的坑是分数不可比"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "BM25 的分数没有上界，可能到十几",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "BM25 的分数没有上界，可能到十几"
+            }
+          ]
+        },
+        {
+          "id": "f3",
+          "fact": "余弦相似度通常在 0 到 1 之间",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "余弦相似度通常在 0 到 1 之间"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p05",
+      "query": "为什么不能直接用 Cross-Encoder 扫全库？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "每个“查询-文档”对都要跑一次前向计算，不能预先建索引"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "好几万次模型前向，延迟和成本都不可接受"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "Cross-Encoder 每对都要前向计算、不能预建索引，扫全库需多次前向，延迟成本不可接受。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "每个查询-文档对都要跑一次前向计算，不能预先建索引",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "每个“查询-文档”对都要跑一次前向计算，不能预先建索引"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "扫全库要好几万次模型前向，延迟和成本都不可接受",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "好几万次模型前向，延迟和成本都不可接受"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p06",
+      "query": "Chroma 的 where 过滤支持哪些比较操作符和逻辑操作符？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "支持的比较操作符有 `$eq`、`$ne`、`$gt`、`$gte`、`$lt`、`$lte`、`$in`、`$nin`"
+        },
+        {
+          "file": "Chroma与向量库.md",
+          "span": "逻辑操作符是 `$and`、`$or`"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "比较操作符 $eq/$ne/$gt/$gte/$lt/$lte/$in/$nin，逻辑操作符 $and/$or。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "比较操作符有 $eq、$ne、$gt、$gte、$lt、$lte、$in、$nin",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "支持的比较操作符有 `$eq`、`$ne`、`$gt`、`$gte`、`$lt`、`$lte`、`$in`、`$nin`"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "逻辑操作符是 $and 与 $or",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "逻辑操作符是 `$and`、`$or`"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p07",
+      "query": "HNSW 的 construction_ef 和 search_ef 分别管什么，调大各自的代价是什么？",
+      "answerability": "answerable",
+      "query_type": "multi_hop",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "construction_ef | 建索引时的候选队列长度，越大索引质量越高、建库越慢 | 100"
+        },
+        {
+          "file": "Chroma与向量库.md",
+          "span": "search_ef | 查询时的候选队列长度，越大越准越慢"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "construction_ef 管建库质量（越大越慢），search_ef 管查询准确度（越大越慢）。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "construction_ef 是建索引时的候选队列长度，越大索引质量越高、建库越慢",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "construction_ef | 建索引时的候选队列长度，越大索引质量越高、建库越慢 | 100"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "search_ef 是查询时的候选队列长度，越大越准越慢",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "search_ef | 查询时的候选队列长度，越大越准越慢"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p08",
+      "query": "换 embedding 模型后旧向量库为什么必须整体重建、不能增量补？",
+      "answerability": "answerable",
+      "query_type": "multi_hop",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "换 embedding 模型等于换了一个坐标系"
+        },
+        {
+          "file": "Chroma与向量库.md",
+          "span": "旧库必须整体重建，不能增量补"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "换模型等于换坐标系，旧库必须整体重建、不能增量补。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "换 embedding 模型等于换了一个坐标系",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "换 embedding 模型等于换了一个坐标系"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "旧库必须整体重建，不能增量补",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "旧库必须整体重建，不能增量补"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p09",
+      "query": "Context Precision 和 Context Recall 有什么区别？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "上下文精确率衡量“检索出来的上下文里，相关内容和噪声的比例”"
+        },
+        {
+          "file": "RAG评估.md",
+          "span": "上下文召回率衡量“参考答案里的信息，有多少能在检索到的上下文里找到依据”"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "Precision 看返回上下文相关/噪声比例（顺序敏感），Recall 看参考答案信息在上下文中的覆盖比例。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "上下文精确率衡量检索上下文中相关内容与噪声的比例，且顺序敏感、越靠前贡献越大",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "上下文精确率衡量“检索出来的上下文里，相关内容和噪声的比例”"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "上下文召回率衡量参考答案的信息有多少能在检索到的上下文里找到依据",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "上下文召回率衡量“参考答案里的信息，有多少能在检索到的上下文里找到依据”"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p10",
+      "query": "Faithfulness 的判定分几步，具体是怎么算的？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "把答案拆成若干原子事实（时间、地点、数字、结论）"
+        },
+        {
+          "file": "RAG评估.md",
+          "span": "逐个到上下文里找依据"
+        },
+        {
+          "file": "RAG评估.md",
+          "span": "`有依据的事实数 / 全部事实数`"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "三步：拆原子事实、逐个到上下文找依据、用有依据事实数/全部事实数计算。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "把答案拆成若干原子事实（时间、地点、数字、结论）",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "把答案拆成若干原子事实（时间、地点、数字、结论）"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "逐个到上下文里找依据",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "逐个到上下文里找依据"
+            }
+          ]
+        },
+        {
+          "id": "f3",
+          "fact": "有依据的事实数除以全部事实数",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "`有依据的事实数 / 全部事实数`"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p11",
+      "query": "ReAct 模式的三元组是什么？它适合和不适合分别处理什么任务？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "Though（思考）、Action（行动）、Observation（观察）"
+        },
+        {
+          "file": "随手记.md",
+          "span": "适合：不确定性高、需要探索的任务"
+        },
+        {
+          "file": "随手记.md",
+          "span": "不适合：可预见的固定流程"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "ReAct 三元组为 Thought、Action、Observation；适合高不确定需探索的任务，不适合可预见固定流程。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "三元组是 Thought（思考）、Action（行动）、Observation（观察）",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "随手记.md",
+              "span": "Though（思考）、Action（行动）、Observation（观察）"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "适合不确定性高、需要探索的任务",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "随手记.md",
+              "span": "适合：不确定性高、需要探索的任务"
+            }
+          ]
+        },
+        {
+          "id": "f3",
+          "fact": "不适合可预见的固定流程",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "随手记.md",
+              "span": "不适合：可预见的固定流程"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p12",
+      "query": "Plan-and-Execute 模式的优点和典型应用场景分别是什么？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "效率高（规划一次，执行多次）、成本低"
+        },
+        {
+          "file": "随手记.md",
+          "span": "数据ETL、批量报告生成、定时任务、固定的业务流水线"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "优点：效率高、成本低；场景：数据 ETL、批量报告、定时任务、固定业务流水线。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "优点是效率高（规划一次、执行多次）、成本低",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "随手记.md",
+              "span": "效率高（规划一次，执行多次）、成本低"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "典型场景有数据 ETL、批量报告生成、定时任务、固定的业务流水线",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "随手记.md",
+              "span": "数据ETL、批量报告生成、定时任务、固定的业务流水线"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p13",
+      "query": "k1 是用来控制什么的？Elasticsearch 里 k1 的默认值又是多少？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "k1 控制“词频涨到多快就饱和”"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "k1 控制词频饱和速度；Elasticsearch 的 k1 默认值笔记未提及。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "k1 控制词频涨到多快就饱和",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "k1 控制“词频涨到多快就饱和”"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "Elasticsearch 里 k1 的默认值",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "检索算法.md 只给出 k1 的语义与通用取值，未涉及 Elasticsearch 的配置，全文无 Elasticsearch。",
+      "missing_aspects": [
+        "Elasticsearch 里 k1 的默认值，笔记未提及"
+      ],
+      "absence_terms": [
+        "Elasticsearch"
+      ]
+    },
+    {
+      "id": "p14",
+      "query": "EphemeralClient 适合什么场景？它的数据会落盘到哪个文件路径？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "`EphemeralClient()` 创建的是内存客户端，进程结束数据就没了，适合测试"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "EphemeralClient 为内存客户端，适合测试；其数据落盘路径笔记未提及（内存客户端不落盘）。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "EphemeralClient 是内存客户端，进程结束数据就没了，适合测试",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "`EphemeralClient()` 创建的是内存客户端，进程结束数据就没了，适合测试"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "EphemeralClient 的数据落盘文件路径",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "Chroma与向量库.md 只说明 EphemeralClient 是内存客户端、进程结束数据即消失，未给出任何落盘路径。",
+      "missing_aspects": [
+        "EphemeralClient 的数据落盘文件路径，笔记未提及"
+      ],
+      "absence_terms": [
+        "内存客户端的落盘路径"
+      ]
+    },
+    {
+      "id": "p15",
+      "query": "做对比实验时为什么要固定裁判模型？RAGAS 的默认裁判模型是哪个？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "结果依赖裁判模型的能力，换裁判分数会变，所以做对比实验时必须固定裁判模型"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "须固定裁判模型以保证可比；默认裁判模型笔记未提及。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "结果依赖裁判模型能力，换裁判分数会变，所以做对比实验时必须固定裁判模型",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "结果依赖裁判模型的能力，换裁判分数会变，所以做对比实验时必须固定裁判模型"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "RAGAS 的默认裁判模型名称",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "RAG评估.md 只说明必须固定裁判模型，未给 RAGAS 默认裁判模型名称。",
+      "missing_aspects": [
+        "RAGAS 的默认裁判模型名称，笔记未提及"
+      ],
+      "absence_terms": [
+        "默认裁判模型是"
+      ]
+    },
+    {
+      "id": "p16",
+      "query": "IDF 越小说明这个词怎么样？BM25 对 log 公式做了哪种平滑处理？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "越常见于所有文档的词（如“的”“是”），IDF 越小"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "词越常见 IDF 越小；log 公式的平滑处理笔记未提及。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "越常见于所有文档的词，IDF 越小",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "越常见于所有文档的词（如“的”“是”），IDF 越小"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "BM25 对 log 公式的平滑处理方式",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "检索算法.md 只给出 IDF = log(N/df) 与越常见越小的直觉，未描述任何平滑处理。",
+      "missing_aspects": [
+        "BM25 对 log 公式的平滑处理方式，笔记未提及"
+      ],
+      "absence_terms": [
+        "平滑处理"
+      ]
+    },
+    {
+      "id": "p17",
+      "query": "HNSW 查询时的 search_ef 大约是多少？本项目实际把 search_ef 设成了多少？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "查询时的候选队列长度，越大越准越慢 | 10 左右"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "search_ef 默认值 10 左右；本项目实际设置笔记未提及。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "search_ef 是查询时的候选队列长度，越大越准越慢，默认值在 10 左右",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "查询时的候选队列长度，越大越准越慢 | 10 左右"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "本项目实际设置的 search_ef 数值",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "Chroma与向量库.md §八「本项目的实际配置」表格未列 search_ef，仅参数表给出默认值。",
+      "missing_aspects": [
+        "本项目实际设置的 search_ef 数值，笔记未提及"
+      ],
+      "absence_terms": [
+        "本项目 search_ef 设"
+      ]
+    },
+    {
+      "id": "p18",
+      "query": "Agent 三层架构的业务层负责什么？这套三层架构最早由谁提出？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "### 业务层——决策中枢："
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "业务层是决策中枢（意图识别、任务规划、结果整合）；架构提出者笔记未提及。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "业务层是决策中枢，负责意图识别、任务规划与结果整合",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "随手记.md",
+              "span": "### 业务层——决策中枢："
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "这套三层架构最早的提出者",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "随手记只列出三层架构与各层职责，未记录该架构的提出者或出处。",
+      "missing_aspects": [
+        "这套三层架构最早的提出者，笔记未提及"
+      ],
+      "absence_terms": [
+        "最早由谁提出"
+      ]
+    },
+    {
+      "id": "p19",
+      "query": "两路各返回 3 条、k=60 融合时第一名是谁？若 rank 从 0 开始数，第一名分数是多少？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "B 在单路上都不是第一，但两路都靠前，所以总分最高"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "融合第一名是 B；rank 从 0 开始的第一名分数笔记未计算。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "融合后第一名是 B：它在单路上都不是第一，但两路都靠前所以总分最高",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "B 在单路上都不是第一，但两路都靠前，所以总分最高"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "rank 从 0 开始数时第一名的 RRF 分数",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "检索算法.md 算例只给出 rank 从 1 开始的分数，并提醒从 0 开始须统一口径，未计算从 0 开始的第一名分数。",
+      "missing_aspects": [
+        "rank 从 0 开始数时第一名的 RRF 分数，笔记未计算"
+      ],
+      "absence_terms": [
+        "从 0 开始数时 B"
+      ]
+    },
+    {
+      "id": "p20",
+      "query": "Bi-Encoder 的查询和文档分别如何编码？查询侧编码一次大约需要多少毫秒？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "查询用一个编码器，文档用同一个（或对称的）编码器，分别压成向量"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "查询与文档用同一（或对称）编码器分别编码；编码耗时数值笔记未提及。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "查询用一个编码器，文档用同一个（或对称的）编码器，分别压成向量",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "查询用一个编码器，文档用同一个（或对称的）编码器，分别压成向量"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "查询侧编码一次的耗时（毫秒数）",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "检索算法.md 只说明双塔编码方式，未给出查询编码的耗时数值。",
+      "missing_aspects": [
+        "查询侧编码一次的耗时（毫秒数），笔记未提及"
+      ],
+      "absence_terms": [
+        "需要多少毫秒"
+      ]
+    },
+    {
+      "id": "p21",
+      "query": "Chroma 的 where 过滤支持 $in 操作符吗？支持 $regex 正则操作符吗？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "{\"source\": {\"$in\": [\"随手记.md\", \"检索算法.md\"]}}"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "支持 $in；是否支持 $regex 笔记未提及。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "where 过滤支持 $in 操作符（示例中按多个 source 过滤）",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "{\"source\": {\"$in\": [\"随手记.md\", \"检索算法.md\"]}}"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "where 过滤是否支持 $regex 正则操作符",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "Chroma与向量库.md 列出的比较操作符中没有 $regex，也未说明支持正则操作符。",
+      "missing_aspects": [
+        "where 过滤是否支持 $regex 正则操作符，笔记未提及"
+      ],
+      "absence_terms": [
+        "$regex"
+      ]
+    },
+    {
+      "id": "p22",
+      "query": "父子索引里多个叶子块指向同一个父块时怎么处理？构造父子检索器时两个切分器的 chunk_size 分别是多少？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "随手记.md",
+          "span": "如果存在n个叶子块都指向同一个更大的父块，那么我们就用这个父块来替换这些子块，并将其送入大模型用于生成答案。"
+        },
+        {
+          "file": "随手记.md",
+          "span": "文档父块则存储在内存数据库中，用于子块进行对应查找"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "多个叶子块指向同一父块时用父块替换子块；切分器的 chunk_size 数值笔记未给出。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "若有 n 个叶子块指向同一个更大的父块，就用该父块替换这些子块并送入大模型",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "随手记.md",
+              "span": "如果存在n个叶子块都指向同一个更大的父块，那么我们就用这个父块来替换这些子块，并将其送入大模型用于生成答案。"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "父块存入内存数据库，供子块进行对应查找",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "随手记.md",
+              "span": "文档父块则存储在内存数据库中，用于子块进行对应查找"
+            }
+          ]
+        },
+        {
+          "id": "f3",
+          "fact": "parent_splitter 与 child_splitter 的 chunk_size 具体数值",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "随手记父子索引代码片段只给出检索器构造与 search_kwargs，未给出两个切分器的 chunk_size 数值。",
+      "missing_aspects": [
+        "parent_splitter 与 child_splitter 的 chunk_size 具体数值，笔记未给出"
+      ],
+      "absence_terms": [
+        "parent_splitter 的 chunk_size"
+      ]
+    },
+    {
+      "id": "p23",
+      "query": "本项目的 CI 在哪个平台运行？CI 使用的 Python 版本是多少？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记未记录本项目的 CI 平台与 Python 版本，无法回答。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "CI 的运行平台",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        },
+        {
+          "id": "f2",
+          "fact": "CI 使用的 Python 版本",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "notes 仅为学习笔记正文，未记录仓库 CI 的运行平台与 Python 版本。",
+      "absence_terms": [
+        "GitHub Actions"
+      ]
+    },
+    {
+      "id": "p24",
+      "query": "随手记里提到的 MinerU 的版本号是多少？它能处理的最大 PDF 文件有多大？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记未给出 MinerU 的版本号与最大文件大小，无法回答。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "MinerU 的版本号",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        },
+        {
+          "id": "f2",
+          "fact": "MinerU 能处理的最大 PDF 文件大小",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "随手记只提到 MinerU 处理 PDF 的流程，未给出版本号与文件大小上限。",
+      "absence_terms": [
+        "MinerU 的版本号",
+        "最大文件大小"
+      ]
+    },
+    {
+      "id": "p25",
+      "query": "Chroma 0.6 版的 efConstruction 默认值是多少？该版本 HNSW 支持的最大向量维度是多少？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记未按 Chroma 版本号记录这些参数，无法回答。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "Chroma 0.6 版的 efConstruction 默认值",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        },
+        {
+          "id": "f2",
+          "fact": "Chroma 0.6 版 HNSW 支持的最大向量维度",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "Chroma与向量库.md 只给出参数表与「以当前版本为准」的说明，未按 0.6 版记录 efConstruction 与最大维度。",
+      "absence_terms": [
+        "0.6 版的 efConstruction"
+      ]
+    },
+    {
+      "id": "p26",
+      "query": "LangGraph checkpoint 的 TTL 默认是多少小时？checkpoint 多久会自动清理？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记未给出 checkpoint 的 TTL 与自动清理周期，无法回答。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "LangGraph checkpoint 的 TTL 默认值",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        },
+        {
+          "id": "f2",
+          "fact": "checkpoint 的自动清理周期",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "LangGraph补充.md 与随手记只提持久执行等概念，未涉及 checkpoint TTL 与清理周期。",
+      "absence_terms": [
+        "TTL 默认"
+      ]
+    },
+    {
+      "id": "p27",
+      "query": "Elasticsearch 8.x 里 BM25 的 k1 默认值是多少？b 参数的默认值又是多少？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记未涉及 Elasticsearch 的 BM25 默认参数，无法回答。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "Elasticsearch 8.x 中 BM25 的 k1 默认值",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        },
+        {
+          "id": "f2",
+          "fact": "Elasticsearch 8.x 中 BM25 的 b 参数默认值",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "检索算法.md 给出的是通用 BM25 参数语境，全文未提 Elasticsearch 的任何配置。",
+      "absence_terms": [
+        "Elasticsearch"
+      ]
+    },
+    {
+      "id": "p28",
+      "query": "RAGAS 的 Context Recall 至少需要多少条参考答案句子才可信？这个阈值出自哪篇论文？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记未给出参考答案句子数阈值及其出处，无法回答。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "Context Recall 可信所需的参考答案句子数阈值",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        },
+        {
+          "id": "f2",
+          "fact": "该阈值出处论文",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "RAG评估.md 只定义 Context Recall 的做法与指标，未给出样本量阈值或出处论文。",
+      "absence_terms": [
+        "至少需要多少条参考答案"
+      ]
+    },
+    {
+      "id": "p29",
+      "query": "本项目实际使用 bge-reranker 的哪个具体模型？它的权重文件有多大？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记只提到 bge-reranker 系列，未记录本项目使用的具体模型与权重大小，无法回答。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "本项目实际使用的 bge-reranker 具体模型",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        },
+        {
+          "id": "f2",
+          "fact": "该具体模型的权重文件大小",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "检索算法.md 仅列出「bge-reranker 系列」作为常用重排模型，未给出本项目的具体选型与权重大小。",
+      "absence_terms": [
+        "bge-reranker-large",
+        "bge-reranker-base"
+      ]
+    },
+    {
+      "id": "p30",
+      "query": "笔记作者的故乡在哪里？作者就读的学校名称是什么？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase5_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核，逐事实证据对照供 owner 后续抽检",
+      "generated_by": "phase5-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记未包含作者个人信息，无法回答。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "笔记作者的故乡",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        },
+        {
+          "id": "f2",
+          "fact": "作者就读的学校名称",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "notes 是技术学习记录，未包含作者故乡、学校等个人信息。",
+      "absence_terms": [
+        "故乡"
+      ]
+    }
+  ]
+}
