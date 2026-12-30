@@ -1,5 +1,10 @@
 .venv/
 chroma_db/
 __pycache__/
+.pytest_cache/
+.ruff_cache/
+.eval_tmp_chroma/
+.coverage
+htmlcov/
 .idea/
 .env

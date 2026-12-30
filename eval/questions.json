@@ -208,5 +208,215 @@
     "gold_file": "RAG评估.md",
     "gold_span": "把参考答案拆成句子或原子主张，逐条判断能否由检索到的上下文支持",
     "type": "both"
+  },
+  {
+    "id": "q31",
+    "question": "TF-IDF 里的 IDF 是怎么计算的，N 和 df 分别代表什么？",
+    "gold_file": "检索算法.md",
+    "gold_span": "`IDF = log(N / df)`，N 是文档总数，df 是包含该词的文档数",
+    "type": "keyword"
+  },
+  {
+    "id": "q32",
+    "question": "BM25 的打分公式是什么，k1 和 b 分别出现在哪里？",
+    "gold_file": "检索算法.md",
+    "gold_span": "score(D, Q) = Σ IDF(qi) * [ f(qi,D) * (k1 + 1) ] / [ f(qi,D) + k1 * (1 - b + b * |D| / avgdl) ]",
+    "type": "keyword"
+  },
+  {
+    "id": "q33",
+    "question": "BM25 的 k1 什么时候应该调小？",
+    "gold_file": "检索算法.md",
+    "gold_span": "短文本、关键词只需要出现一次就够的场景，比如标题检索、标签检索。",
+    "type": "both"
+  },
+  {
+    "id": "q34",
+    "question": "BM25 的 b 设成 0 以后，文档长度还会影响得分吗？",
+    "gold_file": "检索算法.md",
+    "gold_span": "b = 0 时完全不考虑长度，长文档靠篇幅占便宜。",
+    "type": "semantic"
+  },
+  {
+    "id": "q35",
+    "question": "rank_bm25 直接处理中文句子会怎样？",
+    "gold_file": "检索算法.md",
+    "gold_span": "`rank_bm25` 库不认中文，它按空格切词。中文句子没有空格，整句会被当成一个 token，导致检索完全失效。",
+    "type": "keyword"
+  },
+  {
+    "id": "q36",
+    "question": "混合检索里直接把两路分数加权为什么会出问题？",
+    "gold_file": "检索算法.md",
+    "gold_span": "最大的坑是分数不可比：BM25 的分数没有上界，可能到十几；余弦相似度通常在 0 到 1 之间。",
+    "type": "both"
+  },
+  {
+    "id": "q37",
+    "question": "Cross-Encoder 为什么不能像 Bi-Encoder 那样提前建索引？",
+    "gold_file": "检索算法.md",
+    "gold_span": "每个“查询-文档”对都要跑一次前向计算，不能预先建索引。",
+    "type": "both"
+  },
+  {
+    "id": "q38",
+    "question": "暴力扫描的复杂度是多少？",
+    "gold_file": "Chroma与向量库.md",
+    "gold_span": "时间复杂度是 O(N × d)",
+    "type": "keyword"
+  },
+  {
+    "id": "q39",
+    "question": "Chroma 的 EphemeralClient 和 PersistentClient 有什么区别？",
+    "gold_file": "Chroma与向量库.md",
+    "gold_span": "`EphemeralClient()` 创建的是内存客户端，进程结束数据就没了，适合测试。",
+    "type": "keyword"
+  },
+  {
+    "id": "q40",
+    "question": "创建 Chroma collection 时，怎么指定余弦距离？",
+    "gold_file": "Chroma与向量库.md",
+    "gold_span": "collection_metadata = {\"hnsw:space\": \"cosine\"}",
+    "type": "keyword"
+  },
+  {
+    "id": "q41",
+    "question": "Chroma 的一条记录由哪四个字段组成？",
+    "gold_file": "Chroma与向量库.md",
+    "gold_span": "每条记录由 id、document、embedding、metadata 四部分组成",
+    "type": "keyword"
+  },
+  {
+    "id": "q42",
+    "question": "Chroma 建索引时想提高索引质量、但可以接受建库变慢，应该调哪个参数？",
+    "gold_file": "Chroma与向量库.md",
+    "gold_span": "建索引时的候选队列长度，越大索引质量越高、建库越慢",
+    "type": "semantic"
+  },
+  {
+    "id": "q43",
+    "question": "Chroma 检索返回的数值越大，说明越相关吗？",
+    "gold_file": "Chroma与向量库.md",
+    "gold_span": "Chroma 返回的是 distance，不是 similarity，**数值越小越相似**。",
+    "type": "semantic"
+  },
+  {
+    "id": "q44",
+    "question": "向量 L2 归一化后，余弦相似度和欧氏距离怎么换算？",
+    "gold_file": "Chroma与向量库.md",
+    "gold_span": "`d² = 2 - 2 * cos`",
+    "type": "both"
+  },
+  {
+    "id": "q45",
+    "question": "Hit@K 和 Recall@K 有什么区别？",
+    "gold_file": "RAG评估.md",
+    "gold_span": "Hit@K 回答“有没有找到”，Recall@K 回答“找到的比例”。",
+    "type": "keyword"
+  },
+  {
+    "id": "q46",
+    "question": "为什么 RAG 评估必须先测检索再测生成？",
+    "gold_file": "RAG评估.md",
+    "gold_span": "如果正确的知识块根本没被召回，生成模型再强也只能在错误信息上编。",
+    "type": "semantic"
+  },
+  {
+    "id": "q47",
+    "question": "Context Recall 和 Recall@K 的区别是什么？",
+    "gold_file": "RAG评估.md",
+    "gold_span": "Context Recall 是语义层的判断，需要 LLM 参与；Recall@K 是文档层的计数",
+    "type": "both"
+  },
+  {
+    "id": "q48",
+    "question": "为什么精确率和召回率要用 F1 来衡量，而不是算术平均？",
+    "gold_file": "RAG评估.md",
+    "gold_span": "选调和平均而不是算术平均，是因为它对短板更敏感",
+    "type": "both"
+  },
+  {
+    "id": "q49",
+    "question": "答案本身是事实正确的，但上下文里找不到依据，算不算忠实？",
+    "gold_file": "RAG评估.md",
+    "gold_span": "即使答案是事实正确的，只要上下文里没有依据，也算不忠实。",
+    "type": "semantic"
+  },
+  {
+    "id": "q50",
+    "question": "RAGAS 的 Answer Relevancy 是怎么用反推问题来打分的？",
+    "gold_file": "RAG评估.md",
+    "gold_span": "用 LLM 根据生成的答案反推出若干个“这个问题可能在问什么”",
+    "type": "keyword"
+  },
+  {
+    "id": "q51",
+    "question": "标注标准片段时，为什么不能让它跨两个切块？",
+    "gold_file": "RAG评估.md",
+    "gold_span": "gold_span 必须能落在单个 chunk 内，不能跨两个切块，否则永远命中不了。",
+    "type": "both"
+  },
+  {
+    "id": "q52",
+    "question": "LangGraph 里多个节点同时更新同一个 State 字段时，由什么机制决定怎么合并？",
+    "gold_file": "随手记.md",
+    "gold_span": "Reducer 是 LangGraph 中用于控制 State 字段“如何接收和合并更新”的机制。",
+    "type": "semantic"
+  },
+  {
+    "id": "q53",
+    "question": "父子索引检索到多个子块后，如果它们属于同一个更大的父块会怎么处理？",
+    "gold_file": "随手记.md",
+    "gold_span": "如果存在n个叶子块都指向同一个更大的父块，那么我们就用这个父块来替换这些子块",
+    "type": "semantic"
+  },
+  {
+    "id": "q54",
+    "question": "用 @wrap_model_call 定义的中间件在什么时候执行？",
+    "gold_file": "随手记.md",
+    "gold_span": "wrap_model_call 环绕，在model调用前后都执行这个函数",
+    "type": "keyword"
+  },
+  {
+    "id": "q55",
+    "question": "Advanced RAG 的预检索阶段有哪些索引优化方法？",
+    "gold_file": "随手记.md",
+    "gold_span": "索引优化：摘要索引、父子索引、假设性问题索引、元数据索引",
+    "type": "keyword"
+  },
+  {
+    "id": "q56",
+    "question": "假设性问题索引在查询时，用问题向量还是文档块向量去检索？",
+    "gold_file": "随手记.md",
+    "gold_span": "在运行时，针对这个问题向量的索引进行查询搜索（用问题向量替换文档的块向量）",
+    "type": "semantic"
+  },
+  {
+    "id": "q57",
+    "question": "上下文压缩里哪种方式不需要调用大语言模型？",
+    "gold_file": "随手记.md",
+    "gold_span": "第三种：EmbeddingsFilter压缩（无需调用大语言模型）",
+    "type": "keyword"
+  },
+  {
+    "id": "q58",
+    "question": "Plan-and-Execute 模式在效率和灵活性的取舍上有什么特点？",
+    "gold_file": "随手记.md",
+    "gold_span": "Plan-and-Execute 强于效率和成本控制，但牺牲了灵活性和实时纠偏能力",
+    "type": "semantic"
+  },
+  {
+    "id": "q59",
+    "question": "LangGraph 的人机协作能力指的是什么？",
+    "gold_file": "LangGraph补充.md",
+    "gold_span": "人机协作：在执行的任何时间点检查和修改智能体状态，无缝地融入人工监督。",
+    "type": "keyword"
+  },
+  {
+    "id": "q60",
+    "question": "LangGraph 生态里的 LangSmith 主要用来做什么？",
+    "gold_file": "LangGraph补充.md",
+    "gold_span": "LangSmith — 有助于智能体评估和可观察性。",
+    "type": "keyword"
   }
 ]

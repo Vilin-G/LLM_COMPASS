@@ -1,0 +1,130 @@
+"""统一的错误分类、错误码与敏感信息脱敏。
+
+所有对外错误都使用稳定的 ``code``，并带有明确的中文 ``message``、
+``hint`` 与 HTTP 状态映射。API、CLI 与 Web 共用这套语义。
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Any, Iterable
+
+
+@dataclass(frozen=True)
+class ErrorSpec:
+    http_status: int
+    retryable: bool
+    default_message: str
+
+
+def _spec(http_status: int, retryable: bool, message: str) -> ErrorSpec:
+    return ErrorSpec(http_status=http_status, retryable=retryable, default_message=message)
+
+
+ERROR_SPECS: dict[str, ErrorSpec] = {
+    # 配置 / 请求
+    "CONFIG_MISSING": _spec(503, False, "缺少必要的模型服务配置"),
+    "CONFIG_INVALID": _spec(503, False, "配置无效"),
+    "INVALID_PARAMETER": _spec(400, False, "请求参数不合法"),
+    # 依赖与索引
+    "DEPENDENCY_UNAVAILABLE": _spec(503, False, "依赖不可用"),
+    "INDEX_READ_FAILED": _spec(500, False, "索引读取失败"),
+    "INDEX_WRITE_FAILED": _spec(500, False, "索引写入失败"),
+    "INDEX_INCOMPATIBLE": _spec(409, False, "索引与当前配置不兼容"),
+    # 模型调用
+    "MODEL_TIMEOUT": _spec(504, True, "模型调用超时"),
+    "MODEL_RATE_LIMITED": _spec(429, True, "模型服务限流"),
+    "MODEL_UNAVAILABLE": _spec(503, True, "模型服务不可用"),
+    "MODEL_AUTH_FAILED": _spec(502, False, "模型服务认证失败"),
+    "MODEL_ERROR": _spec(502, False, "模型调用失败"),
+    # 嵌入调用
+    "EMBEDDING_TIMEOUT": _spec(504, True, "嵌入调用超时"),
+    "EMBEDDING_RATE_LIMITED": _spec(429, True, "嵌入服务限流"),
+    "EMBEDDING_UNAVAILABLE": _spec(503, True, "嵌入服务不可用"),
+    "EMBEDDING_AUTH_FAILED": _spec(502, False, "嵌入服务认证失败"),
+    "EMBEDDING_ERROR": _spec(502, False, "嵌入调用失败"),
+    # 语义结果（HTTP 200）
+    "OK": _spec(200, False, "OK"),
+    "EMPTY_KNOWLEDGE_BASE": _spec(200, False, "知识库为空"),
+    "NO_RETRIEVAL_RESULT": _spec(200, False, "未检索到相关片段"),
+    "INSUFFICIENT_EVIDENCE": _spec(200, False, "证据不足"),
+    # 兜底
+    "INTERNAL_ERROR": _spec(500, False, "服务内部错误"),
+}
+
+
+class CompassError(Exception):
+    """可预期的业务/外部错误，带稳定错误码与 HTTP 状态。"""
+
+    def __init__(
+        self,
+        code: str,
+        message: str | None = None,
+        *,
+        details: dict[str, Any] | None = None,
+        hint: str | None = None,
+        http_status: int | None = None,
+        retryable: bool | None = None,
+    ) -> None:
+        spec = ERROR_SPECS.get(code)
+        if spec is None:
+            spec = ERROR_SPECS["INTERNAL_ERROR"]
+        self.code = code if code in ERROR_SPECS else "INTERNAL_ERROR"
+        self.message = message or spec.default_message
+        self.http_status = spec.http_status if http_status is None else http_status
+        self.retryable = spec.retryable if retryable is None else retryable
+        self.details: dict[str, Any] = dict(details or {})
+        self.hint = hint
+        super().__init__(self.message)
+
+    @property
+    def exit_code(self) -> int:
+        """CLI 退出码：配置/参数错误为 2，其它运行期错误为 1。"""
+
+        if self.code in {"CONFIG_MISSING", "CONFIG_INVALID", "INVALID_PARAMETER"}:
+            return 2
+        return 1
+
+    def to_dict(self, request_id: str, secrets: Iterable[str] = ()) -> dict[str, Any]:
+        secrets = tuple(secrets)
+        return {
+            "code": self.code,
+            "message": redact_secrets(self.message, secrets),
+            "request_id": request_id,
+            "retryable": self.retryable,
+            "details": redact_value(self.details, secrets),
+            "hint": redact_secrets(self.hint, secrets) if self.hint else None,
+        }
+
+    def __str__(self) -> str:
+        return f"[{self.code}] {self.message}"
+
+
+_SECRET_PATTERN = re.compile(r"sk-[A-Za-z0-9_\-]{6,}")
+_AUTH_PATTERN = re.compile(r"(?i)(authorization\s*[:=]\s*bearer\s+)\S+")
+
+
+def redact_secrets(text: str | None, secrets: Iterable[str] = ()) -> str | None:
+    """把已知密钥与常见密钥形态替换为 ***，用于日志和错误响应。"""
+
+    if text is None:
+        return None
+    result = str(text)
+    for secret in secrets:
+        if secret and len(str(secret)) >= 3:
+            result = result.replace(str(secret), "***")
+    result = _SECRET_PATTERN.sub("***", result)
+    result = _AUTH_PATTERN.sub(r"\1***", result)
+    return result
+
+
+def redact_value(value: Any, secrets: Iterable[str] = ()) -> Any:
+    secrets = tuple(secrets)
+    if isinstance(value, str):
+        return redact_secrets(value, secrets)
+    if isinstance(value, dict):
+        return {k: redact_value(v, secrets) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [redact_value(v, secrets) for v in value]
+    return value

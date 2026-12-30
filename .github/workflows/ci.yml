@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            requirements.txt
+            requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+          python -m pip check
+
+      - name: Basic static and compile checks
+        run: |
+          python -m compileall -q app.py api.py llm_compass eval tests scripts
+          python -m json.tool eval/questions.json > /dev/null
+          test "$(python -c 'import json; print(len(json.load(open("eval/questions.json", encoding="utf-8"))))')" = "60"
+
+      - name: Run tests
+        run: pytest -q
+
+      - name: Reproducible offline retrieval eval
+        run: |
+          python eval/run_eval.py --backend offline --out /tmp/eval1.json --report /tmp/REPORT1.md --quiet
+          python eval/run_eval.py --backend offline --out /tmp/eval2.json --report /tmp/REPORT2.md --quiet
+          python - <<'PY'
+          import json
+
+          first = json.load(open("/tmp/eval1.json", encoding="utf-8"))
+          second = json.load(open("/tmp/eval2.json", encoding="utf-8"))
+          assert first["evaluation"]["questions_count"] == 60
+          assert first["evaluation"]["offline_reproducible"] is True
+          for mode in ("vector", "bm25", "hybrid", "hybrid+rerank"):
+              assert mode in first["results"]
+              a = first["results"][mode]["summary"]
+              b = second["results"][mode]["summary"]
+              for key in ("hit_at_3", "hit_at_4", "mrr_at_k", "ndcg_at_k"):
+                  assert a[key] == b[key], (mode, key, a[key], b[key])
+          assert "未复现" in open("/tmp/REPORT1.md", encoding="utf-8").read()
+          print({m: first["results"][m]["summary"]["hit_at_4"] for m in first["results"]})
+          PY

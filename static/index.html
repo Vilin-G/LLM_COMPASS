@@ -72,6 +72,7 @@
   .badge{font-size:12.5px;border-radius:6px;padding:3px 9px;border:1px solid}
   .badge.refuse{color:var(--warn-ink);background:var(--warn-soft);border-color:#EBD9B8}
   .badge.chat{color:var(--accent-ink);background:var(--accent-soft);border-color:#D3D9F2}
+  .badge.ok{color:#1E5B3A;background:#E9F5EE;border-color:#C5E3D2}
 
   .actions{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
   .actions button{background:#fff;border:1px solid var(--line);color:var(--ink-2);padding:9px 15px}
@@ -107,7 +108,7 @@
     <p class="lede">基于自己学习笔记的 RAG 问答：先检索笔记片段，判断证据够不够，再回答并列出用到的笔记。</p>
     <div class="meta">
       <span>知识库 <b>notes/*.md</b></span>
-      <span>模型 <b>qwen-max</b></span>
+      <span>模型 <b>由 .env 配置（示例 qwen-max）</b></span>
       <span>向量库 <b>Chroma</b></span>
       <span>编排 <b>LangGraph</b></span>
     </div>
@@ -122,10 +123,10 @@
     </form>
 
     <div class="samples" id="samples">
-      <span class="chip">RAG 在商业落地中有哪些痛点？</span>
-      <span class="chip">Advanced RAG 是什么？</span>
-      <span class="chip">混合检索是怎么做的？</span>
-      <span class="chip">wrap_model_call 是做什么的？</span>
+      <span class="chip">RAG 评估为什么必须先测检索再测生成？</span>
+      <span class="chip">BM25 的 k1 参数默认值是多少？</span>
+      <span class="chip">父子索引检索到多个子块后会怎么处理？</span>
+      <span class="chip">wrap_model_call 在什么时候执行？</span>
     </div>
 
     <div class="status" id="status" role="status" aria-live="polite">
@@ -153,24 +154,22 @@
     <div class="note boundary">
       <h3>当前阶段（如实说明）</h3>
       <ul>
-        <li><code>POST /ask</code> 只返回一个 <code>answer</code> 字段：路由结果、检索到的片段、评分结论都没进接口。</li>
-        <li>所以下面的"来源"是从回答文本里解析出的 <code>.md</code> 文件名，不是接口返回的结构化字段。</li>
-        <li>"拒答"和"闲聊"也是按回答文本判断的，不是接口状态；识别不到时会按普通回答展示。</li>
+        <li><code>POST /ask</code> 返回结构化字段：<code>answer</code>、<code>route</code>、<code>grade</code>、<code>sources</code>、<code>code</code>、<code>outcome</code> 与 <code>request_id</code>。</li>
+        <li>来源筹码直接来自接口的 <code>sources</code>，不再从回答文本里猜文件名。</li>
+        <li>模型超时/限流、配置缺失、索引不兼容、空库、无结果、证据不足都有稳定错误码；页面会显示错误码、提示与 <code>request_id</code>。</li>
       </ul>
     </div>
   </main>
 
   <footer>
     <p><b>技术栈：</b>FastAPI · LangGraph · LangChain · Chroma · 原生 HTML/CSS/JS</p>
-    <p><b>已知限制：</b>知识库只有 notes/ 下两篇笔记，覆盖范围有限；检索片段与评分过程尚未通过接口暴露。</p>
+    <p><b>已知限制：</b>知识库仅覆盖 notes/ 下 4 篇 Markdown 笔记；本阶段不评估生成答案的忠实度与引用准确性。</p>
   </footer>
 </div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const state = { running: false, answer: "", timer: null, startedAt: 0 };
-const REFUSE = ["笔记中没有相关内容", "没有相关内容", "笔记里没有"];
-const CHAT_LIKE = ["你好", "你是谁", "谢谢"];
 
 $("form").addEventListener("submit", (e) => { e.preventDefault(); run(); });
 $("samples").addEventListener("click", (e) => {
@@ -230,20 +229,26 @@ function addNote(title, body) {
   div.innerHTML = "<h3>" + title + "</h3>" + body;
   $("actions").after(div);
 }
-function showSources(answer) {
-  const files = Array.from(new Set((answer.match(/[\w\u4e00-\u9fa5][\w\u4e00-\u9fa5\-.]*\.md/g) || [])));
+function showSources(data) {
+  const files = Array.isArray(data.sources) ? data.sources : [];
   const box = $("sources");
   box.innerHTML = "";
   if (!files.length) return;
-  box.innerHTML = '<span>从回答里解析出的来源：</span>' +
+  box.innerHTML = '<span>来源：</span>' +
     files.map((f) => '<span class="srcchip">' + escapeHtml(f) + "</span>").join("");
 }
-function showKindBadge(answer) {
+function showKindBadge(data) {
   const box = $("sources");
-  if (REFUSE.some((k) => answer.includes(k))) {
+  if (data.code === "INSUFFICIENT_EVIDENCE") {
     box.innerHTML += '<span class="badge refuse">判定：笔记证据不足，已拒答</span>';
-  } else if (CHAT_LIKE.some((k) => answer.includes(k)) && answer.length < 120) {
-    box.innerHTML += '<span class="badge chat">可能是闲聊路由，未检索笔记</span>';
+  } else if (data.code === "EMPTY_KNOWLEDGE_BASE") {
+    box.innerHTML += '<span class="badge refuse">知识库为空，已拒答</span>';
+  } else if (data.code === "NO_RETRIEVAL_RESULT") {
+    box.innerHTML += '<span class="badge refuse">检索无结果，已拒答</span>';
+  } else if (data.route === "chat") {
+    box.innerHTML += '<span class="badge chat">闲聊路由，未检索笔记</span>';
+  } else if (data.outcome === "answered") {
+    box.innerHTML += '<span class="badge ok">笔记证据足够，已生成回答</span>';
   }
 }
 
@@ -268,29 +273,38 @@ async function run() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question }),
     });
-    const data = await r.json();
+    let data = null;
+    try { data = await r.json(); } catch { data = null; }
     clearInterval(state.timer);
     const secs = ((Date.now() - state.startedAt) / 1000).toFixed(1);
 
-    if (r.ok && data.answer) {
+    if (r.ok && data && typeof data.answer === "string") {
       state.answer = data.answer;
       $("answer").innerHTML = renderMarkdown(data.answer);
-      showSources(data.answer);
-      showKindBadge(data.answer);
+      showSources(data);
+      showKindBadge(data);
       $("actions").hidden = false;
-      setStatus("完成，用时 " + secs + " 秒。答案由笔记内容生成，可对照下面的来源回查原文。");
+      setStatus("完成，用时 " + secs + " 秒。request_id: <code>" +
+        escapeHtml(data.request_id || "-") + "</code>；可对照下面的来源回查原文。");
     } else {
-      setStatus("这次没跑通，用时 " + secs + " 秒。");
-      addNote("接口返回异常",
-        "<p><code>" + escapeHtml(JSON.stringify(data)) + "</code></p>" +
-        "<p>可能是模型服务或索引的问题，看一下服务端控制台的报错。</p>");
+      const code = (data && data.code) || ("HTTP " + r.status);
+      const msg = (data && data.message) || "接口返回了无法解析的异常响应";
+      const rid = (data && data.request_id) || r.headers.get("X-Request-ID") || "-";
+      const hint = data && data.hint ? "<p><b>提示：</b>" + escapeHtml(data.hint) + "</p>" : "";
+      setStatus("这次没跑通，用时 " + secs + " 秒，错误码：" + escapeHtml(code));
+      addNote("接口返回错误",
+        "<p><b>错误码：</b><code>" + escapeHtml(code) + "</code></p>" +
+        "<p><b>说明：</b>" + escapeHtml(msg) + "</p>" +
+        "<p><b>request_id：</b><code>" + escapeHtml(rid) + "</code></p>" +
+        hint +
+        "<p>可凭 request_id 查看服务端日志；模型超时、限流、索引配置变化与配置缺失的语义与命令行一致。</p>");
     }
   } catch (err) {
     clearInterval(state.timer);
     setStatus("网络或服务异常。");
     addNote("请求没跑完",
       "<p>" + escapeHtml(String(err)) + "</p>" +
-      "<p>服务大概率还在建索引（api.py 在导入时就会加载笔记并建向量库），等它启动完再试。</p>");
+      "<p>请确认服务已启动；启动阶段若缺少配置或索引不兼容，服务端日志与 /health 会给出明确错误码。</p>");
   } finally {
     state.running = false;
     $("run").disabled = false; $("run").textContent = "提问";

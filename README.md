@@ -4,20 +4,20 @@
 
 ## 项目简介
 
-LLM Compass 是一个基于个人学习笔记的检索增强生成（RAG）问答应用。它将 `notes/` 目录下的 Markdown 笔记向量化存入 Chroma 知识库；用户提问时，系统先判断问题类型，再检索相关笔记片段，由大模型生成带来源引用的回答。
+LLM Compass 是一个基于个人学习笔记的检索增强生成（RAG）问答应用。它将 `notes/` 目录下的 Markdown 笔记切块并存入 Chroma 知识库；用户提问时，系统先判断问题类型，再检索相关片段并判断证据是否足够，由大模型生成带来源引用的回答。
 
-项目同时提供命令行和网页两种使用方式，适合管理个人学习资料，也可以作为 RAG 与 LangGraph 应用开发的实践示例。
+项目提供命令行和网页两种使用方式，并补齐了第一阶段工程化基线：统一应用服务、可解释的错误分类、外部调用有界超时与有限重试、索引配置版本化与安全重建、pytest 测试、GitHub Actions CI，以及可离线复现的检索对照评测。
 
 ## 功能特性
 
-- **多笔记加载**：自动加载 `notes/` 目录下的所有 Markdown 文档，支持随时新增、修改和删除。
-- **内容指纹与索引重建**：启动时计算笔记内容指纹，并与上次索引记录比对；发现变化时自动重建向量库，无需手动维护。
-- **RAG 智能问答**：先检索与问题相关的笔记片段，再由大模型基于检索内容生成回答，而不是只依赖模型自身知识。
-- **检索质量评估**：由大模型判断检索内容是否足以回答问题；不足时明确回复"笔记中没有相关内容"，避免编造。
-- **来源引用**：回答末尾列出实际使用的笔记文件名，方便回溯原文。
-- **意图路由**：先判断问题是否属于学习类问题；问候和闲聊直接回应，不触发知识库检索。
-- **FastAPI 接口**：提供 `POST /ask` 问答接口，供网页前端或其他客户端调用。
-- **网页聊天界面**：单页前端，支持来源引用标记、拒答识别、运行中计时与错误态；命令行与网页共用同一条链路。
+- **多笔记加载**：自动加载 `notes/` 目录下的 Markdown 文档，支持新增、修改和删除。
+- **索引指纹与安全重建**：同时校验笔记内容指纹与嵌入/索引配置指纹；笔记变化自动重建，嵌入模型或关键索引配置变化时拒绝静默复用旧索引。
+- **RAG 智能问答**：LangGraph 图流程 `router → retrieve → grade → answer / no_answer`，先检索再判定证据是否足够，不足时明确拒答。
+- **来源引用与结构化返回**：回答返回 `sources`、`route`、`grade`、`outcome` 与 `code`，而不是只返回一段文本。
+- **统一应用服务**：CLI、FastAPI、Web 前端、评测脚本都复用同一套核心实现，避免逻辑分叉。
+- **错误分类与可靠性**：稳定错误码、HTTP 状态、`request_id`、有限重试、密钥脱敏日志；区分配置、参数、依赖、空库/无结果、证据不足、模型超时/限流与索引读写错误。
+- **可复现检索评测**：60 题真实笔记评测集，支持向量、BM25、向量+BM25+RRF 与 `hybrid+rerank` 四组；输出 Hit@3、Hit@4、MRR、nDCG、延迟均值/p95 和 Markdown 报告。
+- **测试与 CI**：pytest 覆盖核心检索/图流程、API 正常与异常、配置校验、超时重试边界、空库/无结果/证据不足、索引配置变化；GitHub Actions 执行编译检查、pytest 与离线评测复现检查。
 
 ## 界面
 
@@ -28,114 +28,189 @@ LLM Compass 是一个基于个人学习笔记的检索增强生成（RAG）问�
 ![拒答](static/screenshots/ui-refuse.png)
 
 ```bash
-.venv\Scripts\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8000
+# Windows PowerShell
+.\.venv\Scripts\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8000
+# Linux / macOS
+.venv/bin/python -m uvicorn api:app --host 127.0.0.1 --port 8000
 # 然后打开 http://127.0.0.1:8000
 ```
 
-> 界面如实标注了当前阶段的边界：`POST /ask` 只返回 `answer` 一个字段，路由结果和检索片段没有进接口，所以"来源"是从回答文本里解析出的 `.md` 文件名，不是结构化字段；"拒答/闲聊"也是按文本判断的。
+前端现在直接使用 `POST /ask` 返回的结构化 `sources`、`route`、`code` 与 `request_id`；请求失败时显示错误码、说明、提示和 `request_id`，与 CLI/API 保持一致。
 
 ## 技术栈
 
-- 语言与运行时：Python 3.12
+- 语言与运行时：Python 3.12（`.python-version`、CI 与本地一致）
 - 编排框架：LangChain、LangGraph
-- 检索：Chroma 稠密向量检索、jieba + BM25 稀疏检索、RRF 倒数排名融合
+- 检索：Chroma 稠密向量检索、jieba + BM25 稀疏检索、RRF 倒数排名融合、可插拔 rerank 接口（内置本地确定性词面重排示例）
 - 模型服务：OpenAI 兼容接口（聊天模型、嵌入模型）
 - Web 服务：FastAPI + Uvicorn
 - 前端：原生 HTML / CSS / JavaScript
-- 配置管理：python-dotenv
-- 版本管理：Git
+- 配置管理：python-dotenv + 启动校验
+- 测试与 CI：pytest、httpx、GitHub Actions
 
 ## 系统架构
 
 ```mermaid
 flowchart TD
-    A[用户提问] --> B{router 判断类型}
-    B -->|chat| C[直接回答]
-    B -->|notes| D[检索笔记]
-    D --> E{grade 评估}
-    E -->|yes| F[生成带来源回答]
-    E -->|no| G[回复无相关内容]
+    A[CLI / FastAPI / Web / pytest fake] --> S[llm_compass.service.RAGService]
+    S --> R{router 判断类型}
+    R -->|chat| C[direct_answer]
+    R -->|notes| T[retrieve: 向量 + BM25 + RRF]
+    T -->|无片段| E[no_answer: NO_RETRIEVAL_RESULT / EMPTY_KNOWLEDGE_BASE]
+    T --> G{grade 评估证据}
+    G -->|yes| F[answer 带来源回答]
+    G -->|no| N[no_answer: INSUFFICIENT_EVIDENCE]
+    F --> O[结构化 AskResult]
+    N --> O
+    C --> O
+    E --> O
 ```
 
 ### 请求流程
 
-1. 用户提问先进入 router，判断是学习类问题还是闲聊；
-2. 闲聊走 `direct_answer`，直接由模型回应；
-3. 学习类问题进入 `retrieve`，从笔记中检索相关片段；
-4. `grade` 判断检索内容是否足以回答问题；
-5. 内容足够时生成带来源的回答，否则明确回复笔记中没有相关内容。
+1. 校验配置与参数；缺失配置返回可操作的 `CONFIG_MISSING` / `CONFIG_INVALID`。
+2. 用户提问进入 `router`，判断是学习类问题还是闲聊；闲聊直接回应。
+3. 学习类问题进入 `retrieve`：向量召回 top 20 + BM25 召回 top 20，用 RRF（k=60）融合，取前 3 条。
+4. 检索为空时直接区分为 `EMPTY_KNOWLEDGE_BASE`（无笔记/空库）或 `NO_RETRIEVAL_RESULT`（有语料但无结果），不再调用模型编答案。
+5. 有片段时由 `grade` 判断证据是否足够；不足则 `INSUFFICIENT_EVIDENCE` 拒答；足够则生成带来源回答。
+6. 所有外部模型/嵌入调用带单次超时与有限重试；错误返回稳定错误码、HTTP 状态和 `request_id`。
 
 ## 项目结构
 
 ```text
 .
-├── app.py                 # 核心逻辑：加载、切分、索引、LangGraph 流程
-├── api.py                 # FastAPI 服务：/ask、/health、网页入口
-├── static/
-│   └── index.html         # 网页聊天界面
-├── notes/                 # 知识库源文件（Markdown）
+├── app.py                     # CLI 入口（兼容旧函数薄封装）
+├── api.py                     # FastAPI 入口：/ask、/health、网页入口
+├── llm_compass/
+│   ├── config.py              # 环境加载、配置校验、索引配置指纹
+│   ├── errors.py              # 错误码、HTTP 状态、密钥脱敏
+│   ├── providers.py           # Chat/Embedding 客户端、超时与有限重试
+│   ├── offline.py             # 离线确定性哈希嵌入（评测/测试用，不是语义模型）
+│   ├── indexing.py            # 加载/切块、Chroma 索引版本、状态与安全重建
+│   ├── retrieval.py           # 向量、BM25、RRF、可插拔 rerank 与统一命中定义
+│   ├── service.py             # RAGService 与 LangGraph 图流程
+│   └── evaluation.py          # 评测集校验、Hit/MRR/nDCG/延迟计算
+├── static/index.html          # 网页聊天界面
+├── notes/                     # 知识库源文件（Markdown）
 ├── eval/
-│   ├── questions.json     # 30 题分层检索评测集
-│   ├── run_eval.py        # 基线/混合检索评测脚本
-│   └── *_30_k*.json       # 可复现的评测结果
-├── chroma_db/             # 本地向量库（运行时生成，不提交）
-├── requirements.txt       # 项目依赖
-├── .env.example           # 环境变量模板
-└── 复盘复盘.md            # 开发过程记录与问题复盘
+│   ├── questions.json         # 60 题分层检索评测集（q01-q30 保留并核对，q31-q60 新增）
+│   ├── run_eval.py            # 可复现检索对照评测入口
+│   ├── REPORT.md              # 离线复现评测报告与旧材料口径核对
+│   ├── results/               # 机器可读评测结果（离线/真实 provider 区分存放）
+│   └── *_30_k*.json           # 历史 provider 评测归档（只读对照，不修改）
+├── scripts/fake_provider.py   # 本地 OpenAI 兼容 fake provider（无密钥冒烟）
+├── tests/                     # pytest 测试集（外部服务全部使用可控 fake）
+├── .github/workflows/ci.yml   # GitHub Actions CI（Python 3.12 / Linux）
+├── requirements.txt           # 顶层依赖固定版本
+├── requirements-dev.txt       # 测试依赖
+├── requirements.lock          # 当前环境完整依赖快照（可选严格复现）
+├── .env.example               # 环境变量模板
+└── 复盘复盘.md                # 开发过程记录与问题复盘
 ```
 
 ## 运行方式
 
 ### 1. 环境要求
 
-- Python 3.12+
-- 可访问的 OpenAI 兼容模型服务（聊天模型 + 嵌入模型）
+- Python 3.12+（推荐 3.12，`.python-version` 已固定）
+- 可访问的 OpenAI 兼容模型服务（聊天模型 + 嵌入模型）；离线评测与 pytest 不需要真实密钥
 
-### 2. 安装依赖
+### 2. 安装依赖（仅使用本工作树虚拟环境）
+
+Windows PowerShell：
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+```
+
+Linux / macOS / CI：
 
 ```bash
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
+python3.12 -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -r requirements-dev.txt
 ```
+
+需要完全复现当前环境时可使用完整快照：`pip install -r requirements.lock`（CI 使用固定版本的 `requirements-dev.txt`，并执行 `pip check`）。
 
 ### 3. 配置环境变量
 
-复制模板文件：
+复制模板：
 
-```bash
+```powershell
+# Windows PowerShell
 Copy-Item .env.example .env
+# Linux / macOS
+cp .env.example .env
 ```
 
-然后在 `.env` 中填写以下配置：
+在 `.env` 中填写真实值：
 
-| 变量名 | 说明 |
-| --- | --- |
-| `DASHSCOPE_API_KEY` | 模型服务的 API Key |
-| `DASHSCOPE_BASE_URL` | OpenAI 兼容接口地址 |
-| `CHAT_MODEL` | 聊天模型名称，例如 `qwen-max` |
-| `EMBEDDING_MODEL` | 嵌入模型名称 |
+| 变量名 | 说明 | 示例/默认 |
+| --- | --- | --- |
+| `DASHSCOPE_API_KEY` | 模型服务 API Key（必填，不得提交） | `sk-...` |
+| `DASHSCOPE_BASE_URL` | OpenAI 兼容接口地址（必填） | `https://dashscope.aliyuncs.com/compatible-mode/v1` |
+| `CHAT_MODEL` | 聊天模型名（必填） | `qwen-max` |
+| `EMBEDDING_MODEL` | 嵌入模型名（provider 后端必填） | `qwen3.7-text-embedding` |
+| `LLM_TIMEOUT_SECONDS` | 聊天模型单次超时秒数（0.1~300） | `20` |
+| `LLM_MAX_RETRIES` | 聊天模型重试次数（0~5，不含首次） | `1` |
+| `EMBEDDING_TIMEOUT_SECONDS` | 嵌入模型单次超时秒数（0.1~300） | `15` |
+| `EMBEDDING_MAX_RETRIES` | 嵌入模型重试次数（0~5，不含首次） | `1` |
+| `RETRY_BACKOFF_SECONDS` | 重试退避基准（0~10） | `0.5` |
+| `INDEX_REBUILD_ON_CONFIG_CHANGE` | 索引配置变化时是否自动安全重建（默认拒绝并提示） | `0` / `1` |
+| `NOTES_DIR` | 可选，笔记目录（相对仓库根目录） | `notes` |
+| `CHROMA_DIR` | 可选，Chroma 目录（相对仓库根目录） | `chroma_db` |
+| `LOG_LEVEL` | 可选日志级别 | `INFO` |
+
+`.env.example` 中的占位值（例如 `your_api_key_here`、`your-compatible-endpoint`）会被启动校验识别为 `CONFIG_INVALID`，不会带着占位配置发起网络请求。缺失必填项会返回 `CONFIG_MISSING` 并列出缺失变量与填写提示。
 
 ### 4. 准备笔记
 
-将 Markdown 笔记放入 `notes/` 目录。
+将 Markdown 笔记放入 `notes/` 目录（默认加载 `*.md`）：
 
-- 首次启动时会自动构建向量库，因此第一次运行会慢一些；
-- 笔记内容发生变化后，下次启动会自动检测并重建；
-- 笔记目录为空时，检索结果为空，程序会提示笔记中没有相关内容。
+- 首次启动自动构建向量库；
+- 笔记内容变化后下次启动自动重建；
+- 嵌入模型、chunk 参数或距离函数等关键索引配置变化时，默认抛出 `INDEX_INCOMPATIBLE` 并提示重建，不会静默复用旧向量；
+- 笔记目录为空时，问答返回 `EMPTY_KNOWLEDGE_BASE` 拒答，不触发检索模型调用；
+- 索引写入中途失败会标记为 `incomplete`，下次启动会安全重建。
 
 ### 5. 启动方式
 
-命令行对话：
+命令行（Windows PowerShell / Linux 对应替换解释器路径）：
 
-```bash
-python app.py
+```powershell
+# 交互模式
+.\.venv\Scripts\python.exe app.py
+
+# 一次性提问
+.\.venv\Scripts\python.exe app.py --question "BM25 的 b 参数默认值是多少？"
+
+# 机器可读输出（成功/错误字段与 API 一致）
+.\.venv\Scripts\python.exe app.py --question "BM25 的 b 参数默认值是多少？" --json
+
+# 重建索引（不提问）
+.\.venv\Scripts\python.exe app.py --rebuild-index
 ```
 
-启动 API 服务和网页界面：
+```bash
+# Linux / macOS
+.venv/bin/python app.py
+.venv/bin/python app.py --question "BM25 的 b 参数默认值是多少？"
+.venv/bin/python app.py --rebuild-index
+```
+
+API 服务：
+
+```powershell
+# Windows PowerShell
+.\.venv\Scripts\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8000
+```
 
 ```bash
-uvicorn api:app --reload --port 8000
+# Linux / macOS
+.venv/bin/python -m uvicorn api:app --host 127.0.0.1 --port 8000
 ```
 
 启动后访问：
@@ -144,7 +219,55 @@ uvicorn api:app --reload --port 8000
 - 接口文档：<http://127.0.0.1:8000/docs>
 - 健康检查：<http://127.0.0.1:8000/health>
 
-### 6. 接口说明
+> 无密钥/配置缺失时：CLI 以退出码 2 输出 `[CONFIG_MISSING] ... (request_id=...)` 与填写提示；API 进入降级状态但可访问，`/health` 与 `/ask` 返回 HTTP 503 和结构化 `CONFIG_MISSING`（含 `request_id` 与 `hint`）。索引配置不兼容时 `/ask` 返回 HTTP 409 `INDEX_INCOMPATIBLE`，`/health` 返回 503 同错误码。
+
+### 6. 无密钥本地 fake provider 冒烟（可选）
+
+`scripts/fake_provider.py` 实现 OpenAI 兼容的 `/v1/embeddings` 与 `/v1/chat/completions`，嵌入与评测使用同一确定性哈希函数，聊天按提示词类型返回固定路由/评估/回答。它只用于验证完整 HTTP 客户端链路，不代表真实模型能力。
+
+终端 1：
+
+```powershell
+.\.venv\Scripts\python.exe scripts\fake_provider.py --port 8765
+```
+
+终端 2（PowerShell）：
+
+```powershell
+$env:DASHSCOPE_API_KEY="test-key"
+$env:DASHSCOPE_BASE_URL="http://127.0.0.1:8765/v1"
+$env:CHAT_MODEL="fake-chat"
+$env:EMBEDDING_MODEL="fake-embedding"
+$env:CHROMA_DIR=".smoke_chroma"
+.\.venv\Scripts\python.exe app.py --question "BM25 的 b 参数默认值是多少？"
+.\.venv\Scripts\python.exe -m uvicorn api:app --host 127.0.0.1 --port 8000
+```
+
+Linux / macOS 使用 `export` 设置同样变量并替换解释器路径。pytest 中的完整链路测试会自动启动随机端口的 fake provider，无需手动操作。
+
+### 7. 测试与检查
+
+Windows PowerShell（CI 同等检查的本地版本）：
+
+```powershell
+.\.venv\Scripts\python.exe -m compileall -q app.py api.py llm_compass eval tests scripts
+.\.venv\Scripts\python.exe -m json.tool eval\questions.json > $null
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -X utf8 eval\run_eval.py --backend offline --out eval\results\offline_eval.json --report eval\REPORT.md
+```
+
+Linux / CI（`.github/workflows/ci.yml`，Python 3.12）：
+
+```bash
+python -m compileall -q app.py api.py llm_compass eval tests scripts
+python -m json.tool eval/questions.json > /dev/null
+python -m pip check
+pytest -q
+python eval/run_eval.py --backend offline --out eval/results/offline_eval.json --report eval/REPORT.md
+```
+
+## 接口说明
 
 `POST /ask`
 
@@ -156,100 +279,160 @@ uvicorn api:app --reload --port 8000
 }
 ```
 
-响应体：
+成功响应（HTTP 200；语义拒答也是 200 但 `code` 不同）：
 
 ```json
 {
-  "answer": "..."
+  "answer": "...",
+  "request_id": "c0ffee...",
+  "code": "OK",
+  "outcome": "answered",
+  "route": "notes",
+  "grade": "yes",
+  "sources": ["随手记.md"],
+  "retrieved_count": 3
 }
 ```
 
-## 关键设计
+- 语义拒答：`code` 为 `EMPTY_KNOWLEDGE_BASE` / `NO_RETRIEVAL_RESULT` / `INSUFFICIENT_EVIDENCE`，`outcome="no_answer"`，`sources=[]`。
+- 闲聊：`route="chat"`、`outcome="chat"`、`grade=null`、`sources=[]`。
+- 错误响应（非 2xx）：
 
-### 1. 内容指纹与索引重建
-
-向量库不会知道源笔记已经发生变化。如果只判断"向量库是否为空"，新增笔记后旧索引会被继续使用，新内容无法被检索到。
-
-项目在启动时对 `notes/` 下所有笔记的文件名与内容计算 SHA-256 指纹，并与向量库中记录的指纹比对；不一致时删除旧集合并重新构建索引。指纹只在所有批次成功入库后写入，避免把中断的残缺索引误认为完整索引。
-
-局限：当前指纹只覆盖笔记内容，不包含嵌入模型等配置变化；更换模型后需要手动重建。
-
-### 2. 两层判断：意图路由与检索质量评估
-
-系统不直接对每个问题做检索，而是先用 router 判断问题类型：
-
-- 问候、闲聊等非学习问题走 `direct_answer`，不触发知识库检索；
-- 学习类问题进入检索流程。
-
-检索完成后，`grade` 节点把"问题 + 检索内容"一起交给模型，判断内容是否足以回答问题。只有判断为足够时才生成答案，否则返回"笔记中没有相关内容"。
-
-代价：一次学习类问答最多需要三次模型调用（路由、评估、生成），换取的是更可靠的判断和更清晰的责任划分。后续可以考虑用更小的模型承担分类任务来降低成本和延迟。
-
-### 3. 来源引用与防幻觉
-
-相似度检索总会返回最相近的 top-k 片段，即使这些片段与问题无关。因此，"检索不到内容"不能作为"无法回答"的唯一判断依据。
-
-项目做了两层防护：
-
-1. `grade` 节点判断检索内容是否足以回答问题；
-2. 提示词要求模型在内容不足时直接说明"笔记中没有相关内容"，并禁止输出参考来源。
-
-回答生成时会保留每个片段的来源文件名，并在回答末尾列出实际使用的来源，便于用户回溯原文。
-
-### 4. FastAPI 与前后端分离
-
-核心逻辑集中在 `app.py`，`api.py` 只负责把能力暴露成 HTTP 接口，网页通过 `POST /ask` 调用服务。命令行与网页两种入口共用同一套索引和 LangGraph 流程，避免逻辑重复。
-
-## 评测结果
-
-为了避免只凭主观感受判断检索效果，项目在 130 个笔记 chunk 上建立了一套 30 题检索评测集：
-
-- `keyword` 14 题：答案依赖明确术语或原文表述；
-- `semantic` 10 题：问题与原文措辞不同，更依赖语义匹配；
-- `both` 6 题：需要结合关键词与语义信息。
-
-评测指标是 `hit@k`：返回的前 `k` 个 chunk 中，只要有一个包含该题标注的 `gold_span`，就记为命中。这个指标只检查检索能否找到正确原文，不评价生成答案是否正确，也不衡量忠实度和引用准确性。
-
-| 检索配置 | keyword | semantic | both | 总计 |
-| --- | ---: | ---: | ---: | ---: |
-| 纯向量 hit@3（基线） | 12/14 | 7/10 | 5/6 | 24/30 |
-| 纯向量 hit@4（基线） | 13/14 | 7/10 | 5/6 | 25/30 |
-| 混合 RRF hit@3 | 13/14 | 7/10 | 5/6 | 25/30 |
-| 混合 RRF hit@4 | 14/14 | 8/10 | 5/6 | 27/30 |
-
-在同一 `k` 下比较，混合检索整体净提升，但逐题看是有得有失：
-其中修好 3 道（q11、q21、q26），弄坏 2 道（q08、q25），净 +1 道。
-
-- `k=3`：从 24/30 提升到 25/30；
-- `k=4`：从 25/30 提升到 27/30。
-
-混合 `hit@4` 仍未命中的题号是 `q12`、`q25`、`q14`。这些失败样本保留在结果文件中，用于后续分析切分、查询表达和重排序策略。
-
-复现两次对比：
-
-```bash
-python eval/run_eval.py --mode vector --k 4 --quiet
-python eval/run_eval.py --mode hybrid --k 4 --quiet
+```json
+{
+  "code": "MODEL_TIMEOUT",
+  "message": "模型调用超时（单次超时 20 秒）",
+  "request_id": "c0ffee...",
+  "retryable": true,
+  "details": {"stage": "model", "attempts": 2, "max_attempts": 2},
+  "hint": "检查模型服务网络与响应速度，或调大 LLM_TIMEOUT_SECONDS。"
+}
 ```
 
-> 线上问答链路目前仍使用 `k=3`；表中的 `k=4` 是评测实验配置，不代表生产参数已经调整。一次完整评测会调用嵌入模型，并受模型服务与网络状态影响。
+`request_id` 可通过请求头 `X-Request-ID` 传入（合法字符 `[A-Za-z0-9._-]{1,128}`），否则服务端生成；响应头 `X-Request-ID` 与响应体一致。CLI `--json` 的错误字段与 API 完全一致。
+
+### 错误码表
+
+| 错误码 | HTTP | 客户端可重试 | 说明 |
+| --- | ---: | --- | --- |
+| `CONFIG_MISSING` | 503 | 否 | 缺少模型/接口/嵌入配置，消息列出缺失变量并提示 `.env.example` |
+| `CONFIG_INVALID` | 503 | 否 | 占位值、非法 URL、超时/重试/布尔配置越界、embedding backend 非法 |
+| `INVALID_PARAMETER` | 400 | 否 | `question` 缺失、非字符串、为空、超长（>2000 字符）或请求体格式错误 |
+| `DEPENDENCY_UNAVAILABLE` | 503 | 否 | 服务/依赖尚未就绪 |
+| `EMPTY_KNOWLEDGE_BASE` | 200 | 否 | notes 为空/不存在，直接拒答 |
+| `NO_RETRIEVAL_RESULT` | 200 | 否 | 语料存在但检索结果为空，直接拒答 |
+| `INSUFFICIENT_EVIDENCE` | 200 | 否 | `grade` 判定检索证据不足以回答，拒答 |
+| `MODEL_TIMEOUT` | 504 | 是 | 聊天模型单次超时（有限重试后仍失败） |
+| `MODEL_RATE_LIMITED` | 429 | 是 | 聊天模型限流（HTTP 429，有限重试后仍失败） |
+| `MODEL_UNAVAILABLE` | 503 | 是 | 无法连接聊天模型服务 |
+| `MODEL_AUTH_FAILED` | 502 | 否 | 聊天模型认证失败（401/403），不重试 |
+| `MODEL_ERROR` | 502 | 视上游 | 聊天模型其他错误；5xx 重试后仍失败，4xx 不重试 |
+| `EMBEDDING_TIMEOUT` | 504 | 是 | 嵌入调用超时 |
+| `EMBEDDING_RATE_LIMITED` | 429 | 是 | 嵌入服务限流 |
+| `EMBEDDING_UNAVAILABLE` | 503 | 是 | 无法连接嵌入服务 |
+| `EMBEDDING_AUTH_FAILED` | 502 | 否 | 嵌入服务认证失败，不重试 |
+| `EMBEDDING_ERROR` | 502 | 视上游 | 嵌入服务其他错误 |
+| `INDEX_READ_FAILED` | 500 | 否 | 打开/读取笔记或 Chroma 索引失败 |
+| `INDEX_WRITE_FAILED` | 500 | 否 | 创建/写入/校验索引失败；不会把残缺索引标记为 ready |
+| `INDEX_INCOMPATIBLE` | 409 | 否 | 索引 schema 或嵌入/chunk/距离配置与当前不兼容，需要重建 |
+| `INTERNAL_ERROR` | 500 | 否 | 未预期内部错误兜底（保留原始异常链，响应不泄露细节） |
+
+### 错误分类与重试设计
+
+- **配置错误**：启动/加载配置时校验必填项、占位值、URL、数字范围；CLI 退出码 2，API 结构化 503。
+- **参数错误**：服务层与 API 校验层统一 `INVALID_PARAMETER`（HTTP 400）。
+- **外部调用边界**：`ResilientChatModel` / `ResilientEmbeddings` 统一包裹客户端。`ChatOpenAI` / `OpenAIEmbeddings` 的底层 SDK 重试关闭（`max_retries=0`），只由本项目按 `*_MAX_RETRIES` 做有限重试，最多 `1 + max_retries` 次；只对超时、连接失败、429、5xx 重试，401/403/400 等不重试；每次等待受 `RETRY_BACKOFF_SECONDS` 与上限 5 秒约束。
+- **有界超时**：客户端设置 `timeout`（默认聊天 20 秒、嵌入 15 秒）；重试次数有上限，不存在无限重试。
+- **不吞异常**：外部错误映射为带 `cause` 异常链的 `CompassError`，未知错误兜底为 `INTERNAL_ERROR` 并记录脱敏日志；所有错误响应带稳定 `code`、`request_id`、`details` 与 `hint`。
+- **密钥保护**：配置对象 `api_key` 不进入 `repr`/健康检查；日志与错误响应统一经 `redact_secrets` 脱敏（已知密钥、`sk-...`、Bearer 模式），测试覆盖脱敏断言。
+
+### 索引版本与重建
+
+Chroma collection metadata 记录：
+
+- `compass_schema_version`：当前为 `2`；
+- `compass_status`：`building` / `ready` / `incomplete`；
+- `compass_config_fingerprint`：由 embedding backend、embedding model、offline 维度、chunk_size、chunk_overlap、distance space、collection/schema 版本计算；
+- `compass_notes_fingerprint`：排序后的 `notes/*.md` 文件名与内容哈希；
+- `compass_chunk_count`：期望 chunk 数，用于校验写入完整性；
+- 兼容性摘要字段（embedding backend/model、chunk 参数、distance space）。
+
+行为：
+
+1. 旧版索引（无 schema/配置指纹）在有数据时拒绝加载，返回 `INDEX_INCOMPATIBLE`；
+2. 配置变化默认拒绝加载并列出 `changed_fields`、提示 `python app.py --rebuild-index` 或 `INDEX_REBUILD_ON_CONFIG_CHANGE=1`；
+3. 笔记变化、状态非 `ready`、数量不一致时自动安全重建；
+4. 重建先标记 `building`，全部批次成功且数量校验通过后才写 `ready`；失败标记 `incomplete` 并返回 `INDEX_WRITE_FAILED` 或原始嵌入错误码；
+5. 允许显式 `--rebuild-index` 或环境变量自动重建，不存在“静默复用不兼容旧索引”。
+
+## 评测结果（可复现）
+
+评测入口：`eval/run_eval.py`；机器可读结果：`eval/results/offline_eval.json`；报告：`eval/REPORT.md`。
+
+### 评测集与命中定义
+
+- `eval/questions.json` 共 60 题：`keyword` 28、`semantic` 19、`both` 13。
+- q01-q30 保留原有题目与标准片段，已逐题校验：`gold_span` 只出现在 `gold_file` 一处、落在单个 chunk 内；q31-q60 为基于 `notes/` 真实内容新增的 30 题，同样通过程序校验。
+- 命中定义统一为：top-k 中存在 `metadata.source == gold_file` 且 `page_content` 包含 `gold_span` 的 chunk。
+- 指标：Hit@3、Hit@4（二元命中）；MRR@4（首个命中名次 r 记 1/r）；nDCG@4（单相关块二元相关性，命中名次 r 记 `1/log2(r+1)`）；延迟为单题检索耗时（含查询嵌入/检索/融合/重排，不含建索引与预热），统计均值与 p95。
+- 固定数据与参数：`notes/*.md`、`chunk_size=500`、`chunk_overlap=60`、`candidate_k=20`、`rrf_k=60`、`cutoff=4`、`distance=l2`。
+
+### 离线可复现结果（默认 `--backend offline`）
+
+离线后端的嵌入是 `hash-embed-v1`（jieba 词 + 字符二元组的确定性特征哈希，256 维），**不是语义模型**；这组数字用于验证当前代码/切块/索引/检索/指标链路可复现，不代表真实 provider 的语义检索效果，也不能与历史 provider 数字直接比较。
+
+下表对应本次提交的 `eval/REPORT.md`（某次本机运行；延迟随机器/负载波动，Hit/MRR/nDCG 指标固定可复现）：
+
+| 检索组 | Hit@3 | Hit@4 | MRR@4 | nDCG@4 | 延迟均值 ms | 延迟 p95 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `vector` | 38/60 (63.3%) | 40/60 (66.7%) | 0.5361 | 0.5691 | 1.078 | 1.283 |
+| `bm25` | 54/60 (90.0%) | 56/60 (93.3%) | 0.8000 | 0.8340 | 0.387 | 0.525 |
+| `hybrid` | 48/60 (80.0%) | 49/60 (81.7%) | 0.7069 | 0.7348 | 1.854 | 2.168 |
+| `hybrid+rerank` | 50/60 (83.3%) | 51/60 (85.0%) | 0.7542 | 0.7786 | 16.835 | 18.555 |
+
+说明：
+
+- 离线哈希嵌入本质上是词面特征，因此 BM25 在离线设置下最强、混合 RRF 反而会引入两个同质词面排序的噪声；这如实反映“嵌入不是语义模型”的边界，不能据此推断真实语义嵌入下的向量/混合效果。
+- `hybrid+rerank` 使用可插拔 `Reranker` 接口与本地确定性词面重排（不引入模型/网络/重型依赖），离线结果相对 hybrid 有小幅提升；它只是接口示例与确定性基线，不夸大其效果。
+- 延迟为本机单线程测量，不同机器会波动；指标本身可复现（固定数据、嵌入、检索参数与随机性来源，评测重复运行指标一致，CI 会校验两次离线评测的指标一致）。
+- 复现命令（Windows 用 `.venv\Scripts\python.exe`，Linux CI 用 `.venv/bin/python`）：
+
+```bash
+python eval/run_eval.py --backend offline --out eval/results/offline_eval.json --report eval/REPORT.md
+```
+
+### 真实 provider 结果（未在本环境验证）
+
+`--backend provider` 使用 `DASHSCOPE_*` 配置的 OpenAI 兼容嵌入服务，需真实凭据并会产生网络调用；本次交付环境没有真实 API Key，**未运行、未验证**真实 provider 评测，也没有提交任何 provider 结果文件。若需要：
+
+```bash
+# 先在 .env 配置 DASHSCOPE_API_KEY / DASHSCOPE_BASE_URL / EMBEDDING_MODEL
+python eval/run_eval.py --backend provider --out eval/results/provider_eval.json --report eval/REPORT_PROVIDER.md
+```
+
+### 旧材料口径核对（简历 vs 深挖讲义）
+
+- 历史归档文件（只读重算 `results` 行）：`vector k=3` 24/30、`vector k=4` 25/30、`hybrid k=3` 25/30、`hybrid k=4` 27/30，均与文件汇总一致。
+- 简历「Hit@4 25/30 → 27/30」对应纯向量 k=4 → 混合 RRF k=4；深挖讲义「Hit@3 24/30 → 25/30」对应纯向量 k=3 → 混合 RRF k=3。两条口径是不同 cutoff，并不互相矛盾。
+- 但历史数字来自旧 provider 嵌入运行；当前环境没有真实 provider 凭据，且题集已扩展到 60 题，**旧 provider 数字未复现**。本仓库不通过倒推或修改 `gold_span`/标准答案来凑数字；离线 30 题子集（q01-q30）当前结果也不等同于历史 provider 结果（见 `eval/REPORT.md`）。要复核旧数字，需在相同笔记/切块/嵌入模型配置下使用真实 provider 重新运行。
 
 ## 已知限制与后续计划
 
 当前限制：
 
+- 离线评测嵌入是确定性哈希而非语义模型，只用于可复现回归；真实 provider 评测本轮未验证；
 - 笔记目前只支持 Markdown 格式；
 - 对话没有跨会话的持久记忆；
-- 指纹未纳入嵌入模型等配置变化；
-- 当前评测只验证了 30 道题上的检索命中，尚未评估答案正确性、忠实度和引用准确性；
-- 30 道题的覆盖面仍然有限，`hit@k` 也不能单独证明最终问答质量。
+- 当前评测只验证检索命中与排序指标，未评估答案正确性、忠实度与引用准确性；
+- 60 题覆盖面仍有限；`hit@k`/MRR/nDCG 不能单独证明最终问答质量；
+- 本阶段不包含 Docker/公网部署、并发压测、Redis 缓存、复杂多智能体或权限系统。
 
 后续计划：
 
-- 引入 Cross-Encoder 重排，并继续与当前混合检索结果做同口径对比；
-- 扩充评测集并增加回答质量评测：确定性引用检查、LLM judge 与少量人工抽检；
-- 支持更多文档格式；
-- 增加会话历史与持久化；
+- 在具备真实 provider 凭据后用 `--backend provider` 固定模型版本复测并对比离线基线；
+- 引入真实 Cross-Encoder 重排，实现 `Reranker` 接口并与 `hybrid`/`hybrid+rerank` 同口径对比；
+- 扩充回答质量评测：确定性引用检查、LLM judge 与人工抽检；
+- 支持更多文档格式、会话历史与持久化；
 - 部署为可公开访问的演示服务。
 
 ## 版本历史
@@ -267,3 +450,4 @@ python eval/run_eval.py --mode hybrid --k 4 --quiet
 | v0.9 | 配置外置与环境变量管理 |
 | v1.0 | RAG + LangGraph + FastAPI，形成可运行的完整问答应用 |
 | v1.1 | 向量 + BM25 混合检索、RRF 融合与 30 题检索评测集 |
+| v1.2 | 第一阶段工程化：统一应用服务与结构化返回、错误分类与重试/超时、索引配置版本化与安全重建、60 题可复现评测（4 组）、pytest 与 CI |
