@@ -40,6 +40,17 @@
 | `eval/run_phase6_real_eval.py` | 第六阶段真实评测：探针 → phase6 新集同步+judge → 流式冒烟（s01/s08/s13）→ phase5 回归观察子集；整场预算守卫 160 attempts / 220k known tokens；支持 `--fake-provider-url` 离线管道验证 |
 | `eval/demo_phase6_incremental.py` | 第六阶段增量索引临时目录演示（复制 notes 到临时目录，计数嵌入对比；正式 notes 不改动） |
 | `eval/PHASE6_REPORT.md` | 第六阶段完整报告：流式协议、增量索引实证、真实评测各集分母/行为/token/延迟、复现命令与限制 |
+| `eval/PHASE7_GATE_PLAN.md` / `eval/PHASE7_GATE_REPORT.md` | 第七阶段 necessity 证据门预登记与负结果报告（C3 真实冒烟未过三关，默认保持 `gap_aware`） |
+| `eval/PHASE8_GATE_PLAN.md` | 第八阶段预登记（编码前冻结）：逐子目标判定规则、2 个结构候选（`subgoal_v1`/`subgoal_v1_strict`）、schema/确定性校验、校准门槛、端到端分母与 180 次/18 万 tokens 预算 |
+| `eval/calibration_phase8.json` | 第八阶段判定器校准集（`phase8-calibration-v1`，54 对：direct 15 / generalized 9 / wrong_number 9 / wrong_entity_scope 9 / missing 6 / conflict 6 合成探针，`machine_reviewed`） |
+| `eval/build_phase8_calibration.py` | 生成校准集并定位真实 chunk（含稳定 chunk_id），同时生成 owner 抽检清单 |
+| `eval/audit/PHASE8_CALIBRATION_REVIEW.md` | 校准集原文对照抽检清单（供 owner 后续人工核对；尚未抽检，不算人工确认） |
+| `eval/questions_phase8_dev.json` / `eval/questions_phase8_acceptance.json` | 第八阶段端到端题集（各 12 题：answerable 5 / partial 4 / unanswerable 3，`machine_reviewed`，与既往题集及校准集隔离） |
+| `eval/build_phase8_sets.py` | 生成两套 phase8 题集并强制隔离校验（ID/query 相似度/gold span 复用/单 chunk 唯一命中） |
+| `eval/run_phase8_real_eval.py` | 第八阶段真实评测运行器（四阶段：探针/54 对校准/dev 6 题配对/acceptance 一次运行；跨阶段预算账本） |
+| `eval/results/phase8_probe.json` / `phase8_calibration.json` / `phase8_dev_paired.json` / `phase8_real_eval.json` | 第八阶段原始机器可读结果（逐对 raw 与判定、配对档位、验收逐题行；关键词见报告） |
+| `eval/simulate_phase8_gate.py` / `eval/results/phase8_offline_probes.json` | 第八阶段离线确定性探针（P1–P15）与两套题集标注重放结果（无模型） |
+| `eval/PHASE8_GATE_REPORT.md` | 第八阶段完整报告：判定器校准表现、同题配对、冻结策略验收、预算消耗与限制（负结果：默认保持 `gap_aware`） |
 | `llm_compass/experiments.py` / `eval/retrieval_harness.py` | @3 指标、归因、选择规则、逐题检索 harness |
 | `eval/run_phase2_experiments.py` / `eval/run_frozen_acceptance.py` | dev 实验入口（拒绝 frozen）与 frozen 一次性验收入口（重复运行被拒绝） |
 

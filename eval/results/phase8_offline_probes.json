@@ -1,0 +1,343 @@
+{
+  "schema_version": "llm-compass-phase8-offline-probes-v1",
+  "probes_total": 17,
+  "probes_passed": 17,
+  "probes": [
+    {
+      "probe": "P1",
+      "expect": "yes",
+      "grade": "yes",
+      "whole_invalid": false,
+      "fallback_reason": null,
+      "decision_reason": "subgoal_all_supported",
+      "passed": true
+    },
+    {
+      "probe": "P2",
+      "expect": "partial",
+      "grade": "partial",
+      "whole_invalid": false,
+      "fallback_reason": null,
+      "decision_reason": "subgoal_partial_supported",
+      "passed": true
+    },
+    {
+      "probe": "P3",
+      "expect": "partial",
+      "grade": "partial",
+      "whole_invalid": false,
+      "fallback_reason": null,
+      "decision_reason": "subgoal_partial_supported",
+      "passed": true
+    },
+    {
+      "probe": "P4",
+      "expect": "no",
+      "grade": "no",
+      "whole_invalid": false,
+      "fallback_reason": null,
+      "decision_reason": "subgoal_no_supported",
+      "passed": true
+    },
+    {
+      "probe": "P5",
+      "expect": "yes",
+      "grade": "yes",
+      "whole_invalid": false,
+      "fallback_reason": null,
+      "decision_reason": "subgoal_all_supported",
+      "passed": true
+    },
+    {
+      "probe": "P6",
+      "expect": "no",
+      "grade": "no",
+      "whole_invalid": false,
+      "fallback_reason": null,
+      "decision_reason": "subgoal_no_supported",
+      "passed": true
+    },
+    {
+      "probe": "P7",
+      "expect": "该子目标降级 missing",
+      "grade": "partial",
+      "whole_invalid": false,
+      "fallback_reason": null,
+      "decision_reason": "subgoal_partial_supported",
+      "passed": true
+    },
+    {
+      "probe": "P8a",
+      "expect": "chunk 不属于本次证据",
+      "grade": "no",
+      "whole_invalid": false,
+      "fallback_reason": null,
+      "decision_reason": "subgoal_no_supported",
+      "passed": true
+    },
+    {
+      "probe": "P8b",
+      "expect": "跨 chunk 引用",
+      "grade": "no",
+      "whole_invalid": false,
+      "fallback_reason": null,
+      "decision_reason": "subgoal_no_supported",
+      "passed": true
+    },
+    {
+      "probe": "P9",
+      "expect": "数值不在 span",
+      "grade": "no",
+      "whole_invalid": false,
+      "fallback_reason": null,
+      "decision_reason": "subgoal_no_supported",
+      "passed": true
+    },
+    {
+      "probe": "P10",
+      "expect": "实体不在 span",
+      "grade": "no",
+      "whole_invalid": false,
+      "fallback_reason": null,
+      "decision_reason": "subgoal_no_supported",
+      "passed": true
+    },
+    {
+      "probe": "P11",
+      "expect": "同槽冲突双双无效",
+      "grade": "no",
+      "whole_invalid": false,
+      "fallback_reason": null,
+      "decision_reason": "subgoal_no_supported",
+      "passed": true
+    },
+    {
+      "probe": "P12",
+      "expect": "whole_invalid 解析失败",
+      "grade": "no",
+      "whole_invalid": true,
+      "fallback_reason": "parse_failed:no_json_object",
+      "decision_reason": "subgoal_whole_invalid",
+      "passed": true
+    },
+    {
+      "probe": "P12b",
+      "expect": "whole_invalid 顶层 grade",
+      "grade": "no",
+      "whole_invalid": true,
+      "fallback_reason": "illegal_top_level_fields:grade",
+      "decision_reason": "subgoal_whole_invalid",
+      "passed": true
+    },
+    {
+      "probe": "P13",
+      "expect": "whole_invalid 无必要子目标",
+      "grade": "no",
+      "whole_invalid": true,
+      "fallback_reason": "no_necessary_subgoals",
+      "decision_reason": "subgoal_whole_invalid",
+      "passed": true
+    },
+    {
+      "probe": "P13b",
+      "expect": "whole_invalid 超上限",
+      "grade": "no",
+      "whole_invalid": true,
+      "fallback_reason": "too_many_subgoals",
+      "decision_reason": "subgoal_whole_invalid",
+      "passed": true
+    },
+    {
+      "probe": "P15",
+      "expect": "strict 整输出无效",
+      "grade": "no",
+      "whole_invalid": true,
+      "fallback_reason": "strict_validation_failed",
+      "decision_reason": "subgoal_whole_invalid",
+      "passed": true
+    }
+  ],
+  "sets_replay": {
+    "phase8_dev": {
+      "total": 12,
+      "matched": 12,
+      "rows": [
+        {
+          "id": "w01",
+          "answerability": "answerable",
+          "expected_grade": "yes",
+          "replay_grade": "yes",
+          "matched": true
+        },
+        {
+          "id": "w02",
+          "answerability": "answerable",
+          "expected_grade": "yes",
+          "replay_grade": "yes",
+          "matched": true
+        },
+        {
+          "id": "w03",
+          "answerability": "answerable",
+          "expected_grade": "yes",
+          "replay_grade": "yes",
+          "matched": true
+        },
+        {
+          "id": "w04",
+          "answerability": "answerable",
+          "expected_grade": "yes",
+          "replay_grade": "yes",
+          "matched": true
+        },
+        {
+          "id": "w05",
+          "answerability": "answerable",
+          "expected_grade": "yes",
+          "replay_grade": "yes",
+          "matched": true
+        },
+        {
+          "id": "w06",
+          "answerability": "partial",
+          "expected_grade": "partial",
+          "replay_grade": "partial",
+          "matched": true
+        },
+        {
+          "id": "w07",
+          "answerability": "partial",
+          "expected_grade": "partial",
+          "replay_grade": "partial",
+          "matched": true
+        },
+        {
+          "id": "w08",
+          "answerability": "partial",
+          "expected_grade": "partial",
+          "replay_grade": "partial",
+          "matched": true
+        },
+        {
+          "id": "w09",
+          "answerability": "partial",
+          "expected_grade": "partial",
+          "replay_grade": "partial",
+          "matched": true
+        },
+        {
+          "id": "w10",
+          "answerability": "unanswerable",
+          "expected_grade": "no",
+          "replay_grade": "no",
+          "matched": true
+        },
+        {
+          "id": "w11",
+          "answerability": "unanswerable",
+          "expected_grade": "no",
+          "replay_grade": "no",
+          "matched": true
+        },
+        {
+          "id": "w12",
+          "answerability": "unanswerable",
+          "expected_grade": "no",
+          "replay_grade": "no",
+          "matched": true
+        }
+      ]
+    },
+    "phase8_acceptance": {
+      "total": 12,
+      "matched": 12,
+      "rows": [
+        {
+          "id": "x01",
+          "answerability": "answerable",
+          "expected_grade": "yes",
+          "replay_grade": "yes",
+          "matched": true
+        },
+        {
+          "id": "x02",
+          "answerability": "answerable",
+          "expected_grade": "yes",
+          "replay_grade": "yes",
+          "matched": true
+        },
+        {
+          "id": "x03",
+          "answerability": "answerable",
+          "expected_grade": "yes",
+          "replay_grade": "yes",
+          "matched": true
+        },
+        {
+          "id": "x04",
+          "answerability": "answerable",
+          "expected_grade": "yes",
+          "replay_grade": "yes",
+          "matched": true
+        },
+        {
+          "id": "x05",
+          "answerability": "answerable",
+          "expected_grade": "yes",
+          "replay_grade": "yes",
+          "matched": true
+        },
+        {
+          "id": "x06",
+          "answerability": "partial",
+          "expected_grade": "partial",
+          "replay_grade": "partial",
+          "matched": true
+        },
+        {
+          "id": "x07",
+          "answerability": "partial",
+          "expected_grade": "partial",
+          "replay_grade": "partial",
+          "matched": true
+        },
+        {
+          "id": "x08",
+          "answerability": "partial",
+          "expected_grade": "partial",
+          "replay_grade": "partial",
+          "matched": true
+        },
+        {
+          "id": "x09",
+          "answerability": "partial",
+          "expected_grade": "partial",
+          "replay_grade": "partial",
+          "matched": true
+        },
+        {
+          "id": "x10",
+          "answerability": "unanswerable",
+          "expected_grade": "no",
+          "replay_grade": "no",
+          "matched": true
+        },
+        {
+          "id": "x11",
+          "answerability": "unanswerable",
+          "expected_grade": "no",
+          "replay_grade": "no",
+          "matched": true
+        },
+        {
+          "id": "x12",
+          "answerability": "unanswerable",
+          "expected_grade": "no",
+          "replay_grade": "no",
+          "matched": true
+        }
+      ]
+    }
+  },
+  "note": "离线确定性探针与标注重放；不调用任何模型，不代表真实判定表现。"
+}

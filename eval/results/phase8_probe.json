@@ -1,0 +1,67 @@
+{
+  "schema_version": "llm-compass-phase8-real-eval-v1",
+  "stage": "probe",
+  "status": "completed",
+  "started_at_utc": "2026-12-31T08:55:35+00:00",
+  "git_commit_at_start": "063eea28f34ffca0e17573a61305880c1bd72f7b",
+  "mode": "real",
+  "budget": {
+    "max_raw_attempts": 180,
+    "max_known_tokens": 180000,
+    "attempts_used": 1,
+    "known_tokens_used": 17,
+    "unknown_usage_calls": 0,
+    "exhausted": false,
+    "stop_reason": null
+  },
+  "probe": {
+    "ok": true,
+    "latency_ms": 531.167,
+    "text": "连通",
+    "usage": {
+      "prompt_tokens": 15,
+      "completion_tokens": 2,
+      "total_tokens": 17
+    },
+    "attempts": 1,
+    "retries": 0,
+    "error_code": null,
+    "error_message": null
+  },
+  "provider": {
+    "provider_type": "openai_compatible",
+    "base_url_source_type": "dashscope_public_compatible_mode",
+    "api_key_source": "process_environment",
+    "api_key_present": true,
+    "chat_model": "qwen-plus",
+    "judge_model": "qwen-max",
+    "temperature": 0.0,
+    "max_tokens": 1024,
+    "seed": 42,
+    "llm_timeout_seconds": 20.0,
+    "llm_max_retries": 1,
+    "retry_backoff_seconds": 0.5,
+    "embedding_backend": "semantic",
+    "embedding_model": "BAAI/bge-small-zh-v1.5",
+    "evidence_gate_mode": "gap_aware",
+    "retrieval": {
+      "mode": "hybrid",
+      "top_k": 3,
+      "candidate_k": 20,
+      "rrf_k": 60,
+      "distance_space": "l2",
+      "chunk_size": 500,
+      "chunk_overlap": 60
+    },
+    "semantic_embedding": {
+      "model_id": "BAAI/bge-small-zh-v1.5",
+      "revision": "7999e1d3359715c523056ef9478215996d62a620",
+      "query_instruction": "为这个句子生成表示以用于检索相关文章：",
+      "document_instruction": "",
+      "normalize": true,
+      "device": "cpu",
+      "embedding_dim": 512
+    }
+  },
+  "finished_at_utc": "2026-12-31T08:55:37+00:00"
+}
