@@ -6,6 +6,15 @@ ARG INSTALL_SEMANTIC=0
 # 可选 pip 镜像源（企业/区域镜像），默认空=官方 PyPI；如 --build-arg PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
 ARG PIP_INDEX_URL=""
 
+# ---- 前端构建阶段（Vue 3 / Vite）：只产出 frontend/dist 静态文件 ----
+FROM node:22-slim AS frontend-build
+WORKDIR /frontend
+RUN corepack enable && corepack prepare pnpm@12.31.0 --activate
+COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY frontend ./
+RUN pnpm build
+
 FROM python:${PYTHON_VERSION}-slim AS builder
 ARG INSTALL_SEMANTIC=0
 ARG PIP_INDEX_URL=""
@@ -42,6 +51,7 @@ RUN groupadd --system --gid 10001 appuser \
 COPY --from=builder /opt/venv /opt/venv
 COPY --chown=appuser:appuser llm_compass ./llm_compass
 COPY --chown=appuser:appuser static ./static
+COPY --from=frontend-build --chown=appuser:appuser /frontend/dist ./frontend/dist
 COPY --chown=appuser:appuser notes ./notes
 COPY --chown=appuser:appuser scripts ./scripts
 COPY --chown=appuser:appuser app.py api.py ./

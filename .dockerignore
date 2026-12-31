@@ -24,3 +24,5 @@ admin_sessions.json
 *.sessions.json
 auth_audit*.jsonl
 secrets/
+frontend/node_modules
+frontend/dist

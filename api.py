@@ -16,6 +16,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
 
 from llm_compass.config import Settings
@@ -116,7 +117,7 @@ def _client_ip(app: FastAPI, request: Request) -> str:
 
 
 # 公开路径：登录页、存活检查、就绪/健康最小状态（handler 内决定详情边界）。
-_PUBLIC_PATHS = {"/login", "/livez", "/readyz", "/health", "/favicon.ico"}
+_PUBLIC_PATHS = {"/login", "/livez", "/readyz", "/health", "/favicon.ico", "/favicon.svg"}
 # API 路径未登录返回 401 JSON（不重定向）；其余页面 GET 跳登录页。
 _API_PATHS = {"/ask", "/ask/stream", "/metrics", "/logout", "/docs", "/openapi.json"}
 
@@ -229,7 +230,16 @@ def create_app(
     service: RAGService | None = None,
     auth_service: AuthService | None = None,
     conversation_service: ConversationService | None = None,
+    frontend_dist: Path | str | None = None,
 ) -> FastAPI:
+    _repo_root = Path(__file__).resolve().parent
+    # Vue 构建产物目录：默认仓库内 frontend/dist，可由调用方注入临时目录
+    # （集成测试据此模拟 dist 存在/不存在，不依赖本地是否已构建前端）。
+    _dist = (
+        Path(frontend_dist).resolve()
+        if frontend_dist is not None
+        else _repo_root / "frontend" / "dist"
+    )
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if app.state.service is None:
@@ -289,6 +299,7 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.service = service
+    app.state.frontend_dist = _dist
     # 会话服务默认懒构造（首次访问 /conversations* 时按当前 RAGService 的
     # 设置创建，见 _conversation_service_for）；测试可显式注入隔离了
     # tmp_path 数据库的实例。懒构造避免普通 /ask 场景仅因建 app 就在
@@ -681,9 +692,25 @@ def create_app(
         )
         return response
 
+    # Vue 生产托管（docs/CONVERSATION_API.md §6 最小片段）：dist 存在时挂载
+    # /assets 且根路径返回 dist/index.html；不存在时回退原生 static/index.html。
+    if (_dist / "index.html").is_file() and (_dist / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=str(_dist / "assets")), name="assets")
+
+    @app.get("/favicon.svg")
+    def favicon_svg():
+        candidate = _dist / "favicon.svg"
+        if not candidate.is_file():
+            candidate = _repo_root / "frontend" / "public" / "favicon.svg"
+        if candidate.is_file():
+            return FileResponse(candidate, media_type="image/svg+xml")
+        return JSONResponse(status_code=404, content={"detail": "Not Found"})
+
     @app.get("/")
     def index():
-        return FileResponse(Path(__file__).resolve().parent / "static" / "index.html")
+        if (_dist / "index.html").is_file():
+            return FileResponse(_dist / "index.html")
+        return FileResponse(_repo_root / "static" / "index.html")
 
     # ---- /ask、/ask/stream 与会话问答共用的准入帮助（收敛 seam）----
     def _require_ask_ready(request: Request):

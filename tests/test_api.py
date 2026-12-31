@@ -11,10 +11,11 @@ from llm_compass.errors import CompassError
 from tests.helpers import FakeLLM, close_service, make_service
 
 
-def test_api_ask_success_health_and_static_page(sample_settings, sample_notes):
+def test_api_ask_success_health_and_static_page(sample_settings, sample_notes, tmp_path):
     service = make_service(sample_settings, llm=FakeLLM(route="notes", grade="yes"))
     try:
-        app = api_module.create_app(service=service)
+        # 显式指向不存在的 dist：本用例锁定原生页回退，不受本地已构建 Vue 产物影响。
+        app = api_module.create_app(service=service, frontend_dist=tmp_path / "missing-dist")
         with TestClient(app) as client:
             response = client.post(
                 "/ask",

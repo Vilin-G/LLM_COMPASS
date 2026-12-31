@@ -299,10 +299,13 @@ def _parse_sse(text: str) -> list[dict]:
     return events
 
 
-def test_api_stream_endpoint_sse_and_sync_unchanged(sample_settings):
+def test_api_stream_endpoint_sse_and_sync_unchanged(sample_settings, tmp_path):
     service = make_service(sample_settings, llm=StreamFakeLLM(answer_chunks=LONG_CHUNKS))
     try:
-        with TestClient(api_module.create_app(service=service)) as client:
+        # 显式指向不存在的 dist：本用例检查原生页的流式入口标记（Vue 页面见 test_frontend_serving）。
+        with TestClient(
+            api_module.create_app(service=service, frontend_dist=tmp_path / "missing-dist")
+        ) as client:
             streamed = client.post(
                 "/ask/stream",
                 json={"question": "BM25 的 b 参数默认值是多少？"},

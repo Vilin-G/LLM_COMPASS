@@ -53,7 +53,7 @@ LLM Compass 是一个基于个人学习笔记的检索增强生成（RAG）问�
 - 检索：Chroma 稠密向量检索、jieba + BM25 稀疏检索、RRF 倒数排名融合、可插拔 rerank 接口（内置本地确定性词面重排；可选真实本地 Cross-Encoder 重排 `BAAI/bge-reranker-base`，显式 opt-in 且默认不启用）
 - 模型服务：OpenAI 兼容接口（聊天模型、嵌入模型）；本地 CPU 真实语义 Embedding 可选（`sentence-transformers` + `BAAI/bge-small-zh-v1.5`，模型缓存在用户目录，不进工作树）；本地 CPU 真实 Cross-Encoder 重排可选（同栈 `sentence-transformers` CrossEncoder，权重缓存在用户目录，不进工作树）
 - Web 服务：FastAPI + Uvicorn
-- 前端：原生 HTML / CSS / JavaScript
+- 前端：Vue 3 + Vite + ant-design-x-vue（`frontend/`，构建后由 FastAPI 托管；无构建产物时回退原生页）
 - 配置管理：python-dotenv + 启动校验
 - 测试与 CI：pytest、httpx、GitHub Actions
 
@@ -449,6 +449,27 @@ SSE 事件的 `data` 精确字段（供前端解析器以此为准）：`token` 
 ### 多轮会话接口（`/conversations*`）
 
 会话 CRUD 与会话内提问的完整契约、SSE 会话增强字段（`meta`/`error` 的 `conversation_id`、`final` 的 `user_message_id`/`assistant_message_id`）、落库语义与追问改写说明见 **`docs/CONVERSATION_API.md`**。要点：`GET/POST /conversations`、`GET/PATCH/DELETE /conversations/{id}`（不存在 → 404 `CONVERSATION_NOT_FOUND`，标题 1~80 字符）；`POST /conversations/{id}/ask` 恒返回 SSE（请求体 `stream` 字段忽略），与 `/ask` 共用认证、问答限流桶与并发背压；只有 `final` 轮次成对落入独立 SQLite（`CONVERSATION_DB_PATH`，默认 `data/conversations.db`），历史绝不进 notes/Chroma/BM25。
+
+### Vue 3 前端开发与生产托管（`frontend/`）
+
+开发（Vite dev server 经代理转发同源 API 到本机后端，详见 `docs/FRONTEND_VUE.md`）：
+
+```bash
+cd frontend
+corepack pnpm install
+corepack pnpm dev        # http://127.0.0.1:5173
+```
+
+生产托管：构建前端后由 FastAPI 同源托管构建产物，无需单独静态服务器或跨域配置：
+
+```bash
+cd frontend
+corepack pnpm install --frozen-lockfile
+corepack pnpm test && corepack pnpm typecheck && corepack pnpm build
+# 回仓库根目录启动 API 后访问 http://127.0.0.1:8000/ 即新版页面
+```
+
+`frontend/dist/index.html` 存在时 `GET /` 返回 Vue 页面并挂载 `/assets`（含 `dist` 根目录的 `/favicon.svg`）；不存在时自动回退原生 `static/index.html`，行为不变。`GET/POST /login` 始终由后端提供原生登录页（前端未登录弹窗与整页跳转均依赖它）。Docker 镜像构建包含独立的前端构建阶段，最终镜像内含 `frontend/dist`。
 
 ### 错误码表
 
