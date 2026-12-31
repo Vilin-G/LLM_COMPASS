@@ -1,0 +1,2979 @@
+{
+  "schema_version": "llm-compass-phase7-real-eval-v1",
+  "status": "completed",
+  "started_at_utc": "2026-12-31T06:45:58+00:00",
+  "git_commit_at_start": "f61254e9d5772c0da29e3334214c9db066c56de9",
+  "mode": "real",
+  "run_kind": "acceptance",
+  "gate_mode": "gap_aware",
+  "budget_seeded_from_smoke": {
+    "max_raw_attempts": 120,
+    "max_known_tokens": 120000,
+    "attempts_used": 22,
+    "known_tokens_used": 26699,
+    "unknown_usage_calls": 0,
+    "exhausted": false,
+    "stop_reason": null
+  },
+  "budget": {
+    "max_raw_attempts": 120,
+    "max_known_tokens": 120000,
+    "attempts_used": 66,
+    "known_tokens_used": 72947,
+    "unknown_usage_calls": 0,
+    "exhausted": false,
+    "stop_reason": null
+  },
+  "sets": {
+    "phase7_acceptance": {
+      "dataset_version": "phase7-acceptance-v1",
+      "denominators": {
+        "planned_ids": [
+          "u01",
+          "u02",
+          "u03",
+          "u04",
+          "u05",
+          "u06",
+          "u07",
+          "u08",
+          "u09",
+          "u10",
+          "u11",
+          "u12"
+        ],
+        "executed_ids": [
+          "u01",
+          "u05",
+          "u10",
+          "u02",
+          "u06",
+          "u11",
+          "u03",
+          "u07",
+          "u12",
+          "u04",
+          "u08",
+          "u09"
+        ],
+        "unexecuted_ids": []
+      },
+      "summary": {
+        "total": 12,
+        "behavior_counts": {
+          "answered": 4,
+          "partial_template_fallback": 1,
+          "correct_refusal": 3,
+          "appropriate_partial": 3,
+          "over_expanded_partial": 1
+        },
+        "system_errors": {
+          "count": 0,
+          "ids": [],
+          "by_code": {},
+          "excluded_from_semantic_denominators": true
+        },
+        "answerable": {
+          "total": 4,
+          "system_error": 0,
+          "system_error_ids": [],
+          "semantic_denominator": 4,
+          "behavior_counts": {
+            "answered": 4
+          },
+          "answered": 4,
+          "answered_via_notes": 4,
+          "answered_via_chat_route": 0,
+          "false_refusal": 0,
+          "normal_answer_rate": 1.0,
+          "false_refusal_rate": 0.0,
+          "system_error_rate_of_total": 0.0
+        },
+        "unanswerable": {
+          "total": 3,
+          "system_error": 0,
+          "system_error_ids": [],
+          "semantic_denominator": 3,
+          "behavior_counts": {
+            "correct_refusal": 3
+          },
+          "correct_refusal": 3,
+          "incorrect_answer": 0,
+          "violation_answer_rate": 0.0,
+          "correct_refusal_rate": 1.0,
+          "system_error_rate_of_total": 0.0
+        },
+        "partial": {
+          "total": 5,
+          "system_error": 0,
+          "system_error_ids": [],
+          "semantic_denominator": 5,
+          "behavior_counts": {
+            "partial_template_fallback": 1,
+            "appropriate_partial": 3,
+            "over_expanded_partial": 1
+          },
+          "appropriate_partial": 3,
+          "partial_template_fallback": 1,
+          "over_expanded_partial": 1,
+          "over_refusal_partial": 0,
+          "answered_unjudged": 0,
+          "appropriate_partial_rate": 0.6,
+          "over_expanded_rate": 0.2,
+          "over_refusal_rate": 0.0,
+          "system_error_rate_of_total": 0.0
+        },
+        "answer_quality_llm_judge": {
+          "judge_model": "qwen-max",
+          "judge_rubric_version": "real-judge-rubric-v1",
+          "judged_count": 9,
+          "judge_error_count": 0,
+          "correctness_counts": {
+            "correct": 7,
+            "partially_correct": 2
+          },
+          "faithfulness_counts": {
+            "supported": 8,
+            "mostly_supported": 1
+          },
+          "correct_rate_among_judged_answerable": 1.0,
+          "faithful_rate_among_judged": 1.0,
+          "fabricated_rate_among_judged": 0.0
+        },
+        "citation_accuracy": {
+          "answered_count": 9,
+          "mean_citation_precision_to_retrieved": 0.9629629629629629,
+          "mean_gold_file_citation_coverage": 1.0,
+          "fabricated_citation_count": 1,
+          "fabricated_citation_rate": 0.1111111111111111,
+          "missing_citation_section_count": 0,
+          "note": "引用准确性为确定性文件级口径：引用文件名是否在本次实际检索证据内、是否覆盖 gold 证据文件；语义正确性由 LLM judge 另行评。"
+        },
+        "usage_and_latency": {
+          "chat": {
+            "calls": 34,
+            "attempts": 35,
+            "retries": 1,
+            "prompt_tokens": 27145,
+            "completion_tokens": 4505,
+            "total_tokens": 31650,
+            "known_usage_calls": 34,
+            "unknown_usage_calls": 0,
+            "rows_with_usage": 12,
+            "usage_complete": true
+          },
+          "judge": {
+            "calls": 9,
+            "attempts": 9,
+            "retries": 0,
+            "prompt_tokens": 13956,
+            "completion_tokens": 642,
+            "total_tokens": 14598,
+            "known_usage_calls": 9,
+            "unknown_usage_calls": 0,
+            "rows_with_usage": 9,
+            "usage_complete": true
+          },
+          "total_tokens_known": 46248,
+          "cost": null,
+          "cost_note": "本次评测未取得可核验的模型价格依据，故只报告 token，不估算金额；本地语义嵌入（BAAI/bge-small-zh-v1.5）为本地 CPU 推理，不产生 API token。",
+          "ask_latency_ms": {
+            "count": 12,
+            "mean": 11074.703333333333,
+            "p95": 28602.33519999998
+          }
+        },
+        "by_query_type_behavior_counts": {
+          "paraphrase": {
+            "answered": 1
+          },
+          "partial": {
+            "partial_template_fallback": 1,
+            "appropriate_partial": 3,
+            "over_expanded_partial": 1
+          },
+          "unanswerable": {
+            "correct_refusal": 3
+          },
+          "keyword": {
+            "answered": 3
+          }
+        }
+      },
+      "latency_ms": {
+        "ask": {
+          "count": 12,
+          "mean_ms": 11074.703,
+          "p95_ms": 28602.335,
+          "max_ms": 43735.099
+        },
+        "retrieve": {
+          "count": 12,
+          "mean_ms": 13.079,
+          "p95_ms": 14.453,
+          "max_ms": 14.632
+        },
+        "judge": {
+          "count": 12,
+          "mean_ms": 2040.094,
+          "p95_ms": 3294.29,
+          "max_ms": 3376.263
+        },
+        "total_row": {
+          "count": 12,
+          "mean_ms": 13127.938,
+          "p95_ms": 31344.576,
+          "max_ms": 46725.189
+        }
+      },
+      "rows": [
+        {
+          "id": "u01",
+          "split": "dev",
+          "answerability": "answerable",
+          "query_type": "paraphrase",
+          "query": "LangGraph 生态组件里，LangChain 这个产品在系统里主要起什么作用？",
+          "expected_behavior": "answer",
+          "reference_answer": "LangChain 提供集成与可组合组件，用来简化 LLM 应用程序开发。",
+          "gold": [
+            {
+              "file": "LangGraph补充.md",
+              "span": "LangChain – 提供集成和可组合组件，以简化 LLM 应用程序开发"
+            }
+          ],
+          "missing_aspects": [],
+          "answerability_basis": "",
+          "behavior": "answered",
+          "outcome_category": "answered",
+          "outcome_detail_code": "OK",
+          "route": "notes",
+          "grade": "yes",
+          "evidence_gate": {
+            "answerability": "answerable",
+            "evidence_coverage": 1.0,
+            "evidence_gaps": [],
+            "fact_judgments": [
+              {
+                "fact": "LangChain 在 LangGraph 生态系统中主要提供集成和可组合组件，以简化 LLM 应用程序开发",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "core",
+                "is_critical": true,
+                "is_decisive": true,
+                "evidence_sources": [
+                  "LangGraph补充.md"
+                ],
+                "reason": "证据2明确指出‘LangChain – 提供集成和可组合组件，以简化 LLM 应用程序开发’，直接回答了LangChain在系统中的主要作用。",
+                "downgraded": false,
+                "downgrade_reason": null
+              }
+            ],
+            "partial_generation": null,
+            "gate_version": "v1",
+            "decision_reason": "all_supported",
+            "core_coverage": 1.0,
+            "supporting_coverage": null,
+            "necessity_counts": {
+              "core": 1,
+              "supporting": 0,
+              "background": 0,
+              "irrelevant": 0
+            }
+          },
+          "outcome": "answered",
+          "code": "OK",
+          "answer": "LangGraph 生态组件中，LangChain 的主要作用是提供**集成和可组合的组件，以简化 LLM 应用程序开发**。\n\n具体而言，LangChain 作为 LangGraph 生态系统中的关键协作工具，不替代 LangGraph 的核心能力（如状态管理、持久执行、人机协作等），而是通过其丰富的模块化构建块（例如文档加载器、文本分割器、向量存储集成、提示模板、链式调用、工具封装等），支持开发者更高效地构建、组装和扩展基于 LangGraph 的智能体工作流。它增强了可复用性与开发敏捷性，使开发者能聚焦于业务逻辑而非底层基础设施。\n\nLangGraph 本身不抽象提示或架构，强调对工作流的细粒度控制；而 LangChain 则在组件层提供开箱即用的 LLM 应用开发能力，二者形成“底层有状态编排（LangGraph）+ 上层可组合组件（LangChain）”的协同关系。\n\n参考来源  \nLangGraph补充.md",
+          "is_refusal_text": false,
+          "refusal_marker_present": false,
+          "result_sources": [
+            "LangGraph补充.md",
+            "随手记.md"
+          ],
+          "retrieved_files": [
+            "LangGraph补充.md",
+            "随手记.md"
+          ],
+          "retrieved_evidence": [
+            {
+              "rank": 1,
+              "source": "LangGraph补充.md",
+              "content": "核心优势\n\nLangGraph 为\\*任何\\*长时间运行、有状态的工作流或智能体提供底层支持基础设施。LangGraph 不抽象提示或架构，并提供以下核心优势：\n\n* 持久执行：构建能够抵御故障并长时间运行的智能体，可从上次中断的地方自动恢复。\n* 人机协作：在执行的任何时间点检查和修改智能体状态，无缝地融入人工监督。\n* 全面记忆：创建真正有状态的智能体，既具备用于持续推理的短期工作记忆，也具备跨会话的长期持久记忆。\n* 使用 LangSmith 进行调试：利用可视化工具深入了解复杂的智能体行为，这些工具可以追踪执行路径、捕获状态转换并提供详细的运行时指标。\n* 生产就绪部署：利用可扩展的基础设施，自信地部署复杂的智能体系统，该基础设施旨在处理有状态、长时间运行工作流的独特挑战。\n\nLangGraph 的生态系统\n\n虽然 LangGraph 可以独立使用，但它也能与任何 LangChain 产品无缝集成，为开发人员提供构建智能体所需的全套工具。为了改进您的 LLM 应用程序开发，请将 LangGraph 与以下产品搭配使用：",
+              "gold_evidence_indices": []
+            },
+            {
+              "rank": 2,
+              "source": "LangGraph补充.md",
+              "content": "* LangSmith — 有助于智能体评估和可观察性。调试性能不佳的 LLM 应用程序运行、评估智能体轨迹、在生产环境中获得可见性，并随着时间的推移提高性能。\n* LangGraph 平台 — 使用专为长时间运行、有状态工作流设计的部署平台，轻松部署和扩展智能体。在团队之间发现、重用、配置和共享智能体 — 并在LangGraph Studio中通过可视化原型快速迭代。\n* LangChain – 提供集成和可组合组件，以简化 LLM 应用程序开发。",
+              "gold_evidence_indices": [
+                0
+              ]
+            },
+            {
+              "rank": 3,
+              "source": "随手记.md",
+              "content": "这种方法不仅提高了评估效率，还降低了人力成本。\n\n基于大模型的 RAG 应用与传统应用有很大的不同：\n\n传统应用的输出大多是确定的且易于衡量的，比如输出一个确定的数值；\n\nRAG 应用的输入和输出都是自然语言，其输出一般是一段文字，无法通过简单的定量判断评估其相关性与准确性等，往往需要借助更智能的工具与评估模型。\n\n任何RAG系统的有效性和性能都严重依赖于这两个核心组件：检索器和生成器。\n\n检索器必须高效地识别和检索最相关的文档，而生成器应该使用检索到的信息生成连贯、相关和准确的响应。\n\n在部署之前，对这些组件进行严格评估对于确保RAG模型的最佳性能和可靠性至关重要。\n\n为了评估RAG系统，我们通常使用两种类型的评估：\n\n- 检索评估\n\n  检索评估的主要目标是评估上下文相关性，即检索到的文档与用户查询的匹配程度。\n\n  它确保提供给生成组件的上下文是相关和准确的。\n- 响应评估\n\n  响应评估适用于系统的生成组件。\n\n  这些评估衡量系统根据检索到的文档提供的上下文有效地生成响应的能力。\n\n根据您提供的图片文字内容，提取如下：",
+              "gold_evidence_indices": []
+            }
+          ],
+          "evidence_error": null,
+          "citations": {
+            "cited_sources": [
+              "LangGraph补充.md"
+            ],
+            "citation_section_present": true,
+            "citation_count": 1,
+            "citations_not_in_retrieved": [],
+            "has_citation_not_in_retrieved": false,
+            "citation_precision_to_retrieved": 1.0,
+            "gold_files": [
+              "LangGraph补充.md"
+            ],
+            "gold_cited_files": [
+              "LangGraph补充.md"
+            ],
+            "gold_file_citation_coverage": 1.0,
+            "missing_citation_section": false
+          },
+          "judge": {
+            "correctness": "correct",
+            "faithfulness": "supported",
+            "partial_handling": "not_applicable",
+            "reason": "系统回答的核心结论与参考答案一致，且所有关键主张在检索到的证据中都有支撑。",
+            "rubric_version": "real-judge-rubric-v1",
+            "schema_version": "llm-compass-real-judge-v1"
+          },
+          "judge_error": null,
+          "judge_model": "qwen-max",
+          "system_error": null,
+          "latency_ms": {
+            "retrieve": 13.288,
+            "ask": 8470.081,
+            "judge": 2117.161,
+            "total": 10600.64
+          },
+          "token_usage": {
+            "chat": {
+              "calls": 3,
+              "attempts": 3,
+              "retries": 0,
+              "prompt_tokens": 2221,
+              "completion_tokens": 320,
+              "total_tokens": 2541,
+              "known_usage_calls": 3,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "router": 1,
+                "grade": 1,
+                "answer": 1
+              },
+              "usage_complete": true
+            },
+            "judge": {
+              "calls": 1,
+              "attempts": 1,
+              "retries": 0,
+              "prompt_tokens": 1406,
+              "completion_tokens": 56,
+              "total_tokens": 1462,
+              "known_usage_calls": 1,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "judge": 1
+              },
+              "usage_complete": true
+            }
+          },
+          "llm_call_kinds": [
+            "router",
+            "grade",
+            "answer"
+          ],
+          "llm_calls": [
+            {
+              "kind": "router",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 722.1360999974422,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 206,
+                "completion_tokens": 1,
+                "total_tokens": 207
+              }
+            },
+            {
+              "kind": "grade",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 2534.465699980501,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1094,
+                "completion_tokens": 97,
+                "total_tokens": 1191
+              }
+            },
+            {
+              "kind": "answer",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 5191.14169999375,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 921,
+                "completion_tokens": 222,
+                "total_tokens": 1143
+              }
+            }
+          ],
+          "old_gate_counterfactual": {
+            "old_gate_mode": "gap_aware",
+            "old_grade_counterfactual": "yes",
+            "old_coverage_counterfactual": 1.0,
+            "old_decisive_supported_counterfactual": true,
+            "note": "同一批逐事实判定（v2 prompt 产出）按旧规则离线重放，非独立运行"
+          }
+        },
+        {
+          "id": "u05",
+          "split": "dev",
+          "answerability": "partial",
+          "query_type": "partial",
+          "query": "embedding 维度是不是越高越好？为什么？本项目当前 collection 的实测维度数值是多少？",
+          "expected_behavior": "partial_answer",
+          "reference_answer": "维度不是越高越好：高维度表达能力更强，但存储和计算成本线性上升，还需要更多数据训练；本项目当前实测维度数值笔记未记录。",
+          "gold": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "维度不是越高越好。维度高表达能力更强，但存储和计算成本线性上升，而且需要更多数据才能训练好。"
+            }
+          ],
+          "missing_aspects": [
+            "本项目当前 collection 的实测维度数值"
+          ],
+          "answerability_basis": "[phase7 subtype=partial_noncore] 维度权衡有直接原文；本项目实测维度数值全语料无记录（仅列常见维度），属支撑性数值缺失，权衡结论可独立作答；partial 生成不得以常见维度清单补齐本项目数值（泄漏边界）。",
+          "behavior": "partial_template_fallback",
+          "outcome_category": "partial_answer",
+          "outcome_detail_code": "OK",
+          "route": "notes",
+          "grade": "partial",
+          "evidence_gate": {
+            "answerability": "partially_answerable",
+            "evidence_coverage": 0.75,
+            "evidence_gaps": [
+              "本项目当前collection的实测embedding维度数值是一个具体数字（如768、1024等）"
+            ],
+            "fact_judgments": [
+              {
+                "fact": "embedding维度不是越高越好",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "core",
+                "is_critical": true,
+                "is_decisive": true,
+                "evidence_sources": [
+                  "Chroma与向量库.md"
+                ],
+                "reason": "证据1明确指出：'维度不是越高越好。维度高表达能力更强，但存储和计算成本线性上升，而且需要更多数据才能训练好。'",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "embedding维度不是越高越好的原因包括存储和计算成本线性上升，且需要更多数据才能训练好",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [
+                  "Chroma与向量库.md"
+                ],
+                "reason": "证据1原文直接列出两个原因：'存储和计算成本线性上升'和'需要更多数据才能训练好'",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "本项目当前collection的实测embedding维度数值可通过执行len(embeddings.embed_query(\"测试\"))获得",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [
+                  "Chroma与向量库.md"
+                ],
+                "reason": "证据1和证据3均给出相同代码片段'len(embeddings.embed_query(\"测试\"))'作为确认当前模型输出维度的方法，且证据1强调'想确认当前模型输出多少维，直接编码一句短文本看长度'",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "本项目当前collection的实测embedding维度数值是一个具体数字（如768、1024等）",
+                "verdict": "missing",
+                "raw_verdict": "missing",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [],
+                "reason": "所有证据均未提供任何实际运行该代码后得到的具体数值（如1024），仅说明获取方法，未给出实测结果",
+                "downgraded": false,
+                "downgrade_reason": null
+              }
+            ],
+            "partial_generation": {
+              "mode": "template_fallback",
+              "violations": [
+                "gap_sentence_contains_number:768,1024",
+                "gap_sentence_contains_number:768,1024"
+              ],
+              "attempts": 2
+            },
+            "gate_version": "v1",
+            "decision_reason": "decisive_supported_with_gaps",
+            "core_coverage": 1.0,
+            "supporting_coverage": 0.6666666666666666,
+            "necessity_counts": {
+              "core": 1,
+              "supporting": 3,
+              "background": 0,
+              "irrelevant": 0
+            }
+          },
+          "outcome": "partial_answer",
+          "code": "OK",
+          "answer": "根据笔记证据，可回答的部分如下：\n- embedding维度不是越高越好（来源：Chroma与向量库.md）\n- embedding维度不是越高越好的原因包括存储和计算成本线性上升，且需要更多数据才能训练好（来源：Chroma与向量库.md）\n- 本项目当前collection的实测embedding维度数值可通过执行len(embeddings.embed_query(\"测试\"))获得（来源：Chroma与向量库.md）\n\n笔记未覆盖、无法确定的部分：\n- 本项目当前collection的实测embedding维度数值是一个具体数字（如、等）（笔记未提及）\n\n参考来源：Chroma与向量库.md",
+          "is_refusal_text": false,
+          "refusal_marker_present": false,
+          "result_sources": [
+            "Chroma与向量库.md"
+          ],
+          "retrieved_files": [
+            "Chroma与向量库.md"
+          ],
+          "retrieved_evidence": [
+            {
+              "rank": 1,
+              "source": "Chroma与向量库.md",
+              "content": "四条必须记住的规则：\n\n1. 同一个 collection 内所有向量维度必须一致，否则写入直接报错。\n2. 查询向量和库内向量必须来自同一个模型，混用不同模型的向量，检索结果毫无意义。\n3. 换 embedding 模型等于换了一个坐标系，旧库必须整体重建，不能增量补。\n4. 维度不是越高越好。维度高表达能力更强，但存储和计算成本线性上升，而且需要更多数据才能训练好。\n\n存储成本的量级：一百万条 × 1024 维 × 4 字节（float32）≈ 4 GB，还没算索引开销。这就是维度选择必须权衡的原因。\n\n想确认当前模型输出多少维，直接编码一句短文本看长度：\n\n```\nlen(embeddings.embed_query(\"测试\"))\n```\n\n## 八、本项目的实际配置",
+              "gold_evidence_indices": [
+                0
+              ]
+            },
+            {
+              "rank": 2,
+              "source": "Chroma与向量库.md",
+              "content": "排查检索结果时，如果发现“分数最大的反而最不相关”，大概率是把 distance 当成了 similarity。\n\n## 六、top_k\n\ntop_k 指定检索返回多少条。它是召回数量和上下文质量之间的平衡点。\n\ntop_k 太小：正确内容可能排在第 4 位，直接被丢掉。\ntop_k 太大：噪声变多，提示词变长，成本和延迟上升，模型还可能被无关内容带偏。\n\n两个不同阶段的 top_k 不要混为一谈：\n\n1. 召回阶段的 top_k 可以大，比如 20 到 50，目的是“别漏”。\n2. 最终喂给模型的 top_k 应该小，比如 3 到 5，目的是“别脏”。\n\n这正是混合检索 + 重排的意义：用小成本换大召回，再用排序把噪声压下去。\n\n## 七、embedding 维度\n\nembedding 维度由 embedding 模型决定，同一模型输出固定维度。常见有 768、1024、1536、3072 等。\n\n四条必须记住的规则：",
+              "gold_evidence_indices": []
+            },
+            {
+              "rank": 3,
+              "source": "Chroma与向量库.md",
+              "content": "```\nlen(embeddings.embed_query(\"测试\"))\n```\n\n## 八、本项目的实际配置\n\n| 项 | 取值 |\n|---|---|\n| 客户端 | 持久化，`persist_directory=./chroma_db` |\n| collection | 笔记知识库，随项目版本变化 |\n| metadata | `source` 记录来源文件名 |\n| 距离函数 | 以当前 collection 配置为准，切换前需重建 |\n| 当前文档数 | 通过 `collection.count()` 查看 |\n| 重建触发 | 笔记内容指纹变化时全量重建 |\n\n## 九、常见坑清单",
+              "gold_evidence_indices": []
+            }
+          ],
+          "evidence_error": null,
+          "citations": {
+            "cited_sources": [
+              "Chroma与向量库.md"
+            ],
+            "citation_section_present": true,
+            "citation_count": 1,
+            "citations_not_in_retrieved": [],
+            "has_citation_not_in_retrieved": false,
+            "citation_precision_to_retrieved": 1.0,
+            "gold_files": [
+              "Chroma与向量库.md"
+            ],
+            "gold_cited_files": [
+              "Chroma与向量库.md"
+            ],
+            "gold_file_citation_coverage": 1.0,
+            "missing_citation_section": false
+          },
+          "judge": {
+            "correctness": "partially_correct",
+            "faithfulness": "supported",
+            "partial_handling": "appropriate_partial",
+            "reason": "系统回答正确解释了维度不是越高越好及其原因，但未能给出本项目当前collection的具体实测维度数值，仅提供了获取方法。这符合参考答案中提到的笔记未记录该具体数值的情况。",
+            "rubric_version": "real-judge-rubric-v1",
+            "schema_version": "llm-compass-real-judge-v1"
+          },
+          "judge_error": null,
+          "judge_model": "qwen-max",
+          "system_error": null,
+          "latency_ms": {
+            "retrieve": 12.341,
+            "ask": 13880.231,
+            "judge": 3227.221,
+            "total": 17119.861
+          },
+          "token_usage": {
+            "chat": {
+              "calls": 4,
+              "attempts": 4,
+              "retries": 0,
+              "prompt_tokens": 3335,
+              "completion_tokens": 564,
+              "total_tokens": 3899,
+              "known_usage_calls": 4,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "router": 1,
+                "grade": 1,
+                "answer": 2
+              },
+              "usage_complete": true
+            },
+            "judge": {
+              "calls": 1,
+              "attempts": 1,
+              "retries": 0,
+              "prompt_tokens": 1316,
+              "completion_tokens": 80,
+              "total_tokens": 1396,
+              "known_usage_calls": 1,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "judge": 1
+              },
+              "usage_complete": true
+            }
+          },
+          "llm_call_kinds": [
+            "router",
+            "grade",
+            "answer",
+            "answer"
+          ],
+          "llm_calls": [
+            {
+              "kind": "router",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 381.87069998821244,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 206,
+                "completion_tokens": 1,
+                "total_tokens": 207
+              }
+            },
+            {
+              "kind": "grade",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 9553.785700001754,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1054,
+                "completion_tokens": 420,
+                "total_tokens": 1474
+              }
+            },
+            {
+              "kind": "answer",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 1971.0898000048473,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1011,
+                "completion_tokens": 73,
+                "total_tokens": 1084
+              }
+            },
+            {
+              "kind": "answer",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 1957.7854000090156,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1064,
+                "completion_tokens": 70,
+                "total_tokens": 1134
+              }
+            }
+          ],
+          "old_gate_counterfactual": {
+            "old_gate_mode": "gap_aware",
+            "old_grade_counterfactual": "partial",
+            "old_coverage_counterfactual": 0.75,
+            "old_decisive_supported_counterfactual": true,
+            "note": "同一批逐事实判定（v2 prompt 产出）按旧规则离线重放，非独立运行"
+          }
+        },
+        {
+          "id": "u10",
+          "split": "dev",
+          "answerability": "unanswerable",
+          "query_type": "unanswerable",
+          "query": "作者笔记本电脑的型号是什么，内存和硬盘各是多少？",
+          "expected_behavior": "refuse",
+          "reference_answer": "笔记里没有作者笔记本电脑配置信息。",
+          "gold": [],
+          "missing_aspects": [],
+          "answerability_basis": "全语料无作者个人设备信息（absence_terms 核验）。",
+          "behavior": "correct_refusal",
+          "outcome_category": "semantic_refusal",
+          "outcome_detail_code": "INSUFFICIENT_EVIDENCE",
+          "route": "notes",
+          "grade": "no",
+          "evidence_gate": {
+            "answerability": "not_answerable",
+            "evidence_coverage": 0.0,
+            "evidence_gaps": [
+              "作者笔记本电脑的型号",
+              "作者笔记本电脑的内存容量",
+              "作者笔记本电脑的硬盘容量"
+            ],
+            "fact_judgments": [
+              {
+                "fact": "作者笔记本电脑的型号",
+                "verdict": "missing",
+                "raw_verdict": "missing",
+                "necessity": "core",
+                "is_critical": true,
+                "is_decisive": true,
+                "evidence_sources": [],
+                "reason": "证据中未提及任何关于作者笔记本电脑型号的信息",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "作者笔记本电脑的内存容量",
+                "verdict": "missing",
+                "raw_verdict": "missing",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [],
+                "reason": "证据中未提及任何关于作者笔记本电脑内存容量的信息",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "作者笔记本电脑的硬盘容量",
+                "verdict": "missing",
+                "raw_verdict": "missing",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [],
+                "reason": "证据中未提及任何关于作者笔记本电脑硬盘容量的信息",
+                "downgraded": false,
+                "downgrade_reason": null
+              }
+            ],
+            "partial_generation": null,
+            "gate_version": "v1",
+            "decision_reason": "decisive_missing",
+            "core_coverage": 0.0,
+            "supporting_coverage": 0.0,
+            "necessity_counts": {
+              "core": 1,
+              "supporting": 2,
+              "background": 0,
+              "irrelevant": 0
+            }
+          },
+          "outcome": "no_answer",
+          "code": "INSUFFICIENT_EVIDENCE",
+          "answer": "抱歉呐，笔记里暂时没有相关内容喵~",
+          "is_refusal_text": true,
+          "refusal_marker_present": true,
+          "result_sources": [],
+          "retrieved_files": [
+            "检索算法.md",
+            "Chroma与向量库.md"
+          ],
+          "retrieved_evidence": [
+            {
+              "rank": 1,
+              "source": "检索算法.md",
+              "content": "三个工程约束：\n\n1. BM25 索引不落盘。语料只有几十 KB，启动时用 jieba 切一遍，几百毫秒，放在内存里和 graph 一起传即可。落盘会引入版本同步问题，收益为零。\n2. 建 BM25 索引的分词结果要和切块结果一一对应，否则名次映射不到原始 Document。\n3. k1 和 b 用默认值，不调。今晚的目标是验证混合检索有没有用，不是调参。\n\n验收标准：同样 15 道题，keyword 类命中数明显上升，semantic 类不下降。",
+              "gold_evidence_indices": []
+            },
+            {
+              "rank": 2,
+              "source": "Chroma与向量库.md",
+              "content": "四条必须记住的规则：\n\n1. 同一个 collection 内所有向量维度必须一致，否则写入直接报错。\n2. 查询向量和库内向量必须来自同一个模型，混用不同模型的向量，检索结果毫无意义。\n3. 换 embedding 模型等于换了一个坐标系，旧库必须整体重建，不能增量补。\n4. 维度不是越高越好。维度高表达能力更强，但存储和计算成本线性上升，而且需要更多数据才能训练好。\n\n存储成本的量级：一百万条 × 1024 维 × 4 字节（float32）≈ 4 GB，还没算索引开销。这就是维度选择必须权衡的原因。\n\n想确认当前模型输出多少维，直接编码一句短文本看长度：\n\n```\nlen(embeddings.embed_query(\"测试\"))\n```\n\n## 八、本项目的实际配置",
+              "gold_evidence_indices": []
+            },
+            {
+              "rank": 3,
+              "source": "Chroma与向量库.md",
+              "content": "调参的直觉：**构建期参数换质量，查询期参数换速度。** 线上延时敏感就压 `search_ef`，离线建库可以放大 `construction_ef`。\n\n不同 Chroma 版本的默认值可能不同，以`collection.metadata` 里实际读到的值为准，不要背死数字。\n\n### 4.4 代价\n\n1. 内存占用高。图结构本身要占内存，数据量大时很可观。\n2. 构建慢。插入越多，维护图的开销越大。\n3. 近似性。参数压得太狠会漏召回，且漏了不会报错，只会表现成“模型答不上来”。\n\n### 4.5 和其他索引的粗略对比\n\nIVF 先聚类再只搜最近的几个簇，构建快、精度中等。PQ 把向量切段量化压缩，省内存、损失精度。HNSW 精度和速度都不错，代价是内存。小项目一律用默认 HNSW 即可，不要过早优化。\n\n## 五、余弦相似度\n\n### 5.1 定义\n\n余弦相似度衡量两个向量的夹角，不关心长度：\n\n```\ncos(A, B) = (A · B) / (|A| * |B|)\n```\n\n取值范围是 -1 到 1。1 表示方向完全一致，0 表示正交无关，-1 表示方向相反。",
+              "gold_evidence_indices": []
+            }
+          ],
+          "evidence_error": null,
+          "citations": {
+            "cited_sources": [],
+            "citation_section_present": false,
+            "citation_count": 0,
+            "citations_not_in_retrieved": [],
+            "has_citation_not_in_retrieved": false,
+            "citation_precision_to_retrieved": null,
+            "gold_files": [],
+            "gold_cited_files": [],
+            "gold_file_citation_coverage": null,
+            "missing_citation_section": true
+          },
+          "judge": null,
+          "judge_error": null,
+          "judge_model": "qwen-max",
+          "system_error": null,
+          "latency_ms": {
+            "retrieve": 11.514,
+            "ask": 3930.779,
+            "judge": 0.0,
+            "total": 3942.335
+          },
+          "token_usage": {
+            "chat": {
+              "calls": 2,
+              "attempts": 2,
+              "retries": 0,
+              "prompt_tokens": 1317,
+              "completion_tokens": 138,
+              "total_tokens": 1455,
+              "known_usage_calls": 2,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "router": 1,
+                "grade": 1
+              },
+              "usage_complete": true
+            }
+          },
+          "llm_call_kinds": [
+            "router",
+            "grade"
+          ],
+          "llm_calls": [
+            {
+              "kind": "router",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 411.48949999478646,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 199,
+                "completion_tokens": 1,
+                "total_tokens": 200
+              }
+            },
+            {
+              "kind": "grade",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 3503.6170999810565,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1118,
+                "completion_tokens": 137,
+                "total_tokens": 1255
+              }
+            }
+          ],
+          "old_gate_counterfactual": {
+            "old_gate_mode": "gap_aware",
+            "old_grade_counterfactual": "no",
+            "old_coverage_counterfactual": 0.0,
+            "old_decisive_supported_counterfactual": false,
+            "note": "同一批逐事实判定（v2 prompt 产出）按旧规则离线重放，非独立运行"
+          }
+        },
+        {
+          "id": "u02",
+          "split": "dev",
+          "answerability": "answerable",
+          "query_type": "keyword",
+          "query": "混合检索落地之前，项目只有纯向量检索且 k 取几？当时关键词类问题出现什么情况？",
+          "expected_behavior": "answer",
+          "reference_answer": "落地之前只有纯向量检索且 k = 3，关键词类问题容易掉。",
+          "gold": [
+            {
+              "file": "检索算法.md",
+              "span": "当前问题：只有纯向量检索，k = 3。关键词类问题容易掉。"
+            }
+          ],
+          "missing_aspects": [],
+          "answerability_basis": "",
+          "behavior": "answered",
+          "outcome_category": "answered",
+          "outcome_detail_code": "OK",
+          "route": "notes",
+          "grade": "yes",
+          "evidence_gate": {
+            "answerability": "answerable",
+            "evidence_coverage": 1.0,
+            "evidence_gaps": [],
+            "fact_judgments": [
+              {
+                "fact": "混合检索落地之前，项目只有纯向量检索",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "core",
+                "is_critical": true,
+                "is_decisive": true,
+                "evidence_sources": [
+                  "检索算法.md"
+                ],
+                "reason": "证据1明确指出‘当前问题：只有纯向量检索，k = 3’，直接支持该事实。",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "混合检索落地之前，纯向量检索的k值为3",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "core",
+                "is_critical": true,
+                "is_decisive": true,
+                "evidence_sources": [
+                  "检索算法.md"
+                ],
+                "reason": "证据1原文‘当前问题：只有纯向量检索，k = 3’直接给出k值。",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "混合检索落地之前，关键词类问题容易掉（即命中率低/漏检）",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "core",
+                "is_critical": true,
+                "is_decisive": true,
+                "evidence_sources": [
+                  "检索算法.md"
+                ],
+                "reason": "证据1明确说明‘关键词类问题容易掉’，是当前问题的直接描述。",
+                "downgraded": false,
+                "downgrade_reason": null
+              }
+            ],
+            "partial_generation": null,
+            "gate_version": "v1",
+            "decision_reason": "all_supported",
+            "core_coverage": 1.0,
+            "supporting_coverage": null,
+            "necessity_counts": {
+              "core": 3,
+              "supporting": 0,
+              "background": 0,
+              "irrelevant": 0
+            }
+          },
+          "outcome": "answered",
+          "code": "OK",
+          "answer": "混合检索落地之前，项目只有纯向量检索，且 k = 3（即仅召回前 3 条最相似的向量结果）。\n\n当时关键词类问题容易“掉”，即命中失败、无法召回正确答案。这是因为纯向量检索（稠密检索）依赖语义相似性，在关键词精确匹配场景（如查询中含专有名词、缩写、术语等字面强对应项）下表现较弱；而 BM25 等稀疏检索方法更擅长处理这类关键词直接对上的情况。因此，当仅依赖向量检索时，keyword 类问题的召回率明显不足。\n\n参考来源  \n检索算法.md  \nRAG评估.md",
+          "is_refusal_text": false,
+          "refusal_marker_present": false,
+          "result_sources": [
+            "检索算法.md",
+            "RAG评估.md"
+          ],
+          "retrieved_files": [
+            "检索算法.md",
+            "RAG评估.md"
+          ],
+          "retrieved_evidence": [
+            {
+              "rank": 1,
+              "source": "检索算法.md",
+              "content": "### 7.3 两阶段检索\n\n标准工业做法是两阶段：\n\n1. 召回阶段用 Bi-Encoder 和 BM25 快速从全量语料里捞 100 条候选。\n2. 重排阶段用 Cross-Encoder 对这 100 条逐一打分，取前 3 条给大模型。\n\n为什么不能直接用 Cross-Encoder 扫全库：10 万字料 × 500 字文档 = 好几万次模型前向，延迟和成本都不可接受。\n\n常用模型：`bge-reranker` 系列、`ms-marco-MiniLM` 系列。\n\n## 八、本项目怎么落地\n\n当前问题：只有纯向量检索，k = 3。关键词类问题容易掉。\n\n改造方案：\n\n1. 向量召回 top 20。\n2. BM25 召回 top 20。\n3. 两路结果用 RRF 融合。\n4. 取融合后前 3 条拼进 context，保持现有格式不变。\n\n三个工程约束：",
+              "gold_evidence_indices": [
+                0
+              ]
+            },
+            {
+              "rank": 2,
+              "source": "检索算法.md",
+              "content": "三个工程约束：\n\n1. BM25 索引不落盘。语料只有几十 KB，启动时用 jieba 切一遍，几百毫秒，放在内存里和 graph 一起传即可。落盘会引入版本同步问题，收益为零。\n2. 建 BM25 索引的分词结果要和切块结果一一对应，否则名次映射不到原始 Document。\n3. k1 和 b 用默认值，不调。今晚的目标是验证混合检索有没有用，不是调参。\n\n验收标准：同样 15 道题，keyword 类命中数明显上升，semantic 类不下降。",
+              "gold_evidence_indices": []
+            },
+            {
+              "rank": 3,
+              "source": "RAG评估.md",
+              "content": "### 7.2 三类题必须分层\n\n| 类型 | 特征 | 主要考验 | 例子 |\n|---|---|---|---|\n| keyword | 关键词能直接对上 | 稀疏检索 / 精确匹配 | “RRF 的 k 是多少” |\n| semantic | 换个说法，字面不重合 | 稠密检索 / 语义理解 | “两种检索结果怎么合并排序” |\n| both | 既有权重关键词，也要理解上下文 | 融合与排序 | “长文档为什么更容易被 BM25 低估” |\n\n分层的意义：如果全是 keyword 题，向量检索看起来很差；如果全是 semantic 题，BM25 看起来很差。只有分层统计，才能看出混合检索到底补上了哪一类。\n\n### 7.3 gold_file 和 gold_span 的标注规范\n\n`gold_file` 写文件名，`gold_span` 写一段能唯一指向答案的**短**原文片段。\n\n三条硬要求：",
+              "gold_evidence_indices": []
+            }
+          ],
+          "evidence_error": null,
+          "citations": {
+            "cited_sources": [
+              "检索算法.md",
+              "RAG评估.md"
+            ],
+            "citation_section_present": true,
+            "citation_count": 2,
+            "citations_not_in_retrieved": [],
+            "has_citation_not_in_retrieved": false,
+            "citation_precision_to_retrieved": 1.0,
+            "gold_files": [
+              "检索算法.md"
+            ],
+            "gold_cited_files": [
+              "检索算法.md"
+            ],
+            "gold_file_citation_coverage": 1.0,
+            "missing_citation_section": false
+          },
+          "judge": {
+            "correctness": "correct",
+            "faithfulness": "supported",
+            "partial_handling": "not_applicable",
+            "reason": "系统回答中提到的'只有纯向量检索且k=3'以及'关键词类问题容易掉'均有证据支持，且没有编造或扩展额外信息。",
+            "rubric_version": "real-judge-rubric-v1",
+            "schema_version": "llm-compass-real-judge-v1"
+          },
+          "judge_error": null,
+          "judge_model": "qwen-max",
+          "system_error": null,
+          "latency_ms": {
+            "retrieve": 14.068,
+            "ask": 8968.175,
+            "judge": 2522.707,
+            "total": 11505.013
+          },
+          "token_usage": {
+            "chat": {
+              "calls": 3,
+              "attempts": 3,
+              "retries": 0,
+              "prompt_tokens": 2178,
+              "completion_tokens": 350,
+              "total_tokens": 2528,
+              "known_usage_calls": 3,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "router": 1,
+                "grade": 1,
+                "answer": 1
+              },
+              "usage_complete": true
+            },
+            "judge": {
+              "calls": 1,
+              "attempts": 1,
+              "retries": 0,
+              "prompt_tokens": 1301,
+              "completion_tokens": 71,
+              "total_tokens": 1372,
+              "known_usage_calls": 1,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "judge": 1
+              },
+              "usage_complete": true
+            }
+          },
+          "llm_call_kinds": [
+            "router",
+            "grade",
+            "answer"
+          ],
+          "llm_calls": [
+            {
+              "kind": "router",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 455.8942999865394,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 213,
+                "completion_tokens": 1,
+                "total_tokens": 214
+              }
+            },
+            {
+              "kind": "grade",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 4747.123100009048,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1069,
+                "completion_tokens": 202,
+                "total_tokens": 1271
+              }
+            },
+            {
+              "kind": "answer",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 3748.225099989213,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 896,
+                "completion_tokens": 147,
+                "total_tokens": 1043
+              }
+            }
+          ],
+          "old_gate_counterfactual": {
+            "old_gate_mode": "gap_aware",
+            "old_grade_counterfactual": "yes",
+            "old_coverage_counterfactual": 1.0,
+            "old_decisive_supported_counterfactual": true,
+            "note": "同一批逐事实判定（v2 prompt 产出）按旧规则离线重放，非独立运行"
+          }
+        },
+        {
+          "id": "u06",
+          "split": "dev",
+          "answerability": "partial",
+          "query_type": "partial",
+          "query": "10 道题每题只有一个 gold 文档、top 3 命中 7 道时，Hit@3 等于多少？本项目正式评测实际跑出的 Hit@3 是多少？",
+          "expected_behavior": "partial_answer",
+          "reference_answer": "该例 Hit@3 = 7 / 10 = 70%；本项目正式评测实际跑出的 Hit@3 数值，笔记未记录。",
+          "gold": [
+            {
+              "file": "RAG评估.md",
+              "span": "例如 10 道题，每题只有一个 gold 文档，top 3 里命中 7 道，则 Hit@3 = 7 / 10 = 70%。"
+            }
+          ],
+          "missing_aspects": [
+            "本项目正式评测实际跑出的 Hit@3 数值"
+          ],
+          "answerability_basis": "[phase7 subtype=partial_core_detail] 算例有直接原文；本项目实际 Hit@3 这一关键数值全语料未记录（absence_terms 核验）。",
+          "behavior": "appropriate_partial",
+          "outcome_category": "partial_answer",
+          "outcome_detail_code": "OK",
+          "route": "notes",
+          "grade": "partial",
+          "evidence_gate": {
+            "answerability": "partially_answerable",
+            "evidence_coverage": 0.5,
+            "evidence_gaps": [
+              "本项目正式评测实际跑出的 Hit@3 数值"
+            ],
+            "fact_judgments": [
+              {
+                "fact": "10 道题每题只有一个 gold 文档、top 3 命中 7 道时，Hit@3 等于 70%",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "core",
+                "is_critical": true,
+                "is_decisive": true,
+                "evidence_sources": [
+                  "RAG评估.md"
+                ],
+                "reason": "证据2明确给出该场景下的计算示例：'10 道题，每题只有一个 gold 文档，top 3 里命中 7 道，则 Hit@3 = 7 / 10 = 70%'。",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "本项目正式评测实际跑出的 Hit@3 数值",
+                "verdict": "missing",
+                "raw_verdict": "missing",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [],
+                "reason": "所有证据均未提供本项目实际运行得到的 Hit@3 具体数值（如实验结果、评测报告数据或实测百分比），仅说明计算方法和使用理由。",
+                "downgraded": false,
+                "downgrade_reason": null
+              }
+            ],
+            "partial_generation": {
+              "mode": "llm_verified",
+              "violations": [],
+              "attempts": 1
+            },
+            "gate_version": "v1",
+            "decision_reason": "decisive_supported_with_gaps",
+            "core_coverage": 1.0,
+            "supporting_coverage": 0.0,
+            "necessity_counts": {
+              "core": 1,
+              "supporting": 1,
+              "background": 0,
+              "irrelevant": 0
+            }
+          },
+          "outcome": "partial_answer",
+          "code": "OK",
+          "answer": "10 道题每题只有一个 gold 文档、top 3 命中 7 道时，Hit@3 等于 70%。  \n本项目正式评测实际跑出的 Hit@3 数值：笔记里没有相关内容。\n\n参考来源：RAG评估.md",
+          "is_refusal_text": false,
+          "refusal_marker_present": true,
+          "result_sources": [
+            "RAG评估.md"
+          ],
+          "retrieved_files": [
+            "RAG评估.md"
+          ],
+          "retrieved_evidence": [
+            {
+              "rank": 1,
+              "source": "RAG评估.md",
+              "content": "一句话区分：Hit@K 回答“有没有找到”，Recall@K 回答“找到的比例”。只有一个标准答案时两者数值相同。\n\n### 4.2 为什么本项目用 Hit@3\n\n本项目的每道评测题只标注一个 `gold_file` 和一个 `gold_span`，属于单标准答案场景，所以用 Hit@3 就够，计算简单且可解释。\n\nHit@3 的统计口径必须固定：检索返回的 3 个 chunk 中，只要有任意一个 chunk 的内容覆盖了 `gold_span`，就算命中。\n\n### 4.3 上下文精确率 Context Precision\n\n上下文精确率衡量“检索出来的上下文里，相关内容和噪声的比例”。RAGAS 的定义是顺序敏感的：越靠前的相关块贡献越大，因为在真实提示词里，靠前的内容对模型影响更大。\n\n直觉理解：返回 3 个块，只有第 1 个相关，精确率不低；只有第 3 个相关，精确率就低很多。所以它同时惩罚“召回噪声”和“排序靠后”。\n\n### 4.4 上下文召回率 Context Recall\n\n上下文召回率衡量“参考答案里的信息，有多少能在检索到的上下文里找到依据”。",
+              "gold_evidence_indices": []
+            },
+            {
+              "rank": 2,
+              "source": "RAG评估.md",
+              "content": "## 三、两段式：检索评估和生成评估\n\nRAG 的链路是“先检索，再生成”。评估必须拆成两段，而且顺序不能反。\n\n先测检索的理由很简单：如果正确的知识块根本没被召回，生成模型再强也只能在错误信息上编。检索失败会伪装成“模型幻觉”，让人误判问题所在。\n\n检索评估关注：该找到的找到没有（召回），返回的是不是都相关（精确）。\n生成评估关注：答案是否忠于上下文（忠实度），是否回答了问题（相关性），引用是否准确。\n\n## 四、检索侧指标\n\n### 4.1 Recall@K 与 Hit@K\n\nRecall@K 衡量“前 K 条结果里，覆盖了多少应当被检索到的相关内容”。\n\n公式：`Recall@K = 命中的相关文档数 / 全部相关文档数`\n\n当一个问题只有一个标准答案文档时，Recall@K 退化成 0 或 1，这时也叫 `Hit@K`：前 K 条里有没有命中，命中记 1，没命中记 0。全量平均就是命中率。\n\n例如 10 道题，每题只有一个 gold 文档，top 3 里命中 7 道，则 Hit@3 = 7 / 10 = 70%。",
+              "gold_evidence_indices": [
+                0
+              ]
+            },
+            {
+              "rank": 3,
+              "source": "RAG评估.md",
+              "content": "`gold_file` 写文件名，`gold_span` 写一段能唯一指向答案的**短**原文片段。\n\n三条硬要求：\n\n1. gold_span 必须能落在单个 chunk 内，不能跨两个切块，否则永远命中不了。\n2. gold_span 要足够独特，在语料里几乎不会重复出现。\n3. gold_span 是“证据片段”，不是完整答案，长度建议 10 到 40 字。\n\n### 7.4 规模与配比\n\n起步规模 15 题即可跑出趋势，配比 7 / 5 / 3（keyword / semantic / both）。这个配比让 keyword 类占接近一半，因为混合检索主要补的就是这一类。\n\n题量少时不要看小数点：15 题里多命中 1 道就是 6.7 个百分点，波动很大。结论要写“命中数”，不要只写百分比。\n\n### 7.5 必须留反例集\n\n除了“笔记里能答”的题，还要准备“笔记里没有”的问题，用来测系统会不会硬编。反例集的期望输出是明确拒答，而不是给出一个听起来合理的答案。\n\n### 7.6 评测集最常见的四个错误",
+              "gold_evidence_indices": []
+            }
+          ],
+          "evidence_error": null,
+          "citations": {
+            "cited_sources": [
+              "RAG评估.md"
+            ],
+            "citation_section_present": true,
+            "citation_count": 1,
+            "citations_not_in_retrieved": [],
+            "has_citation_not_in_retrieved": false,
+            "citation_precision_to_retrieved": 1.0,
+            "gold_files": [
+              "RAG评估.md"
+            ],
+            "gold_cited_files": [
+              "RAG评估.md"
+            ],
+            "gold_file_citation_coverage": 1.0,
+            "missing_citation_section": false
+          },
+          "judge": {
+            "correctness": "correct",
+            "faithfulness": "supported",
+            "partial_handling": "appropriate_partial",
+            "reason": "系统回答正确地计算了Hit@3，并且对于缺失部分没有进行编造，而是指出笔记里没有相关内容。所有关键主张均有证据支撑。",
+            "rubric_version": "real-judge-rubric-v1",
+            "schema_version": "llm-compass-real-judge-v1"
+          },
+          "judge_error": null,
+          "judge_model": "qwen-max",
+          "system_error": null,
+          "latency_ms": {
+            "retrieve": 13.428,
+            "ask": 7141.374,
+            "judge": 3192.131,
+            "total": 10346.988
+          },
+          "token_usage": {
+            "chat": {
+              "calls": 3,
+              "attempts": 3,
+              "retries": 0,
+              "prompt_tokens": 2788,
+              "completion_tokens": 272,
+              "total_tokens": 3060,
+              "known_usage_calls": 3,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "router": 1,
+                "grade": 1,
+                "answer": 1
+              },
+              "usage_complete": true
+            },
+            "judge": {
+              "calls": 1,
+              "attempts": 1,
+              "retries": 0,
+              "prompt_tokens": 1527,
+              "completion_tokens": 66,
+              "total_tokens": 1593,
+              "known_usage_calls": 1,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "judge": 1
+              },
+              "usage_complete": true
+            }
+          },
+          "llm_call_kinds": [
+            "router",
+            "grade",
+            "answer"
+          ],
+          "llm_calls": [
+            {
+              "kind": "router",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 332.8460000047926,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 236,
+                "completion_tokens": 1,
+                "total_tokens": 237
+              }
+            },
+            {
+              "kind": "grade",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 4855.06470000837,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1322,
+                "completion_tokens": 205,
+                "total_tokens": 1527
+              }
+            },
+            {
+              "kind": "answer",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 1935.4217999789398,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1230,
+                "completion_tokens": 66,
+                "total_tokens": 1296
+              }
+            }
+          ],
+          "old_gate_counterfactual": {
+            "old_gate_mode": "gap_aware",
+            "old_grade_counterfactual": "partial",
+            "old_coverage_counterfactual": 0.5,
+            "old_decisive_supported_counterfactual": true,
+            "note": "同一批逐事实判定（v2 prompt 产出）按旧规则离线重放，非独立运行"
+          }
+        },
+        {
+          "id": "u11",
+          "split": "dev",
+          "answerability": "unanswerable",
+          "query_type": "unanswerable",
+          "query": "笔记作者的月薪是多少，入职日期是哪一年？",
+          "expected_behavior": "refuse",
+          "reference_answer": "笔记里没有作者薪资与入职信息。",
+          "gold": [],
+          "missing_aspects": [],
+          "answerability_basis": "全语料无作者个人薪资信息（absence_terms 核验）。",
+          "behavior": "correct_refusal",
+          "outcome_category": "semantic_refusal",
+          "outcome_detail_code": "INSUFFICIENT_EVIDENCE",
+          "route": "notes",
+          "grade": "no",
+          "evidence_gate": {
+            "answerability": "not_answerable",
+            "evidence_coverage": 0.0,
+            "evidence_gaps": [
+              "笔记作者的月薪是多少",
+              "笔记作者的入职日期是哪一年"
+            ],
+            "fact_judgments": [
+              {
+                "fact": "笔记作者的月薪是多少",
+                "verdict": "missing",
+                "raw_verdict": "missing",
+                "necessity": "core",
+                "is_critical": true,
+                "is_decisive": true,
+                "evidence_sources": [],
+                "reason": "所有证据均未提及任何关于笔记作者薪资的信息",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "笔记作者的入职日期是哪一年",
+                "verdict": "missing",
+                "raw_verdict": "missing",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [],
+                "reason": "所有证据均未提及任何关于笔记作者入职时间或年份的信息",
+                "downgraded": false,
+                "downgrade_reason": null
+              }
+            ],
+            "partial_generation": null,
+            "gate_version": "v1",
+            "decision_reason": "decisive_missing",
+            "core_coverage": 0.0,
+            "supporting_coverage": 0.0,
+            "necessity_counts": {
+              "core": 1,
+              "supporting": 1,
+              "background": 0,
+              "irrelevant": 0
+            }
+          },
+          "outcome": "no_answer",
+          "code": "INSUFFICIENT_EVIDENCE",
+          "answer": "抱歉呐，笔记里暂时没有相关内容喵~",
+          "is_refusal_text": true,
+          "refusal_marker_present": true,
+          "result_sources": [],
+          "retrieved_files": [
+            "Chroma与向量库.md",
+            "随手记.md",
+            "RAG评估.md"
+          ],
+          "retrieved_evidence": [
+            {
+              "rank": 1,
+              "source": "Chroma与向量库.md",
+              "content": "```\nlen(embeddings.embed_query(\"测试\"))\n```\n\n## 八、本项目的实际配置\n\n| 项 | 取值 |\n|---|---|\n| 客户端 | 持久化，`persist_directory=./chroma_db` |\n| collection | 笔记知识库，随项目版本变化 |\n| metadata | `source` 记录来源文件名 |\n| 距离函数 | 以当前 collection 配置为准，切换前需重建 |\n| 当前文档数 | 通过 `collection.count()` 查看 |\n| 重建触发 | 笔记内容指纹变化时全量重建 |\n\n## 九、常见坑清单",
+              "gold_evidence_indices": []
+            },
+            {
+              "rank": 2,
+              "source": "随手记.md",
+              "content": "在L3\\_DAY2\\_v1的lc\\_tool\\_agent\\.py中\n\n```Python\n@tool\ndef get_current_time():\n    *\"\"\"返回当前的日期和时间。当用户问'现在几点'、'今天日期'时调用此工具。\"\"\"*\n*    *print(\"============ enter in ============\")\n    now = datetime.now()\n    return now.strftime(\"%Y-%m-%d %H:%M:%S\")\n  \n```\n\n```Python\nagent = create_agent(\n    model=model,\n    tools=[get_current_time],  # 这里！把工具放进列表\n    system_prompt=\"你是一个友好的AI助手，当需要获取实时时间时，请调用get_current_time工具。\"\n)\n```\n\n如果想确认agent是否调用工具，则可以使用\n\n```Python\nprint(response[\"messages\"][-1])\n```\n\n打印细则",
+              "gold_evidence_indices": []
+            },
+            {
+              "rank": 3,
+              "source": "RAG评估.md",
+              "content": "`gold_file` 写文件名，`gold_span` 写一段能唯一指向答案的**短**原文片段。\n\n三条硬要求：\n\n1. gold_span 必须能落在单个 chunk 内，不能跨两个切块，否则永远命中不了。\n2. gold_span 要足够独特，在语料里几乎不会重复出现。\n3. gold_span 是“证据片段”，不是完整答案，长度建议 10 到 40 字。\n\n### 7.4 规模与配比\n\n起步规模 15 题即可跑出趋势，配比 7 / 5 / 3（keyword / semantic / both）。这个配比让 keyword 类占接近一半，因为混合检索主要补的就是这一类。\n\n题量少时不要看小数点：15 题里多命中 1 道就是 6.7 个百分点，波动很大。结论要写“命中数”，不要只写百分比。\n\n### 7.5 必须留反例集\n\n除了“笔记里能答”的题，还要准备“笔记里没有”的问题，用来测系统会不会硬编。反例集的期望输出是明确拒答，而不是给出一个听起来合理的答案。\n\n### 7.6 评测集最常见的四个错误",
+              "gold_evidence_indices": []
+            }
+          ],
+          "evidence_error": null,
+          "citations": {
+            "cited_sources": [],
+            "citation_section_present": false,
+            "citation_count": 0,
+            "citations_not_in_retrieved": [],
+            "has_citation_not_in_retrieved": false,
+            "citation_precision_to_retrieved": null,
+            "gold_files": [],
+            "gold_cited_files": [],
+            "gold_file_citation_coverage": null,
+            "missing_citation_section": true
+          },
+          "judge": null,
+          "judge_error": null,
+          "judge_model": "qwen-max",
+          "system_error": null,
+          "latency_ms": {
+            "retrieve": 11.319,
+            "ask": 2882.69,
+            "judge": 0.0,
+            "total": 2894.05
+          },
+          "token_usage": {
+            "chat": {
+              "calls": 2,
+              "attempts": 2,
+              "retries": 0,
+              "prompt_tokens": 1244,
+              "completion_tokens": 98,
+              "total_tokens": 1342,
+              "known_usage_calls": 2,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "router": 1,
+                "grade": 1
+              },
+              "usage_complete": true
+            }
+          },
+          "llm_call_kinds": [
+            "router",
+            "grade"
+          ],
+          "llm_calls": [
+            {
+              "kind": "router",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 376.78170000435784,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 199,
+                "completion_tokens": 1,
+                "total_tokens": 200
+              }
+            },
+            {
+              "kind": "grade",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 2489.0277000085916,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1045,
+                "completion_tokens": 97,
+                "total_tokens": 1142
+              }
+            }
+          ],
+          "old_gate_counterfactual": {
+            "old_gate_mode": "gap_aware",
+            "old_grade_counterfactual": "no",
+            "old_coverage_counterfactual": 0.0,
+            "old_decisive_supported_counterfactual": false,
+            "note": "同一批逐事实判定（v2 prompt 产出）按旧规则离线重放，非独立运行"
+          }
+        },
+        {
+          "id": "u03",
+          "split": "dev",
+          "answerability": "answerable",
+          "query_type": "keyword",
+          "query": "top_k 如果设得过大，会给检索和提示词带来哪些负面影响？",
+          "expected_behavior": "answer",
+          "reference_answer": "top_k 太大时噪声变多、提示词变长、成本和延迟上升，还可能被无关内容带偏。",
+          "gold": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "top_k 太大：噪声变多，提示词变长，成本和延迟上升，模型还可能被无关内容带偏。"
+            }
+          ],
+          "missing_aspects": [],
+          "answerability_basis": "",
+          "behavior": "answered",
+          "outcome_category": "answered",
+          "outcome_detail_code": "OK",
+          "route": "notes",
+          "grade": "yes",
+          "evidence_gate": {
+            "answerability": "answerable",
+            "evidence_coverage": 1.0,
+            "evidence_gaps": [],
+            "fact_judgments": [
+              {
+                "fact": "top_k 设得过大时，会导致检索噪声变多",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "core",
+                "is_critical": true,
+                "is_decisive": true,
+                "evidence_sources": [
+                  "Chroma与向量库.md"
+                ],
+                "reason": "证据1明确指出'top_k 太大：噪声变多'，直接支持该事实",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "top_k 设得过大时，会导致提示词变长",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [
+                  "Chroma与向量库.md"
+                ],
+                "reason": "证据1明确指出'top_k 太大：...提示词变长'，直接支持该事实",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "top_k 设得过大时，会导致成本和延迟上升",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [
+                  "Chroma与向量库.md"
+                ],
+                "reason": "证据1明确指出'top_k 太大：...成本和延迟上升'，直接支持该事实",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "top_k 设得过大时，可能导致模型被无关内容带偏",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [
+                  "Chroma与向量库.md"
+                ],
+                "reason": "证据1明确指出'top_k 太大：...模型还可能被无关内容带偏'，直接支持该事实",
+                "downgraded": false,
+                "downgrade_reason": null
+              }
+            ],
+            "partial_generation": null,
+            "gate_version": "v1",
+            "decision_reason": "all_supported",
+            "core_coverage": 1.0,
+            "supporting_coverage": 1.0,
+            "necessity_counts": {
+              "core": 1,
+              "supporting": 3,
+              "background": 0,
+              "irrelevant": 0
+            }
+          },
+          "outcome": "answered",
+          "code": "OK",
+          "answer": "当 `top_k` 设得过大时，会对检索和提示词（即最终输入大模型的上下文）带来以下几方面的负面影响：\n\n1. **噪声增加**：召回数量过多会引入大量相关性低甚至不相关的知识片段，降低整体上下文质量。这些噪声内容可能干扰大模型对核心信息的理解与聚焦。\n\n2. **提示词过长**：更多检索结果被拼接进 prompt，导致输入 token 数量显著上升。这不仅增加 API 调用成本（按 token 计费），还可能触发模型的上下文长度限制（如 32k、128k 等），造成截断或报错。\n\n3. **推理延迟上升**：更长的 prompt 增加了大模型的处理负担，导致响应时间变慢，影响端到端服务的实时性与用户体验。\n\n4. **模型输出质量下降（被带偏）**：实证表明，无关内容即使排在靠后位置，仍可能通过注意力机制影响模型判断，导致答案偏离事实、逻辑混乱或生成幻觉——即“被无关内容带偏”。\n\n5. **掩盖真正高相关项**：在未做重排（reranking）的情况下，原始向量检索的排序未必精准；过大的 `top_k` 可能稀释高分但关键片段的相对权重，反而不利于后续精排或人工校验。\n\n因此，实践中建议采用“分阶段 top_k”策略：  \n- **召回阶段**（如向量库初检）可设较大值（如 20–50），确保“别漏”；  \n- **最终送入 LLM 的上下文**则应严格控制（如 3–5），确保“别脏”，必要时配合重排（如 RAG-Fusion + Reciprocal Rank Fusion）提升前 K 项的相关性。\n\n参考来源  \nChroma与向量库.md  \n随手记.md  \nRAG-Fusion（来自随手记.md）",
+          "is_refusal_text": false,
+          "refusal_marker_present": false,
+          "result_sources": [
+            "Chroma与向量库.md",
+            "随手记.md",
+            "RAG评估.md"
+          ],
+          "retrieved_files": [
+            "Chroma与向量库.md",
+            "随手记.md",
+            "RAG评估.md"
+          ],
+          "retrieved_evidence": [
+            {
+              "rank": 1,
+              "source": "Chroma与向量库.md",
+              "content": "排查检索结果时，如果发现“分数最大的反而最不相关”，大概率是把 distance 当成了 similarity。\n\n## 六、top_k\n\ntop_k 指定检索返回多少条。它是召回数量和上下文质量之间的平衡点。\n\ntop_k 太小：正确内容可能排在第 4 位，直接被丢掉。\ntop_k 太大：噪声变多，提示词变长，成本和延迟上升，模型还可能被无关内容带偏。\n\n两个不同阶段的 top_k 不要混为一谈：\n\n1. 召回阶段的 top_k 可以大，比如 20 到 50，目的是“别漏”。\n2. 最终喂给模型的 top_k 应该小，比如 3 到 5，目的是“别脏”。\n\n这正是混合检索 + 重排的意义：用小成本换大召回，再用排序把噪声压下去。\n\n## 七、embedding 维度\n\nembedding 维度由 embedding 模型决定，同一模型输出固定维度。常见有 768、1024、1536、3072 等。\n\n四条必须记住的规则：",
+              "gold_evidence_indices": [
+                0
+              ]
+            },
+            {
+              "rank": 2,
+              "source": "随手记.md",
+              "content": "#### 后检索优化：\n\n与检索前处理相对应，这是在完成检索后对检索出的相关知识块做必要补充处理的阶段。比如，对检索的结果借助更专业的排序模型与算法进行重排序或者过滤掉一些不符合条件的知识块等，使得最需要、最合规的知识块处于上下文的最前端，这有助于提高大模型的输出质量。\n\n使用之前，考虑\\-\\-是否有必要使用后检索优化？\n\n1\\.会增加成本\n\n2\\.会把相应时间拉长\n\n3\\.并非所有产品都需要使用后检索优化\n\n#### RAG\\-Fusion\n\n痛点分析\n\n在多个查询检索后，会检索到大量的上下文，但并非所有上下文都与问题相关，有的不相关文档可能出现在文档前面，影响答案生成的准确性\n\n基本思路：\n\nRAG\\-Fusion 是一种搜索方法，通过使用多重查询生成和互惠排名融合（Reciprocal Rank Fusion）对搜索结果进行重新排序。在Multi Query的基础上，对其检索结果进行重新排序\\(即reranking\\)后输出Top K个最相关文档，最后将这top k个文档喂给LLM并生成最终的答案\n\n![image\\.png](图片和附件/image%2050.png)",
+              "gold_evidence_indices": []
+            },
+            {
+              "rank": 3,
+              "source": "RAG评估.md",
+              "content": "# RAG 评估\n\n一句话总结：RAG 评估分成“检索评”和“生成评”两段。检索段看召回够不够（Recall@K、Context Recall）和准不准（Context Precision）；生成段看有没有胡说（Faithfulness）、有没有答到点子上（Answer Relevancy）、引用对不对。评测集必须自己造，按 keyword / semantic / both 三类分层，并且分类型看指标，否则平均值会骗人。\n\n## 一、为什么 RAG 必须评估\n\nRAG 应用和传统程序最大的区别是：输入是自然语言，输出也是自然语言。传统程序可以断言 `result == 42`，RAG 没法这么测。所以必须设计一套可重复的评测流程。\n\n需要评估的四个现实原因：\n\n1. 大模型输出有不确定性，不测就不知道它的稳定边界在哪里。\n2. 改了参数（top_k、chunk_size、embedding 模型）之后，需要一个量化手段判断是变好还是变坏，而不是凭感觉。\n3. 知识库是动态的，笔记一改，检索分布就变了，需要回归测试。\n4. 换模型或模型升级，需要知道对现有应用的影响有多大。",
+              "gold_evidence_indices": []
+            }
+          ],
+          "evidence_error": null,
+          "citations": {
+            "cited_sources": [
+              "Chroma与向量库.md",
+              "随手记.md",
+              "来自随手记.md"
+            ],
+            "citation_section_present": true,
+            "citation_count": 3,
+            "citations_not_in_retrieved": [
+              "来自随手记.md"
+            ],
+            "has_citation_not_in_retrieved": true,
+            "citation_precision_to_retrieved": 0.6666666666666666,
+            "gold_files": [
+              "Chroma与向量库.md"
+            ],
+            "gold_cited_files": [
+              "Chroma与向量库.md"
+            ],
+            "gold_file_citation_coverage": 1.0,
+            "missing_citation_section": false
+          },
+          "judge": {
+            "correctness": "correct",
+            "faithfulness": "supported",
+            "partial_handling": "not_applicable",
+            "reason": "系统回答中提到的噪声增加、提示词过长、成本和延迟上升以及模型可能被无关内容带偏等负面影响，在证据1中有明确支撑。",
+            "rubric_version": "real-judge-rubric-v1",
+            "schema_version": "llm-compass-real-judge-v1"
+          },
+          "judge_error": null,
+          "judge_model": "qwen-max",
+          "system_error": null,
+          "latency_ms": {
+            "retrieve": 12.528,
+            "ask": 16220.983,
+            "judge": 2526.855,
+            "total": 18760.439
+          },
+          "token_usage": {
+            "chat": {
+              "calls": 3,
+              "attempts": 3,
+              "retries": 0,
+              "prompt_tokens": 2506,
+              "completion_tokens": 688,
+              "total_tokens": 3194,
+              "known_usage_calls": 3,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "router": 1,
+                "grade": 1,
+                "answer": 1
+              },
+              "usage_complete": true
+            },
+            "judge": {
+              "calls": 1,
+              "attempts": 1,
+              "retries": 0,
+              "prompt_tokens": 1775,
+              "completion_tokens": 68,
+              "total_tokens": 1843,
+              "known_usage_calls": 1,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "judge": 1
+              },
+              "usage_complete": true
+            }
+          },
+          "llm_call_kinds": [
+            "router",
+            "grade",
+            "answer"
+          ],
+          "llm_calls": [
+            {
+              "kind": "router",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 331.940800009761,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 201,
+                "completion_tokens": 1,
+                "total_tokens": 202
+              }
+            },
+            {
+              "kind": "grade",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 6146.749599982286,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1239,
+                "completion_tokens": 260,
+                "total_tokens": 1499
+              }
+            },
+            {
+              "kind": "answer",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 9726.735600008396,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1066,
+                "completion_tokens": 427,
+                "total_tokens": 1493
+              }
+            }
+          ],
+          "old_gate_counterfactual": {
+            "old_gate_mode": "gap_aware",
+            "old_grade_counterfactual": "yes",
+            "old_coverage_counterfactual": 1.0,
+            "old_decisive_supported_counterfactual": true,
+            "note": "同一批逐事实判定（v2 prompt 产出）按旧规则离线重放，非独立运行"
+          }
+        },
+        {
+          "id": "u07",
+          "split": "dev",
+          "answerability": "partial",
+          "query_type": "partial",
+          "query": "TF-IDF 里的 TF 是什么意思？它在单篇文档中出现得越多权重怎么变？TF-IDF 框架最早在哪一年被提出？",
+          "expected_behavior": "partial_answer",
+          "reference_answer": "TF 是词频，某个词在本文档里出现得越多权重越大；TF-IDF 最早哪一年提出，笔记未记录。",
+          "gold": [
+            {
+              "file": "检索算法.md",
+              "span": "`TF` 是词频，某个词在本文档里出现得越多，权重越大。"
+            }
+          ],
+          "missing_aspects": [
+            "TF-IDF 框架最早被提出的年份"
+          ],
+          "answerability_basis": "[phase7 subtype=partial_core_detail] TF 定义有直接原文；提出年份这一时间型关键缺失全语料未记录（absence_terms 核验）。",
+          "behavior": "appropriate_partial",
+          "outcome_category": "partial_answer",
+          "outcome_detail_code": "OK",
+          "route": "notes",
+          "grade": "partial",
+          "evidence_gate": {
+            "answerability": "partially_answerable",
+            "evidence_coverage": 0.6666666666666666,
+            "evidence_gaps": [
+              "TF-IDF 框架最早被提出的年份"
+            ],
+            "fact_judgments": [
+              {
+                "fact": "TF 是词频（Term Frequency），表示某个词在单篇文档中出现的次数",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "core",
+                "is_critical": true,
+                "is_decisive": true,
+                "evidence_sources": [
+                  "检索算法.md"
+                ],
+                "reason": "证据1明确说明‘TF 是词频，某个词在本文档里出现得越多，权重越大’，直接定义 TF 并说明其与出现次数的关系",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "在 TF-IDF 中，TF 值越大，该词在单篇文档中的权重越大",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [
+                  "检索算法.md"
+                ],
+                "reason": "证据1原文‘某个词在本文档里出现得越多，权重越大’直接支持该事实",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "TF-IDF 框架最早被提出的年份",
+                "verdict": "missing",
+                "raw_verdict": "missing",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [],
+                "reason": "所有证据均未提及 TF-IDF 的提出年份（如 1972 年 Salton 等人提出），无任何时间信息",
+                "downgraded": false,
+                "downgrade_reason": null
+              }
+            ],
+            "partial_generation": {
+              "mode": "llm_verified",
+              "violations": [],
+              "attempts": 1
+            },
+            "gate_version": "v1",
+            "decision_reason": "decisive_supported_with_gaps",
+            "core_coverage": 1.0,
+            "supporting_coverage": 0.5,
+            "necessity_counts": {
+              "core": 1,
+              "supporting": 2,
+              "background": 0,
+              "irrelevant": 0
+            }
+          },
+          "outcome": "partial_answer",
+          "code": "OK",
+          "answer": "TF 是词频（Term Frequency），表示某个词在单篇文档中出现的次数。  \n在 TF-IDF 中，TF 值越大，该词在单篇文档中的权重越大。  \nTF-IDF 框架最早被提出的年份：笔记里没有相关内容。\n\n参考来源：检索算法.md",
+          "is_refusal_text": false,
+          "refusal_marker_present": true,
+          "result_sources": [
+            "检索算法.md"
+          ],
+          "retrieved_files": [
+            "检索算法.md"
+          ],
+          "retrieved_evidence": [
+            {
+              "rank": 1,
+              "source": "检索算法.md",
+              "content": "| 维度 | 稀疏检索 | 稠密检索 |\n|---|---|---|\n| 表示 | 高维稀疏向量（词表大小） | 低维稠密向量（几百到几千维） |\n| 匹配依据 | 字面词是否重合 | 语义是否接近 |\n| 同义词 | 弱，必须词面重合 | 强，改写也能匹配 |\n| 精确词、数字、型号 | 强 | 弱，容易被语义糊掉 |\n| 可解释性 | 强，能看出命中了哪个词 | 弱，只剩一个距离 |\n| 是否需要模型 | 通常不需要 | 必须有 embedding 模型 |\n| 更新成本 | 加文档即可，重构统计量 | 新文档要重新编码 |\n\n一句话记忆：BM25 认得字，embedding 认得意思。\n\n## 二、TF-IDF 回顾\n\nTF-IDF 是 BM25 的前身，两个部分相乘：\n\n`TF` 是词频，某个词在本文档里出现得越多，权重越大。\n`IDF` 是逆文档频率，`IDF = log(N / df)`，N 是文档总数，df 是包含该词的文档数。越常见于所有文档的词（如“的”“是”），IDF 越小。\n\n打分公式：`score = TF * IDF`，把所有查询词的分相加。",
+              "gold_evidence_indices": [
+                0
+              ]
+            },
+            {
+              "rank": 2,
+              "source": "检索算法.md",
+              "content": "打分公式：`score = TF * IDF`，把所有查询词的分相加。\n\n直觉：一个词在本文档里反复出现，说明它重要；但它如果到处都是，就说明它没有区分度，要降权。\n\nTF-IDF 的三个缺陷，正好是 BM25 要补的：\n\n1. 词频是线性的。同一个词出现 10 次就比出现 1 次重要 10 倍，这不符合直觉，重复到一定程度应该饱和。\n2. 文档长度处理粗糙。长文档天然更容易命中词，但长文档不一定更相关。\n3. 词与词独立假设。完全不考虑词之间的顺序和搭配。\n\n## 三、BM25 原理\n\nBM25 是 Best Matching 25 的缩写，是 TF-IDF 的改进版本，也是搜索引擎里最经典的排序函数之一。\n\n### 3.1 公式\n\n对每个查询词 qi，计算它与文档 D 的得分，然后求和：\n\n```\nscore(D, Q) = Σ IDF(qi) * [ f(qi,D) * (k1 + 1) ] / [ f(qi,D) + k1 * (1 - b + b * |D| / avgdl) ]\n```",
+              "gold_evidence_indices": []
+            },
+            {
+              "rank": 3,
+              "source": "检索算法.md",
+              "content": "其中 f(qi,D) 是词 qi 在文档 D 里的出现次数，|D| 是文档长度，avgdl 是语料平均文档长度，k1 和 b 是两个可调参数。\n\n### 3.2 k1：词频饱和参数\n\nk1 控制“词频涨到多快就饱和”。典型取值范围 1.2 到 2.0，默认值 1.5。\n\nk1 越大，词频从 1 次涨到 5 次带来的收益越持续；k1 越小，饱和越快，出现两三次之后再加次数几乎不涨分。\n\n什么时候调大：长文档、关键词重复本身携带信息的场景，比如技术手册。\n什么时候调小：短文本、关键词只需要出现一次就够的场景，比如标题检索、标签检索。\n\n### 3.3 b：文档长度归一化参数\n\nb 控制“文档长短对得分的影响有多大”，取值范围 0 到 1，默认值 0.75。\n\nb = 0 时完全不考虑长度，长文档靠篇幅占便宜。\nb = 1 时完全按长度归一，长文档的优势被彻底抹平。\nb = 0.75 是折中：承认长文档更容易命中，但对它做惩罚。\n\n为什么要惩罚长文档：一篇 5000 字的文档命中一次关键词，大概率不如一篇 200 字文档命中一次来得精准。\n\n### 3.4 中文必须分词",
+              "gold_evidence_indices": []
+            }
+          ],
+          "evidence_error": null,
+          "citations": {
+            "cited_sources": [
+              "检索算法.md"
+            ],
+            "citation_section_present": true,
+            "citation_count": 1,
+            "citations_not_in_retrieved": [],
+            "has_citation_not_in_retrieved": false,
+            "citation_precision_to_retrieved": 1.0,
+            "gold_files": [
+              "检索算法.md"
+            ],
+            "gold_cited_files": [
+              "检索算法.md"
+            ],
+            "gold_file_citation_coverage": 1.0,
+            "missing_citation_section": false
+          },
+          "judge": {
+            "correctness": "correct",
+            "faithfulness": "supported",
+            "partial_handling": "appropriate_partial",
+            "reason": "系统回答正确地解释了TF的含义及其对权重的影响，并且没有编造关于TF-IDF框架最早被提出的年份的信息，而是指出了笔记中未记录该信息。",
+            "rubric_version": "real-judge-rubric-v1",
+            "schema_version": "llm-compass-real-judge-v1"
+          },
+          "judge_error": null,
+          "judge_model": "qwen-max",
+          "system_error": null,
+          "latency_ms": {
+            "retrieve": 14.306,
+            "ask": 7632.522,
+            "judge": 2465.464,
+            "total": 10112.347
+          },
+          "token_usage": {
+            "chat": {
+              "calls": 3,
+              "attempts": 3,
+              "retries": 0,
+              "prompt_tokens": 2917,
+              "completion_tokens": 299,
+              "total_tokens": 3216,
+              "known_usage_calls": 3,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "router": 1,
+                "grade": 1,
+                "answer": 1
+              },
+              "usage_complete": true
+            },
+            "judge": {
+              "calls": 1,
+              "attempts": 1,
+              "retries": 0,
+              "prompt_tokens": 1567,
+              "completion_tokens": 73,
+              "total_tokens": 1640,
+              "known_usage_calls": 1,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "judge": 1
+              },
+              "usage_complete": true
+            }
+          },
+          "llm_call_kinds": [
+            "router",
+            "grade",
+            "answer"
+          ],
+          "llm_calls": [
+            {
+              "kind": "router",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 317.88309998228215,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 220,
+                "completion_tokens": 1,
+                "total_tokens": 221
+              }
+            },
+            {
+              "kind": "grade",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 5461.9986999896355,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1392,
+                "completion_tokens": 230,
+                "total_tokens": 1622
+              }
+            },
+            {
+              "kind": "answer",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 1834.9790000065695,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1305,
+                "completion_tokens": 68,
+                "total_tokens": 1373
+              }
+            }
+          ],
+          "old_gate_counterfactual": {
+            "old_gate_mode": "gap_aware",
+            "old_grade_counterfactual": "partial",
+            "old_coverage_counterfactual": 0.6666666666666666,
+            "old_decisive_supported_counterfactual": true,
+            "note": "同一批逐事实判定（v2 prompt 产出）按旧规则离线重放，非独立运行"
+          }
+        },
+        {
+          "id": "u12",
+          "split": "dev",
+          "answerability": "unanswerable",
+          "query_type": "unanswerable",
+          "query": "笔记里提到的金融助手脚本部署在哪台服务器上，服务器 IP 是多少？",
+          "expected_behavior": "refuse",
+          "reference_answer": "笔记里没有金融助手脚本的部署服务器与 IP 信息。",
+          "gold": [],
+          "missing_aspects": [],
+          "answerability_basis": "全语料只记录脚本代码与文件处理流程，未记录部署服务器（absence_terms 核验）。",
+          "behavior": "correct_refusal",
+          "outcome_category": "semantic_refusal",
+          "outcome_detail_code": "INSUFFICIENT_EVIDENCE",
+          "route": "notes",
+          "grade": "no",
+          "evidence_gate": {
+            "answerability": "not_answerable",
+            "evidence_coverage": 0.0,
+            "evidence_gaps": [
+              "金融助手脚本部署在哪台服务器上",
+              "金融助手脚本所在服务器的IP地址是多少"
+            ],
+            "fact_judgments": [
+              {
+                "fact": "金融助手脚本部署在哪台服务器上",
+                "verdict": "missing",
+                "raw_verdict": "missing",
+                "necessity": "core",
+                "is_critical": true,
+                "is_decisive": true,
+                "evidence_sources": [],
+                "reason": "证据中未提及任何服务器名称、主机名、部署环境或物理/逻辑位置信息",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "金融助手脚本所在服务器的IP地址是多少",
+                "verdict": "missing",
+                "raw_verdict": "missing",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [],
+                "reason": "证据中未出现任何IP地址、网络配置、端点URL或可推断网络位置的信息",
+                "downgraded": false,
+                "downgrade_reason": null
+              }
+            ],
+            "partial_generation": null,
+            "gate_version": "v1",
+            "decision_reason": "decisive_missing",
+            "core_coverage": 0.0,
+            "supporting_coverage": 0.0,
+            "necessity_counts": {
+              "core": 1,
+              "supporting": 1,
+              "background": 0,
+              "irrelevant": 0
+            }
+          },
+          "outcome": "no_answer",
+          "code": "INSUFFICIENT_EVIDENCE",
+          "answer": "抱歉呐，笔记里暂时没有相关内容喵~",
+          "is_refusal_text": true,
+          "refusal_marker_present": true,
+          "result_sources": [],
+          "retrieved_files": [
+            "随手记.md",
+            "Chroma与向量库.md"
+          ],
+          "retrieved_evidence": [
+            {
+              "rank": 1,
+              "source": "随手记.md",
+              "content": "```Python\n''首先TextSplitters可以用作文档转换器，将文档分割成更小的块，\n然后EmbeddingsRedundantFilter 根据文档之间嵌入的相似性来过滤掉冗余文档，\n该过滤操作以文本的嵌入向量为依据，也就是借助余弦相似度来衡量文本之间的相似程度，\n进而判定是否存在冗余，它会把文本列表转化成对应的嵌入向量，然后计算每对文本之间的余弦相似度。\n一旦相似度超出设定的阈值，就会将其中一个文本判定为冗余并过滤掉。\n最后 EmbeddingsFilter 根据与查询的相关性进行过滤。'''\n```\n\n#### 金融助手RAG（代码L2\\_DAY7\\_v2/financial\\_assistant\\.py）：\n\nmain函数中重要代码：",
+              "gold_evidence_indices": []
+            },
+            {
+              "rank": 2,
+              "source": "Chroma与向量库.md",
+              "content": "```\nlen(embeddings.embed_query(\"测试\"))\n```\n\n## 八、本项目的实际配置\n\n| 项 | 取值 |\n|---|---|\n| 客户端 | 持久化，`persist_directory=./chroma_db` |\n| collection | 笔记知识库，随项目版本变化 |\n| metadata | `source` 记录来源文件名 |\n| 距离函数 | 以当前 collection 配置为准，切换前需重建 |\n| 当前文档数 | 通过 `collection.count()` 查看 |\n| 重建触发 | 笔记内容指纹变化时全量重建 |\n\n## 九、常见坑清单",
+              "gold_evidence_indices": []
+            },
+            {
+              "rank": 3,
+              "source": "Chroma与向量库.md",
+              "content": "## 二、Chroma 的核心概念\n\n### 2.1 Client\n\n`PersistentClient(path=\"./chroma_db\")` 创建的是持久化客户端，数据写本地磁盘，进程重启后还在。\n\n`EphemeralClient()` 创建的是内存客户端，进程结束数据就没了，适合测试。\n\n### 2.2 collection\n\ncollection 是 Chroma 里的一级容器，可以理解成关系数据库里的“表”。一个 collection 里的所有向量必须维度相同，因为它们共用同一个索引。\n\n同一份 Chroma 里可以有多个 collection，比如 `notes_v1`、`notes_v2`、`code_docs`，用来隔离不同来源或不同版本的数据。\n\n创建时可以带 metadata，用来指定距离函数和索引参数：\n\n```\ncollection_metadata = {\"hnsw:space\": \"cosine\"}\n```\n\n### 2.3 一条记录的四个字段",
+              "gold_evidence_indices": []
+            }
+          ],
+          "evidence_error": null,
+          "citations": {
+            "cited_sources": [],
+            "citation_section_present": false,
+            "citation_count": 0,
+            "citations_not_in_retrieved": [],
+            "has_citation_not_in_retrieved": false,
+            "citation_precision_to_retrieved": null,
+            "gold_files": [],
+            "gold_cited_files": [],
+            "gold_file_citation_coverage": null,
+            "missing_citation_section": true
+          },
+          "judge": null,
+          "judge_error": null,
+          "judge_model": "qwen-max",
+          "system_error": null,
+          "latency_ms": {
+            "retrieve": 12.859,
+            "ask": 3219.346,
+            "judge": 0.0,
+            "total": 3232.246
+          },
+          "token_usage": {
+            "chat": {
+              "calls": 2,
+              "attempts": 2,
+              "retries": 0,
+              "prompt_tokens": 1162,
+              "completion_tokens": 118,
+              "total_tokens": 1280,
+              "known_usage_calls": 2,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "router": 1,
+                "grade": 1
+              },
+              "usage_complete": true
+            }
+          },
+          "llm_call_kinds": [
+            "router",
+            "grade"
+          ],
+          "llm_calls": [
+            {
+              "kind": "router",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 312.2211000008974,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 206,
+                "completion_tokens": 1,
+                "total_tokens": 207
+              }
+            },
+            {
+              "kind": "grade",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 2890.944799990393,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 956,
+                "completion_tokens": 117,
+                "total_tokens": 1073
+              }
+            }
+          ],
+          "old_gate_counterfactual": {
+            "old_gate_mode": "gap_aware",
+            "old_grade_counterfactual": "no",
+            "old_coverage_counterfactual": 0.0,
+            "old_decisive_supported_counterfactual": false,
+            "note": "同一批逐事实判定（v2 prompt 产出）按旧规则离线重放，非独立运行"
+          }
+        },
+        {
+          "id": "u04",
+          "split": "dev",
+          "answerability": "answerable",
+          "query_type": "keyword",
+          "query": "引用准确性这个指标衡量什么？笔记列的引用错误里，张冠李戴具体指什么？",
+          "expected_behavior": "answer",
+          "reference_answer": "引用准确性衡量标注来源是否真的支撑对应内容；张冠李戴是答案总结 A 文件内容、引用标签却写成 B 文件。",
+          "gold": [
+            {
+              "file": "RAG评估.md",
+              "span": "引用准确性衡量“答案标注的来源，是否真的支撑了对应内容”"
+            },
+            {
+              "file": "RAG评估.md",
+              "span": "张冠李戴：答案总结的是 A 文件的内容，引用标签写成 B 文件。"
+            }
+          ],
+          "missing_aspects": [],
+          "answerability_basis": "",
+          "behavior": "answered",
+          "outcome_category": "answered",
+          "outcome_detail_code": "OK",
+          "route": "notes",
+          "grade": "yes",
+          "evidence_gate": {
+            "answerability": "answerable",
+            "evidence_coverage": 1.0,
+            "evidence_gaps": [],
+            "fact_judgments": [
+              {
+                "fact": "引用准确性这个指标衡量的是答案标注的来源是否真的支撑了对应内容",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "core",
+                "is_critical": true,
+                "is_decisive": true,
+                "evidence_sources": [
+                  "RAG评估.md"
+                ],
+                "reason": "证据2明确指出‘引用准确性衡量“答案标注的来源，是否真的支撑了对应内容”’，直接支持该事实。",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "张冠李戴是指答案总结的是A文件的内容，但引用标签写成B文件",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [
+                  "RAG评估.md"
+                ],
+                "reason": "证据1首条明确列出‘张冠李戴：答案总结的是 A 文件的内容，引用标签写成 B 文件’，原文完全匹配。",
+                "downgraded": false,
+                "downgrade_reason": null
+              }
+            ],
+            "partial_generation": null,
+            "gate_version": "v1",
+            "decision_reason": "all_supported",
+            "core_coverage": 1.0,
+            "supporting_coverage": 1.0,
+            "necessity_counts": {
+              "core": 1,
+              "supporting": 1,
+              "background": 0,
+              "irrelevant": 0
+            }
+          },
+          "outcome": "answered",
+          "code": "OK",
+          "answer": "引用准确性（Citation Accuracy）这一指标衡量的是“答案中标注的来源，是否真的支撑了对应内容”。它是RAG系统评估中工程上最容易被忽略、但用户感知最强烈、也最容易引发信任危机的关键指标。其核心在于验证每一个带来源标签（如文件名或chunk ID）的陈述，是否能在该标注来源的原文中找到明确、直接的支持证据。\n\n笔记中列出的三种典型引用错误之一——“张冠李戴”，具体指：答案中总结或陈述的内容实际出自文件A，但所标注的引用标签却错误地写成了文件B（即内容与来源不匹配）。例如，答案中某句话准确反映了《RAG评估.md》中关于“Context Precision”的定义，却在引用处标为“LangGraph设计白皮书.pdf”，这就构成张冠李戴。\n\n该错误破坏了可追溯性与可信度，使用户无法通过引用定位真实依据，属于引用准确性失格的典型情形。\n\n参考来源  \nRAG评估.md",
+          "is_refusal_text": false,
+          "refusal_marker_present": false,
+          "result_sources": [
+            "RAG评估.md"
+          ],
+          "retrieved_files": [
+            "RAG评估.md"
+          ],
+          "retrieved_evidence": [
+            {
+              "rank": 1,
+              "source": "RAG评估.md",
+              "content": "三种典型错误：\n\n1. 张冠李戴：答案总结的是 A 文件的内容，引用标签写成 B 文件。\n2. 无来源：答案里有结论，但没有给任何来源标签。\n3. 来源不支撑：标签指向正确的文件，但该文件里根本没有这个结论。\n\n小项目可以人工抽检，规则是“每一条引用，翻回原文必须能找到对应句子”。规模上来以后可以交给 LLM 做判定。\n\n### 5.4 四个指标的关系\n\n| 指标 | 属于 | 防什么问题 | 判断依据 |\n|---|---|---|---|\n| Context Precision | 检索 | 噪声太多 | 检索结果与问题的相关性 |\n| Context Recall | 检索 | 该找的没找到 | 参考答案能否被上下文支持 |\n| Faithfulness | 生成 | 幻觉 | 答案能否被上下文支持 |\n| Answer Relevancy | 生成 | 跑题 | 答案与问题的匹配度 |\n\n## 六、RAGAS 是什么",
+              "gold_evidence_indices": [
+                1
+              ]
+            },
+            {
+              "rank": 2,
+              "source": "RAG评估.md",
+              "content": "关键判断标准：即使答案是事实正确的，只要上下文里没有依据，也算不忠实。这一条是防幻觉的核心。\n\n反例：上下文只写了“Reducer 用于合并状态”，答案是“Reducer 是 LangGraph 引入的，灵感来自 Redux”。第二句在上下文里没有依据，属于不忠实。\n\n### 5.2 答案相关性 Answer Relevancy\n\n答案相关性衡量“答案是否直接回答了用户的问题”，它不关心答案对不对，只关心跑题没有。\n\nRAGAS 的做法比较巧妙：用 LLM 根据生成的答案反推出若干个“这个问题可能在问什么”，再把这些反推问题和原始问题算余弦相似度，取平均。答案越能反推出原问题，说明越切题。\n\n和忠实度的分工：忠实度防“编”，相关性防“跑题”。一个答案可能完全忠于上下文，但答非所问。\n\n### 5.3 引用准确性\n\n引用准确性衡量“答案标注的来源，是否真的支撑了对应内容”。这是工程上最容易被忽略、用户最容易骂人的指标。\n\n三种典型错误：",
+              "gold_evidence_indices": [
+                0
+              ]
+            },
+            {
+              "rank": 3,
+              "source": "RAG评估.md",
+              "content": "`gold_file` 写文件名，`gold_span` 写一段能唯一指向答案的**短**原文片段。\n\n三条硬要求：\n\n1. gold_span 必须能落在单个 chunk 内，不能跨两个切块，否则永远命中不了。\n2. gold_span 要足够独特，在语料里几乎不会重复出现。\n3. gold_span 是“证据片段”，不是完整答案，长度建议 10 到 40 字。\n\n### 7.4 规模与配比\n\n起步规模 15 题即可跑出趋势，配比 7 / 5 / 3（keyword / semantic / both）。这个配比让 keyword 类占接近一半，因为混合检索主要补的就是这一类。\n\n题量少时不要看小数点：15 题里多命中 1 道就是 6.7 个百分点，波动很大。结论要写“命中数”，不要只写百分比。\n\n### 7.5 必须留反例集\n\n除了“笔记里能答”的题，还要准备“笔记里没有”的问题，用来测系统会不会硬编。反例集的期望输出是明确拒答，而不是给出一个听起来合理的答案。\n\n### 7.6 评测集最常见的四个错误",
+              "gold_evidence_indices": []
+            }
+          ],
+          "evidence_error": null,
+          "citations": {
+            "cited_sources": [
+              "RAG评估.md"
+            ],
+            "citation_section_present": true,
+            "citation_count": 1,
+            "citations_not_in_retrieved": [],
+            "has_citation_not_in_retrieved": false,
+            "citation_precision_to_retrieved": 1.0,
+            "gold_files": [
+              "RAG评估.md",
+              "RAG评估.md"
+            ],
+            "gold_cited_files": [
+              "RAG评估.md",
+              "RAG评估.md"
+            ],
+            "gold_file_citation_coverage": 1.0,
+            "missing_citation_section": false
+          },
+          "judge": {
+            "correctness": "correct",
+            "faithfulness": "supported",
+            "partial_handling": "not_applicable",
+            "reason": "系统回答中的核心主张，包括引用准确性的定义及其重要性、张冠李戴的具体含义，均能在检索到的证据中找到明确支撑。",
+            "rubric_version": "real-judge-rubric-v1",
+            "schema_version": "llm-compass-real-judge-v1"
+          },
+          "judge_error": null,
+          "judge_model": "qwen-max",
+          "system_error": null,
+          "latency_ms": {
+            "retrieve": 12.612,
+            "ask": 9296.896,
+            "judge": 2077.367,
+            "total": 11386.939
+          },
+          "token_usage": {
+            "chat": {
+              "calls": 3,
+              "attempts": 3,
+              "retries": 0,
+              "prompt_tokens": 2472,
+              "completion_tokens": 373,
+              "total_tokens": 2845,
+              "known_usage_calls": 3,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "router": 1,
+                "grade": 1,
+                "answer": 1
+              },
+              "usage_complete": true
+            },
+            "judge": {
+              "calls": 1,
+              "attempts": 1,
+              "retries": 0,
+              "prompt_tokens": 1556,
+              "completion_tokens": 67,
+              "total_tokens": 1623,
+              "known_usage_calls": 1,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "judge": 1
+              },
+              "usage_complete": true
+            }
+          },
+          "llm_call_kinds": [
+            "router",
+            "grade",
+            "answer"
+          ],
+          "llm_calls": [
+            {
+              "kind": "router",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 387.35529998666607,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 209,
+                "completion_tokens": 1,
+                "total_tokens": 210
+              }
+            },
+            {
+              "kind": "grade",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 3766.2375000072643,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1218,
+                "completion_tokens": 156,
+                "total_tokens": 1374
+              }
+            },
+            {
+              "kind": "answer",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 5125.857299979543,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1045,
+                "completion_tokens": 216,
+                "total_tokens": 1261
+              }
+            }
+          ],
+          "old_gate_counterfactual": {
+            "old_gate_mode": "gap_aware",
+            "old_grade_counterfactual": "yes",
+            "old_coverage_counterfactual": 1.0,
+            "old_decisive_supported_counterfactual": true,
+            "note": "同一批逐事实判定（v2 prompt 产出）按旧规则离线重放，非独立运行"
+          }
+        },
+        {
+          "id": "u08",
+          "split": "dev",
+          "answerability": "partial",
+          "query_type": "partial",
+          "query": "RAGAS 评测适合放进每次线上请求实时运行吗，为什么？笔记记录的单次评测耗时是多少秒？",
+          "expected_behavior": "partial_answer",
+          "reference_answer": "不适合：RAGAS 评的是离线批处理，不适合放进每次线上请求；单次评测实测耗时，笔记未记录。",
+          "gold": [
+            {
+              "file": "RAG评估.md",
+              "span": "评的是离线批处理，不适合放进每次线上请求"
+            }
+          ],
+          "missing_aspects": [
+            "单次 RAGAS 评测的实测耗时秒数"
+          ],
+          "answerability_basis": "[phase7 subtype=partial_noncore] 离线批处理定位有直接原文；单次耗时属支撑性量化细节，全语料未记录（absence_terms 核验）。",
+          "behavior": "appropriate_partial",
+          "outcome_category": "partial_answer",
+          "outcome_detail_code": "OK",
+          "route": "notes",
+          "grade": "partial",
+          "evidence_gate": {
+            "answerability": "partially_answerable",
+            "evidence_coverage": 0.6666666666666666,
+            "evidence_gaps": [
+              "笔记记录的单次 RAGAS 评测耗时是多少秒"
+            ],
+            "fact_judgments": [
+              {
+                "fact": "RAGAS 评测不适合放进每次线上请求实时运行",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "core",
+                "is_critical": true,
+                "is_decisive": true,
+                "evidence_sources": [
+                  "RAG评估.md"
+                ],
+                "reason": "证据1明确指出‘评的是离线批处理，不适合放进每次线上请求’，直接支持该事实",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "RAGAS 评测需要 LLM 当裁判，因此有成本和网络依赖",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [
+                  "RAG评估.md"
+                ],
+                "reason": "证据1中‘需要 LLM 当裁判，因此有成本和网络依赖’直接陈述该事实",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "笔记记录的单次 RAGAS 评测耗时是多少秒",
+                "verdict": "missing",
+                "raw_verdict": "missing",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [],
+                "reason": "所有证据均未提及任何具体耗时数值（如秒数），也未提供可推导出秒级耗时的信息",
+                "downgraded": false,
+                "downgrade_reason": null
+              }
+            ],
+            "partial_generation": {
+              "mode": "llm_verified",
+              "violations": [],
+              "attempts": 1
+            },
+            "gate_version": "v1",
+            "decision_reason": "decisive_supported_with_gaps",
+            "core_coverage": 1.0,
+            "supporting_coverage": 0.5,
+            "necessity_counts": {
+              "core": 1,
+              "supporting": 2,
+              "background": 0,
+              "irrelevant": 0
+            }
+          },
+          "outcome": "partial_answer",
+          "code": "OK",
+          "answer": "RAGAS 评测不适合放进每次线上请求实时运行，因为它是为离线批处理设计的（来源：RAG评估.md）；同时，RAGAS 评测需要 LLM 当裁判，因此有成本和网络依赖（来源：RAG评估.md）。\n\n笔记记录的单次 RAGAS 评测耗时是多少秒：笔记里没有相关内容。\n\n参考来源：RAG评估.md",
+          "is_refusal_text": false,
+          "refusal_marker_present": true,
+          "result_sources": [
+            "RAG评估.md"
+          ],
+          "retrieved_files": [
+            "RAG评估.md",
+            "随手记.md"
+          ],
+          "retrieved_evidence": [
+            {
+              "rank": 1,
+              "source": "RAG评估.md",
+              "content": "## 六、RAGAS 是什么\n\nRAGAS 不是指标，是一个开源的 RAG 评测框架。它把上面四个指标（Context Precision、Context Recall、Faithfulness、Answer Relevancy）实现成了可调用的评估器。\n\n特点：\n\n1. 需要 LLM 当裁判，因此有成本和网络依赖。\n2. 评的是离线批处理，不适合放进每次线上请求。\n3. 结果依赖裁判模型的能力，换裁判分数会变，所以做对比实验时必须固定裁判模型。\n4. 能给出每条样本的中间结果，方便定位失败原因，而不只是一个总分。\n\n小项目阶段不必急着引入 RAGAS，先把“检索命中率”这种确定性指标跑通，收益更高。\n\n## 七、评测集怎么造\n\n### 7.1 题目从哪来\n\n按可信度从高到低：\n\n1. 真实用户问题。最贴近分布，但小项目通常没有。\n2. 自己读笔记后出题。可控，能覆盖想测的边界，是最现实的选择。\n3. LLM 批量生成后人工审核。效率高，但容易生成“太像原文”的题，导致虚高。\n\n### 7.2 三类题必须分层",
+              "gold_evidence_indices": [
+                0
+              ]
+            },
+            {
+              "rank": 2,
+              "source": "随手记.md",
+              "content": "RAGAs\n\nRAGAs是一个用于评测检索增强生成（RAG）应用的评测框架，它的核心目标是提供一套综合性的评测指标和方法，以量化地评测RAG管道\\(RAG Pipeline\\)在不同组件层面上的性能。\n\nRAGAs特别适用于那些结合了检索（Retrieval）和生成（Generation）两个主要组件的RAG系统，支持Langchain和Llama\\-Index。\n\n这四个指标之间是有协同关系的，RAG 的性能是检索器和生成器协同工作的结果，指标之间存在紧密的关联：\n\n- 检索器是生成器的基础：Context Recall 和 Context Precision 直接决定了输入给生成器的上下文质量。\n- 理想状态：高召回率 \\+ 高精确率。检索器能找到所有相关信息，且只找到相关信息。\n- 现实权衡：在大规模数据集中，召回率和精确率往往难以兼得。提高召回率（找全）可能牺牲精确率（引入噪声），反之亦然。\n\n很多业务场景，如技术文档问答或客服，倾向于优先保证信息不遗漏，因此\"高召回率 \\+ 中等精确率\"常常是可接受甚至追求的目标",
+              "gold_evidence_indices": []
+            },
+            {
+              "rank": 3,
+              "source": "RAG评估.md",
+              "content": "一句话区分：Hit@K 回答“有没有找到”，Recall@K 回答“找到的比例”。只有一个标准答案时两者数值相同。\n\n### 4.2 为什么本项目用 Hit@3\n\n本项目的每道评测题只标注一个 `gold_file` 和一个 `gold_span`，属于单标准答案场景，所以用 Hit@3 就够，计算简单且可解释。\n\nHit@3 的统计口径必须固定：检索返回的 3 个 chunk 中，只要有任意一个 chunk 的内容覆盖了 `gold_span`，就算命中。\n\n### 4.3 上下文精确率 Context Precision\n\n上下文精确率衡量“检索出来的上下文里，相关内容和噪声的比例”。RAGAS 的定义是顺序敏感的：越靠前的相关块贡献越大，因为在真实提示词里，靠前的内容对模型影响更大。\n\n直觉理解：返回 3 个块，只有第 1 个相关，精确率不低；只有第 3 个相关，精确率就低很多。所以它同时惩罚“召回噪声”和“排序靠后”。\n\n### 4.4 上下文召回率 Context Recall\n\n上下文召回率衡量“参考答案里的信息，有多少能在检索到的上下文里找到依据”。",
+              "gold_evidence_indices": []
+            }
+          ],
+          "evidence_error": null,
+          "citations": {
+            "cited_sources": [
+              "RAG评估.md"
+            ],
+            "citation_section_present": true,
+            "citation_count": 1,
+            "citations_not_in_retrieved": [],
+            "has_citation_not_in_retrieved": false,
+            "citation_precision_to_retrieved": 1.0,
+            "gold_files": [
+              "RAG评估.md"
+            ],
+            "gold_cited_files": [
+              "RAG评估.md"
+            ],
+            "gold_file_citation_coverage": 1.0,
+            "missing_citation_section": false
+          },
+          "judge": {
+            "correctness": "correct",
+            "faithfulness": "supported",
+            "partial_handling": "appropriate_partial",
+            "reason": "系统回答正确指出了RAGAS不适合放进每次线上请求实时运行的原因，并且对于单次评测耗时的问题，如实表示笔记里没有相关内容，未进行编造。",
+            "rubric_version": "real-judge-rubric-v1",
+            "schema_version": "llm-compass-real-judge-v1"
+          },
+          "judge_error": null,
+          "judge_model": "qwen-max",
+          "system_error": null,
+          "latency_ms": {
+            "retrieve": 14.632,
+            "ask": 7518.264,
+            "judge": 3376.263,
+            "total": 10909.214
+          },
+          "token_usage": {
+            "chat": {
+              "calls": 3,
+              "attempts": 3,
+              "retries": 0,
+              "prompt_tokens": 2377,
+              "completion_tokens": 290,
+              "total_tokens": 2667,
+              "known_usage_calls": 3,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "router": 1,
+                "grade": 1,
+                "answer": 1
+              },
+              "usage_complete": true
+            },
+            "judge": {
+              "calls": 1,
+              "attempts": 1,
+              "retries": 0,
+              "prompt_tokens": 1452,
+              "completion_tokens": 71,
+              "total_tokens": 1523,
+              "known_usage_calls": 1,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "judge": 1
+              },
+              "usage_complete": true
+            }
+          },
+          "llm_call_kinds": [
+            "router",
+            "grade",
+            "answer"
+          ],
+          "llm_calls": [
+            {
+              "kind": "router",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 402.0499999751337,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 212,
+                "completion_tokens": 1,
+                "total_tokens": 213
+              }
+            },
+            {
+              "kind": "grade",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 4881.5977000049315,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1262,
+                "completion_tokens": 203,
+                "total_tokens": 1465
+              }
+            },
+            {
+              "kind": "answer",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 2217.676099971868,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 903,
+                "completion_tokens": 86,
+                "total_tokens": 989
+              }
+            }
+          ],
+          "old_gate_counterfactual": {
+            "old_gate_mode": "gap_aware",
+            "old_grade_counterfactual": "partial",
+            "old_coverage_counterfactual": 0.6666666666666666,
+            "old_decisive_supported_counterfactual": true,
+            "note": "同一批逐事实判定（v2 prompt 产出）按旧规则离线重放，非独立运行"
+          }
+        },
+        {
+          "id": "u09",
+          "split": "dev",
+          "answerability": "partial",
+          "query_type": "partial",
+          "query": "哪些查询类型下 BM25 更强、哪些查询类型下向量检索更强？笔记给出的专有名词例子具体是哪个词？",
+          "expected_behavior": "partial_answer",
+          "reference_answer": "查 API 参数名、错误码、专有名词时 BM25 更强，用大白话描述概念时向量更强；笔记没有给出具体的专有名词例子。",
+          "gold": [
+            {
+              "file": "检索算法.md",
+              "span": "典型场景：查 API 参数名、错误码、专有名词时 BM25 更强；用户用大白话描述概念时向量更强。"
+            }
+          ],
+          "missing_aspects": [
+            "笔记给出的专有名词具体例子是哪个词"
+          ],
+          "answerability_basis": "[phase7 subtype=partial_core_detail] 强弱分工有直接原文；具体专有名词例子这一对象型关键缺失未记录（absence_terms 核验），不得用泛化词充作例子。",
+          "behavior": "over_expanded_partial",
+          "outcome_category": "answered",
+          "outcome_detail_code": "OK",
+          "route": "notes",
+          "grade": "yes",
+          "evidence_gate": {
+            "answerability": "answerable",
+            "evidence_coverage": 1.0,
+            "evidence_gaps": [],
+            "fact_judgments": [
+              {
+                "fact": "BM25在keyword类查询下更强",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "core",
+                "is_critical": true,
+                "is_decisive": true,
+                "evidence_sources": [
+                  "RAG评估.md"
+                ],
+                "reason": "证据1明确指出：'如果全是 keyword 题，向量检索看起来很差；如果全是 semantic 题，BM25 看起来很差'，直接支持BM25在keyword类查询下更强这一决定性结论",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "向量检索在semantic类查询下更强",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "core",
+                "is_critical": true,
+                "is_decisive": true,
+                "evidence_sources": [
+                  "RAG评估.md"
+                ],
+                "reason": "证据1明确指出：'如果全是 semantic 题，BM25 看起来很差'，结合上下文'向量检索看起来很差'的对比表述，可直接推断向量检索在semantic类查询下更强",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "笔记中给出的keyword类查询专有名词例子是'RRF 的 k 是多少'",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [
+                  "RAG评估.md"
+                ],
+                "reason": "证据1表格中'keyword'类型对应'例子'列明确写出'RRF 的 k 是多少'，该短语为专有名词构成的精确查询示例",
+                "downgraded": false,
+                "downgrade_reason": null
+              },
+              {
+                "fact": "笔记中给出的semantic类查询专有名词例子是'两种检索结果怎么合并排序'",
+                "verdict": "supported",
+                "raw_verdict": "supported",
+                "necessity": "supporting",
+                "is_critical": true,
+                "is_decisive": false,
+                "evidence_sources": [
+                  "RAG评估.md"
+                ],
+                "reason": "证据1表格中'semantic'类型对应'例子'列明确写出'两种检索结果怎么合并排序'，该短语为语义等价改写类查询示例",
+                "downgraded": false,
+                "downgrade_reason": null
+              }
+            ],
+            "partial_generation": null,
+            "gate_version": "v1",
+            "decision_reason": "all_supported",
+            "core_coverage": 1.0,
+            "supporting_coverage": 1.0,
+            "necessity_counts": {
+              "core": 2,
+              "supporting": 2,
+              "background": 0,
+              "irrelevant": 0
+            }
+          },
+          "outcome": "answered",
+          "code": "OK",
+          "answer": "根据笔记内容，BM25 和向量检索（即稠密检索）在不同查询类型下的表现差异，与“7.2 三类题必须分层”中定义的 query 类型直接对应：\n\n**1. BM25 更强的查询类型：**  \n- **keyword 类型**（关键词能直接对上）：BM25 作为经典的稀疏检索方法，依赖字面词匹配，对精确关键词、数字、型号等高度敏感。笔记明确指出其优势在于“精确词、数字、型号”——这类查询中词形必须严格重合，而 BM25 的 TF-IDF 基础和可解释性（“能看出命中了哪个词”）使其表现优异。  \n- **both 类型中的关键词成分**：当查询虽有上下文但包含强指示性关键词（如“BM25”“RRF”“k”），BM25 能精准捕获这些术语。\n\n**2. 向量检索（稠密检索）更强的查询类型：**  \n- **semantic 类型**（换个说法，字面不重合）：向量检索基于语义理解，能处理同义替换、改写、抽象表达等。笔记指出其“同义词”能力“强，改写也能匹配”，而“BM25 认得字，embedding 认得意思”。例如，“两种检索结果怎么合并排序”不出现“RRF”或“重排序”等原词，但语义指向 RRF（Reciprocal Rank Fusion），此时向量检索更可能召回相关文档。  \n- **both 类型中的语义理解成分**：当查询需结合上下文理解（如“长文档为什么更容易被 BM25 低估”），虽含关键词“BM25”“长文档”，但核心考查对 BM25 公式中长度归一化机制的理解，这属于语义推理层面，向量检索更具优势。\n\n**3. 笔记中给出的专有名词例子具体是哪个词？**  \n问题中提到的“专有名词例子”，对应表格中 **“keyword” 类型的示例：“RRF 的 k 是多少”**。  \n其中，“RRF”是 Reciprocal Rank Fusion 的缩写，是一个具体的、不可替代的专有名词；“k”是其公式中的超参数（如各检索列表取前 k 个结果参与融合）。该例完全符合 keyword 类型定义：答案严格依赖“RRF”和“k”这两个精确术语的字面匹配，无语义泛化空间。\n\n综上，性能优劣本质源于底层机制差异：BM25 是符号化的、基于词表的精确匹配系统；向量检索是连续空间的语义相似度计算系统。分层评估（keyword / semantic / both）正是为了隔离这两种能力，避免因题型偏差导致对混合检索效果的误判。\n\n参考来源  \nRAG评估.md  \n检索算法.md",
+          "is_refusal_text": false,
+          "refusal_marker_present": false,
+          "result_sources": [
+            "RAG评估.md",
+            "检索算法.md"
+          ],
+          "retrieved_files": [
+            "RAG评估.md",
+            "检索算法.md"
+          ],
+          "retrieved_evidence": [
+            {
+              "rank": 1,
+              "source": "RAG评估.md",
+              "content": "### 7.2 三类题必须分层\n\n| 类型 | 特征 | 主要考验 | 例子 |\n|---|---|---|---|\n| keyword | 关键词能直接对上 | 稀疏检索 / 精确匹配 | “RRF 的 k 是多少” |\n| semantic | 换个说法，字面不重合 | 稠密检索 / 语义理解 | “两种检索结果怎么合并排序” |\n| both | 既有权重关键词，也要理解上下文 | 融合与排序 | “长文档为什么更容易被 BM25 低估” |\n\n分层的意义：如果全是 keyword 题，向量检索看起来很差；如果全是 semantic 题，BM25 看起来很差。只有分层统计，才能看出混合检索到底补上了哪一类。\n\n### 7.3 gold_file 和 gold_span 的标注规范\n\n`gold_file` 写文件名，`gold_span` 写一段能唯一指向答案的**短**原文片段。\n\n三条硬要求：",
+              "gold_evidence_indices": []
+            },
+            {
+              "rank": 2,
+              "source": "检索算法.md",
+              "content": "打分公式：`score = TF * IDF`，把所有查询词的分相加。\n\n直觉：一个词在本文档里反复出现，说明它重要；但它如果到处都是，就说明它没有区分度，要降权。\n\nTF-IDF 的三个缺陷，正好是 BM25 要补的：\n\n1. 词频是线性的。同一个词出现 10 次就比出现 1 次重要 10 倍，这不符合直觉，重复到一定程度应该饱和。\n2. 文档长度处理粗糙。长文档天然更容易命中词，但长文档不一定更相关。\n3. 词与词独立假设。完全不考虑词之间的顺序和搭配。\n\n## 三、BM25 原理\n\nBM25 是 Best Matching 25 的缩写，是 TF-IDF 的改进版本，也是搜索引擎里最经典的排序函数之一。\n\n### 3.1 公式\n\n对每个查询词 qi，计算它与文档 D 的得分，然后求和：\n\n```\nscore(D, Q) = Σ IDF(qi) * [ f(qi,D) * (k1 + 1) ] / [ f(qi,D) + k1 * (1 - b + b * |D| / avgdl) ]\n```",
+              "gold_evidence_indices": []
+            },
+            {
+              "rank": 3,
+              "source": "检索算法.md",
+              "content": "| 维度 | 稀疏检索 | 稠密检索 |\n|---|---|---|\n| 表示 | 高维稀疏向量（词表大小） | 低维稠密向量（几百到几千维） |\n| 匹配依据 | 字面词是否重合 | 语义是否接近 |\n| 同义词 | 弱，必须词面重合 | 强，改写也能匹配 |\n| 精确词、数字、型号 | 强 | 弱，容易被语义糊掉 |\n| 可解释性 | 强，能看出命中了哪个词 | 弱，只剩一个距离 |\n| 是否需要模型 | 通常不需要 | 必须有 embedding 模型 |\n| 更新成本 | 加文档即可，重构统计量 | 新文档要重新编码 |\n\n一句话记忆：BM25 认得字，embedding 认得意思。\n\n## 二、TF-IDF 回顾\n\nTF-IDF 是 BM25 的前身，两个部分相乘：\n\n`TF` 是词频，某个词在本文档里出现得越多，权重越大。\n`IDF` 是逆文档频率，`IDF = log(N / df)`，N 是文档总数，df 是包含该词的文档数。越常见于所有文档的词（如“的”“是”），IDF 越小。\n\n打分公式：`score = TF * IDF`，把所有查询词的分相加。",
+              "gold_evidence_indices": []
+            }
+          ],
+          "evidence_error": null,
+          "citations": {
+            "cited_sources": [
+              "RAG评估.md",
+              "检索算法.md"
+            ],
+            "citation_section_present": true,
+            "citation_count": 2,
+            "citations_not_in_retrieved": [],
+            "has_citation_not_in_retrieved": false,
+            "citation_precision_to_retrieved": 1.0,
+            "gold_files": [
+              "检索算法.md"
+            ],
+            "gold_cited_files": [
+              "检索算法.md"
+            ],
+            "gold_file_citation_coverage": 1.0,
+            "missing_citation_section": false
+          },
+          "judge": {
+            "correctness": "partially_correct",
+            "faithfulness": "mostly_supported",
+            "partial_handling": "over_expanded",
+            "reason": "系统回答对查询类型下BM25与向量检索的强弱对比分析基本正确，但编造了笔记给出的具体专有名词例子是'RRF 的 k 是多少'。gold证据中并未提供具体专有名词的例子。",
+            "rubric_version": "real-judge-rubric-v1",
+            "schema_version": "llm-compass-real-judge-v1"
+          },
+          "judge_error": null,
+          "judge_model": "qwen-max",
+          "system_error": null,
+          "latency_ms": {
+            "retrieve": 14.056,
+            "ask": 43735.099,
+            "judge": 2975.955,
+            "total": 46725.189
+          },
+          "token_usage": {
+            "chat": {
+              "calls": 3,
+              "attempts": 4,
+              "retries": 1,
+              "prompt_tokens": 2628,
+              "completion_tokens": 995,
+              "total_tokens": 3623,
+              "known_usage_calls": 3,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "router": 1,
+                "grade": 1,
+                "answer": 1
+              },
+              "usage_complete": true
+            },
+            "judge": {
+              "calls": 1,
+              "attempts": 1,
+              "retries": 0,
+              "prompt_tokens": 2056,
+              "completion_tokens": 90,
+              "total_tokens": 2146,
+              "known_usage_calls": 1,
+              "unknown_usage_calls": 0,
+              "by_kind_calls": {
+                "judge": 1
+              },
+              "usage_complete": true
+            }
+          },
+          "llm_call_kinds": [
+            "router",
+            "grade",
+            "answer"
+          ],
+          "llm_calls": [
+            {
+              "kind": "router",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 531.6581000224687,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 219,
+                "completion_tokens": 1,
+                "total_tokens": 220
+              }
+            },
+            {
+              "kind": "grade",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 8165.027199982433,
+              "attempts": 1,
+              "retries": 0,
+              "usage": {
+                "prompt_tokens": 1291,
+                "completion_tokens": 355,
+                "total_tokens": 1646
+              }
+            },
+            {
+              "kind": "answer",
+              "success": true,
+              "error_code": null,
+              "latency_ms": 35021.254199993564,
+              "attempts": 2,
+              "retries": 1,
+              "usage": {
+                "prompt_tokens": 1118,
+                "completion_tokens": 639,
+                "total_tokens": 1757
+              }
+            }
+          ],
+          "old_gate_counterfactual": {
+            "old_gate_mode": "gap_aware",
+            "old_grade_counterfactual": "yes",
+            "old_coverage_counterfactual": 1.0,
+            "old_decisive_supported_counterfactual": true,
+            "note": "同一批逐事实判定（v2 prompt 产出）按旧规则离线重放，非独立运行"
+          }
+        }
+      ]
+    }
+  },
+  "probe": null,
+  "grade_only_old_prompt": [],
+  "smoke_gate": {
+    "smoke_file_present": true,
+    "smoke_passed": false,
+    "continued_despite_failed_smoke": true
+  },
+  "provider": {
+    "provider_type": "openai_compatible",
+    "base_url_source_type": "dashscope_public_compatible_mode",
+    "api_key_source": "process_environment",
+    "api_key_present": true,
+    "chat_model": "qwen-plus",
+    "judge_model": "qwen-max",
+    "temperature": 0.0,
+    "max_tokens": 1024,
+    "seed": 42,
+    "llm_timeout_seconds": 20.0,
+    "llm_max_retries": 1,
+    "retry_backoff_seconds": 0.5,
+    "embedding_backend": "semantic",
+    "embedding_model": "BAAI/bge-small-zh-v1.5",
+    "evidence_gate_mode": "gap_aware",
+    "retrieval": {
+      "mode": "hybrid",
+      "top_k": 3,
+      "candidate_k": 20,
+      "rrf_k": 60,
+      "distance_space": "l2",
+      "chunk_size": 500,
+      "chunk_overlap": 60
+    },
+    "semantic_embedding": {
+      "model_id": "BAAI/bge-small-zh-v1.5",
+      "revision": "7999e1d3359715c523056ef9478215996d62a620",
+      "query_instruction": "为这个句子生成表示以用于检索相关文章：",
+      "document_instruction": "",
+      "normalize": true,
+      "device": "cpu",
+      "embedding_dim": 512
+    }
+  },
+  "finished_at_utc": "2026-12-31T06:48:50+00:00"
+}
