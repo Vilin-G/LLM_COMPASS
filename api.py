@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
 import re
+import threading
 import time
 import uuid
 from contextlib import asynccontextmanager
@@ -13,7 +15,7 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from llm_compass.config import Settings
@@ -115,7 +117,7 @@ def _client_ip(app: FastAPI, request: Request) -> str:
 # 公开路径：登录页、存活检查、就绪/健康最小状态（handler 内决定详情边界）。
 _PUBLIC_PATHS = {"/login", "/livez", "/readyz", "/health", "/favicon.ico"}
 # API 路径未登录返回 401 JSON（不重定向）；其余页面 GET 跳登录页。
-_API_PATHS = {"/ask", "/metrics", "/logout", "/docs", "/openapi.json"}
+_API_PATHS = {"/ask", "/ask/stream", "/metrics", "/logout", "/docs", "/openapi.json"}
 
 
 def _auth_not_configured_error(missing: list[str] | None = None) -> CompassError:
@@ -661,6 +663,117 @@ def create_app(
             payload.question, request_id=request_id, slot_wait_seconds=0.0
         )
         return AskResponse(**result.to_dict())
+
+    def _sse_frame(event: dict[str, Any]) -> str:
+        import json as _json
+
+        name = str(event.get("event") or "message")
+        data = _json.dumps(event, ensure_ascii=False, separators=(",", ":"))
+        return f"event: {name}\ndata: {data}\n\n"
+
+    @app.post("/ask/stream")
+    async def ask_stream(payload: AskRequest, request: Request):
+        """流式问答（SSE）：模型/门/安全语义与 POST /ask 完全一致。
+
+        协议：``meta`` / ``stage`` / ``token`` / ``final`` / ``error``
+        事件（见 RAGService.ask_stream）。流开始前的拒绝（未登录 401、
+        未配置 503、限流 429、参数校验 400、请求体过大）与 /ask 相同，
+        仍返回普通 JSON 错误；流开始后的业务/模型错误以 SSE ``error``
+        事件终结（结构与同步错误体相同）。客户端断连时取消事件被设置，
+        生产者在下一 chunk/阶段边界停止。
+        """
+
+        request_id = _request_id(request)
+        auth = _auth_for(app)
+        enforced = _auth_enforced(app, request)
+        principal = _principal(request)
+        if enforced and principal is None:
+            raise CompassError(
+                "AUTH_REQUIRED",
+                "需要登录后访问",
+                hint="请先在 /login 登录（或使用单独生成的 API bearer token）。",
+            )
+        if getattr(app.state, "startup_error", None) is not None:
+            raise app.state.startup_error
+        current_service = getattr(app.state, "service", None)
+        if current_service is None:
+            raise CompassError(
+                "DEPENDENCY_UNAVAILABLE",
+                "问答服务尚未初始化",
+                hint="检查服务端启动日志与配置。",
+            )
+        if enforced and auth is not None and principal is not None:
+            allowed, retry_after = auth.ask_try_acquire(
+                str(principal.get("username") or auth.username), _client_ip(app, request)
+            )
+            if not allowed:
+                auth.audit(
+                    "rate_limited", result="denied",
+                    subject=str(principal.get("username") or auth.username),
+                    ip=_client_ip(app, request), request_id=request_id, detail="ask-stream",
+                )
+                problem = CompassError(
+                    "REQUEST_RATE_LIMITED",
+                    "请求过于频繁，请稍后再试",
+                    details={"retry_after_seconds": retry_after},
+                    hint="问答窗口内请求过多；请等待 Retry-After 秒数后重试（压测演示可调大 ASK_RATE_LIMIT）。",
+                )
+                return _error_response(
+                    app, request, problem, {"Retry-After": str(retry_after)}
+                )
+
+        cancel_event = threading.Event()
+        service_gen = current_service.ask_stream(
+            payload.question,
+            request_id=request_id,
+            slot_wait_seconds=0.0,
+            cancel_event=cancel_event,
+        )
+
+        async def _generate():
+            loop = asyncio.get_running_loop()
+            bridge: asyncio.Queue = asyncio.Queue()
+
+            def _pump() -> None:
+                try:
+                    for event in service_gen:
+                        loop.call_soon_threadsafe(bridge.put_nowait, event)
+                except BaseException:  # noqa: BLE001 - 服务生成器以事件承载错误
+                    logger.warning("流式生产者异常退出 request_id=%s", request_id)
+                finally:
+                    try:
+                        loop.call_soon_threadsafe(bridge.put_nowait, None)
+                    except RuntimeError:
+                        pass  # 事件循环已关闭（客户端先行离开）
+
+            pump_thread = threading.Thread(
+                target=_pump, name=f"ask-stream-{request_id[:8]}", daemon=True
+            )
+            pump_thread.start()
+            try:
+                while True:
+                    if await request.is_disconnected():
+                        cancel_event.set()
+                        break
+                    try:
+                        item = await asyncio.wait_for(bridge.get(), timeout=0.25)
+                    except asyncio.TimeoutError:
+                        continue
+                    if item is None:
+                        break
+                    yield _sse_frame(item)
+            finally:
+                cancel_event.set()
+
+        return StreamingResponse(
+            _generate(),
+            media_type="text/event-stream",
+            headers={
+                "X-Request-ID": request_id,
+                "Cache-Control": "no-cache",
+                "X-Accel-Buffering": "no",
+            },
+        )
 
     return app
 

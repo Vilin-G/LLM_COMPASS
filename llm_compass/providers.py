@@ -35,6 +35,27 @@ def _extract_content(result: Any) -> str:
     return str(content).strip()
 
 
+def _extract_chunk_text(result: Any) -> str:
+    """流式 chunk 文本提取：与 ``_extract_content`` 相同，但不 strip。
+
+    token 流的空白与换行是正文的一部分，由调用方累积后再统一处理；
+    此处做 strip 会把中文回答里词间的空格逐个吞掉。
+    """
+
+    content = result.content if hasattr(result, "content") else result
+    if isinstance(content, list):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, dict):
+                parts.append(str(item.get("text", "")))
+            else:
+                parts.append(str(item))
+        content = "".join(parts)
+    if content is None:
+        return ""
+    return str(content)
+
+
 def _coerce_token_int(value: Any) -> int | None:
     try:
         number = int(value)
@@ -331,6 +352,124 @@ class ResilientChatModel:
     def invoke(self, prompt: str) -> str:
         return str(self.invoke_with_details(prompt)["text"])
 
+    @property
+    def supports_streaming(self) -> bool:
+        return callable(getattr(self._inner, "stream", None))
+
+    def stream_with_details(self, prompt: str, *, cancel_check: Callable[[], bool] | None = None):
+        """真实流式调用：逐 chunk yield ``token`` 事件，末尾 yield ``done``。
+
+        协议（生成器）：``{"type": "token", "text": ...}`` 若干个，
+        最后 ``{"type": "done", "text": 全文, "usage": ..., "attempts": ...,
+        "stream_mode": "live"|"fallback_single_chunk", "latency_ms": ...}``。
+
+        重试边界：只有在尚未发出任何 token 时，失败才可按既有有限重试
+        策略重试（已发出的正文无法撤回，静默重试会造成重复文本）；
+        一旦发出过 token，后续失败直接分类为 CompassError 抛出。
+        内层模型没有 ``stream`` 时不假装流式：走一次普通 invoke，
+        以 ``fallback_single_chunk`` 明确标记只发出一个整块 token。
+        取消通过 ``cancel_check`` 在 chunk 间轮询（同步模型调用无法
+        中断进行中的单次 HTTP 请求，取消在下一个 chunk 边界生效）。
+        """
+
+        started = time.perf_counter()
+
+        def _cancelled() -> bool:
+            return bool(cancel_check and cancel_check())
+
+        if not self.supports_streaming:
+            if _cancelled():
+                self._record_stats(attempts=1, usage=None)
+                raise CompassError("REQUEST_CANCELLED", "请求已取消（流式开始前）")
+            details = self.invoke_with_details(prompt)
+            yield {
+                "type": "done",
+                "text": details["text"],
+                "usage": details["usage"],
+                "attempts": details["attempts"],
+                "retries": details["retries"],
+                "stream_mode": "fallback_single_chunk",
+                "latency_ms": (time.perf_counter() - started) * 1000.0,
+                "chunks_fallback": True,
+            }
+            return
+
+        attempts = 0
+        emitted_any = False
+        full_parts: list[str] = []
+        last_usage: dict[str, int] | None = None
+        while True:
+            attempts += 1
+            try:
+                iterator = iter(self._inner.stream(prompt))
+                while True:
+                    if _cancelled():
+                        self._record_stats(attempts=attempts, usage=None)
+                        raise CompassError(
+                            "REQUEST_CANCELLED", "请求已取消（客户端断连或调用方停止）"
+                        )
+                    try:
+                        chunk = next(iterator)
+                    except StopIteration:
+                        break
+                    text = _extract_chunk_text(chunk)
+                    usage = extract_usage(chunk)
+                    if usage is not None:
+                        last_usage = usage
+                    if not text:
+                        continue
+                    emitted_any = True
+                    full_parts.append(text)
+                    yield {"type": "token", "text": text}
+                break
+            except CompassError:
+                if not emitted_any:
+                    self._record_stats(attempts=attempts, usage=None)
+                else:
+                    self._record_stats(attempts=attempts, usage=last_usage)
+                raise
+            except Exception as exc:  # noqa: BLE001 - 统一分类后再抛出
+                error = classify_provider_error(
+                    exc, stage="model", timeout=self.timeout, secret=self._secret
+                )
+                error.details.setdefault("attempts", attempts)
+                error.details.setdefault(
+                    "max_attempts", self.max_retries + 1
+                )
+                if (
+                    not emitted_any
+                    and error.retryable
+                    and attempts <= self.max_retries
+                ):
+                    delay = min(
+                        max(self.backoff, 0.0) * (2 ** (attempts - 1)),
+                        MAX_BACKOFF_SECONDS,
+                    )
+                    logger.warning(
+                        "流式调用未发出 token 即失败 request_id=%s code=%s attempt=%d/%d retry_in=%.2fs",
+                        get_request_id() or "-",
+                        error.code,
+                        attempts,
+                        self.max_retries + 1,
+                        delay,
+                    )
+                    if delay > 0:
+                        self._sleep(delay)
+                    continue
+                self._record_stats(attempts=attempts, usage=last_usage if emitted_any else None)
+                raise error from exc
+        self._record_stats(attempts=attempts, usage=last_usage)
+        yield {
+            "type": "done",
+            "text": "".join(full_parts),
+            "usage": last_usage,
+            "attempts": attempts,
+            "retries": max(attempts - 1, 0),
+            "stream_mode": "live",
+            "latency_ms": (time.perf_counter() - started) * 1000.0,
+            "chunks_fallback": False,
+        }
+
 
 class ResilientEmbeddings(Embeddings):
     """包装嵌入客户端，对 embed_documents / embed_query 统一施加有限重试。"""
@@ -385,6 +524,9 @@ def build_chat_model(settings: Settings) -> ResilientChatModel:
         "timeout": settings.llm_timeout,
         "max_retries": 0,
         "temperature": float(settings.llm_temperature),
+        # 流式时请 provider 在末尾 chunk 附带 usage（不支持的端点会忽略；
+        # 无 usage 时统计记 unknown，不编造）。同步 invoke 不受影响。
+        "stream_usage": True,
     }
     if int(settings.llm_max_tokens) > 0:
         chat_kwargs["max_tokens"] = int(settings.llm_max_tokens)

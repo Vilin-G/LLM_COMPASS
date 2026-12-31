@@ -66,6 +66,7 @@ ERROR_SPECS: dict[str, ErrorSpec] = {
     "INSUFFICIENT_EVIDENCE": _spec(200, False, "证据不足"),
     # 本地服务韧性边界（第三阶段：端到端超时 / 背压 / 请求体上限）
     "REQUEST_TIMEOUT": _spec(504, True, "请求处理超时"),
+    "REQUEST_CANCELLED": _spec(499, False, "请求已取消"),
     "SERVICE_BUSY": _spec(503, True, "服务繁忙，暂时拒绝新请求"),
     "REQUEST_TOO_LARGE": _spec(413, False, "请求体过大"),
     # 单管理员安全基线（第五阶段 B）：认证 / 会话 / 限流 / 注入拦截

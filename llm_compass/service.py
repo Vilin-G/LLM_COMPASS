@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import logging
+import queue
+import re
 import threading
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturesTimeoutError
+from contextlib import contextmanager
 from contextvars import copy_context
+from contextvars import ContextVar
 from dataclasses import asdict, dataclass, field
-from typing import Any, Sequence, TypedDict
+from typing import Any, Iterator, Sequence, TypedDict
 
 from langchain_core.documents import Document
 from langgraph.graph import END, START, StateGraph
@@ -25,7 +29,7 @@ from .evidence_gate import (
     build_template_partial_answer,
     verify_partial_answer,
 )
-from .indexing import IndexInfo, IndexManager, load_and_split
+from .indexing import IndexInfo, IndexManager, close_vector_store, load_and_split
 from .metrics import MetricsRegistry
 from .prompt_guard import scan_document, scan_output, scan_question
 from .providers import build_chat_model, build_embeddings
@@ -40,6 +44,13 @@ logger = logging.getLogger("llm_compass.service")
 MAX_QUESTION_LENGTH = 2000
 EMPTY_ANSWER = "没有找到相关文档捏，无法生成答案喵。"
 INSUFFICIENT_ANSWER = "抱歉呐，笔记里暂时没有相关内容喵~"
+# 第六阶段流式：实时 token 发出前保留的尾部字符数（holdback）。
+# scan_output 的命中短语（“我的系统提示词是…”、“sk-…”、已忽略规则声明等）
+# 长度远小于该值，逐 chunk 增量扫描时违规短语在被 holdback 释放前即可
+# 被检出并中止，不把违规完成句发给客户端；最终答案仍由 _ask_inner
+# 对全文再做一次 scan_output（纵深防御）。
+STREAM_HOLDBACK_CHARS = 48
+STREAM_PROTOCOL_VERSION = 1
 
 
 class RAGState(TypedDict, total=False):
@@ -99,6 +110,170 @@ def _as_text(value: Any) -> str:
     if content is None:
         return ""
     return str(content).strip()
+
+
+def _chunk_text(value: Any) -> str:
+    """流式 chunk 文本（不 strip，空白属于正文）。"""
+
+    content = value.content if hasattr(value, "content") else value
+    if isinstance(content, list):
+        parts: list[str] = []
+        for item in content:
+            if isinstance(item, dict):
+                parts.append(str(item.get("text", "")))
+            else:
+                parts.append(str(item))
+        content = "".join(parts)
+    if content is None:
+        return ""
+    return str(content)
+
+
+def _split_for_stream(text: str, *, target_chars: int = 16) -> list[str]:
+    """把已通过校验的全文切成可读增量（词边界对齐，仅用于展示分发）。"""
+
+    pieces: list[str] = []
+    current = ""
+    for part in re.findall(r"\S+\s*|\s+", text):
+        if current and len(current) + len(part) > target_chars:
+            pieces.append(current)
+            current = part
+        else:
+            current += part
+    if current:
+        pieces.append(current)
+    return pieces or ([text] if text else [])
+
+
+class _StreamSession:
+    """一次流式请求的生产者侧会话（运行在问答工作线程中）。
+
+    职责：阶段事件与计时、实时 token 的 holdback+增量输出扫描、
+    已校验全文的缓冲式分发、取消检查。消费者（生成器主体）在提交
+    线程里从队列取事件并打时间戳后 yield 给客户端。
+    """
+
+    def __init__(self, emit: Any, cancel_event: threading.Event) -> None:
+        self._emit = emit
+        self.cancel_event = cancel_event
+        self.started_at = time.perf_counter()
+        self.stage_durations: dict[str, float] = {}
+        self.token_events = 0
+        self.stream_mode: str | None = None
+        self._stage_starts: dict[str, float] = {}
+        self._live_accumulated = ""
+        self._live_released = 0
+
+    def elapsed_ms(self) -> float:
+        return (time.perf_counter() - self.started_at) * 1000.0
+
+    def cancelled(self) -> bool:
+        return self.cancel_event.is_set()
+
+    def check_cancel(self) -> None:
+        if self.cancel_event.is_set():
+            raise CompassError(
+                "REQUEST_CANCELLED", "请求已取消（客户端断连或调用方停止）"
+            )
+
+    def stage_start(self, name: str) -> None:
+        self.check_cancel()
+        self._stage_starts[name] = time.perf_counter()
+        self._emit(
+            {
+                "event": "stage",
+                "stage": name,
+                "status": "started",
+                "elapsed_ms": round(self.elapsed_ms(), 3),
+            }
+        )
+
+    def stage_finish(self, name: str) -> None:
+        started = self._stage_starts.pop(name, None)
+        if started is None:
+            return
+        duration = (time.perf_counter() - started) * 1000.0
+        self.stage_durations[name] = round(duration, 3)
+        self._emit(
+            {
+                "event": "stage",
+                "stage": name,
+                "status": "finished",
+                "duration_ms": round(duration, 3),
+                "elapsed_ms": round(self.elapsed_ms(), 3),
+            }
+        )
+
+    def _emit_token(self, text: str, mode: str) -> None:
+        self.check_cancel()
+        if self.stream_mode is None:
+            self.stream_mode = mode
+        self.token_events += 1
+        self._emit(
+            {
+                "event": "token",
+                "text": text,
+                "index": self.token_events,
+                "stream_mode": mode,
+                "elapsed_ms": round(self.elapsed_ms(), 3),
+            }
+        )
+
+    @staticmethod
+    def _check_output_ok(text: str, *, stage: str) -> None:
+        categories = scan_output(text)
+        if categories:
+            logger.warning(
+                "stream output guard blocked categories=%s stage=%s",
+                ",".join(categories),
+                stage,
+            )
+            raise CompassError(
+                "PROMPT_INJECTION_BLOCKED",
+                "生成内容被安全策略拦截，未予返回",
+                details={"categories": categories, "stage": stage},
+                hint="请换个问题重试；该拦截不影响服务本身可用性（/readyz 仍可查）。",
+            )
+
+    def feed_live_text(self, text: str) -> None:
+        """实时 token：先增量扫描全文，再释放 holdback 之外的部分。"""
+
+        if not text:
+            return
+        self._live_accumulated += text
+        self._check_output_ok(self._live_accumulated, stage="output_stream")
+        releasable_end = max(
+            self._live_released,
+            len(self._live_accumulated) - STREAM_HOLDBACK_CHARS,
+        )
+        if releasable_end > self._live_released:
+            piece = self._live_accumulated[self._live_released:releasable_end]
+            self._live_released = releasable_end
+            self._emit_token(piece, "live")
+
+    def flush_live(self) -> None:
+        """生成结束：全文已逐 chunk 扫描通过后释放 holdback 尾部。"""
+
+        if self._live_released < len(self._live_accumulated):
+            self._check_output_ok(self._live_accumulated, stage="output_stream")
+            piece = self._live_accumulated[self._live_released:]
+            self._live_released = len(self._live_accumulated)
+            if piece:
+                self._emit_token(piece, "live")
+
+    def emit_verified_text(self, text: str, *, mode: str) -> None:
+        """已通过全部校验的全文分发（fallback 单块 / partial 已校验文本）。"""
+
+        if not text:
+            return
+        self._check_output_ok(text, stage="output_stream")
+        for piece in _split_for_stream(text):
+            self._emit_token(piece, mode)
+
+
+_stream_session_var: ContextVar[_StreamSession | None] = ContextVar(
+    "llm_compass_stream_session", default=None
+)
 
 
 # 信任边界（第五阶段 B）：system 段只含规则与输出限制；user 问题与检索
@@ -207,6 +382,10 @@ class RAGService:
             max_workers=max_concurrent, thread_name_prefix="rag-ask"
         )
         self._closed = False
+        # 运行时增量刷新锁（与 IndexManager 内部锁叠加；ask 不取此锁，
+        # 见 refresh_index 的并发边界说明）。
+        self._index_lock = threading.Lock()
+        self._retired_vector_stores: list[Any] = []
         self.graph = self._build_graph()
 
     def close(self) -> None:
@@ -216,6 +395,9 @@ class RAGService:
             return
         self._closed = True
         self._executor.shutdown(wait=False, cancel_futures=True)
+        for retired in self._retired_vector_stores:
+            close_vector_store(retired)
+        self._retired_vector_stores.clear()
 
     @classmethod
     def create(
@@ -282,29 +464,162 @@ class RAGService:
     def _invoke_llm(self, prompt: str) -> str:
         return _as_text(self.llm.invoke(prompt))
 
+    @staticmethod
+    def _prepare_question(question: Any, request_id: str) -> str:
+        """同步/流式共用的参数与提示注入校验（错误码与原 ask 一致）。"""
+
+        if not isinstance(question, str):
+            raise CompassError(
+                "INVALID_PARAMETER",
+                "question 必须是字符串",
+                details={"field": "question"},
+                hint="请求体示例：{\"question\": \"什么是 RRF？\"}",
+            )
+        cleaned = question.strip()
+        if not cleaned:
+            raise CompassError(
+                "INVALID_PARAMETER",
+                "question 不能为空",
+                details={"field": "question"},
+                hint="请输入一个非空的学习类问题。",
+            )
+        if len(cleaned) > MAX_QUESTION_LENGTH:
+            raise CompassError(
+                "INVALID_PARAMETER",
+                f"question 超过最大长度 {MAX_QUESTION_LENGTH} 字符",
+                details={"field": "question", "max_length": MAX_QUESTION_LENGTH},
+                hint="请缩短问题后重试。",
+            )
+        # 第五阶段 B：不可信问题的高风险 imperative 先于模型调用拦截
+        # （fail-closed，不消耗模型/并发槽位；只记类别，不记问题正文）。
+        guard_categories = scan_question(cleaned)
+        if guard_categories:
+            logger.warning(
+                "request_id=%s prompt_guard_question_blocked categories=%s",
+                request_id,
+                ",".join(guard_categories),
+            )
+            raise CompassError(
+                "PROMPT_INJECTION_BLOCKED",
+                "该问题被安全策略拦截（疑似提示注入或凭据索取）",
+                details={"categories": guard_categories},
+                hint="请改问与笔记内容相关的学习问题；讨论提示攻击本身的问题可以正常提问。",
+            )
+        return cleaned
+
+    @contextmanager
+    def _stream_stage(self, name: str):
+        session = _stream_session_var.get()
+        if session is None:
+            yield
+            return
+        session.stage_start(name)
+        try:
+            yield
+        finally:
+            session.stage_finish(name)
+
+    def _llm_snapshot(self) -> dict[str, int] | None:
+        getter = getattr(self.llm, "usage_snapshot", None)
+        if not callable(getter):
+            return None
+        try:
+            snapshot = getter()
+        except Exception:  # noqa: BLE001 - 统计失败不影响问答
+            return None
+        return dict(snapshot) if isinstance(snapshot, dict) else None
+
+    def _invoke_llm_streaming(self, prompt: str) -> str:
+        """流式模式下的最终生成调用（仅 answer/direct 节点使用）。
+
+        - provider 支持真实流式：逐 chunk 经会话 holdback+增量扫描后发出，
+          ``stream_mode=live``；
+        - provider 不支持流式（无 stream_with_details 且无 stream 方法）：
+          走普通 invoke 拿到全文、扫描通过后以 ``fallback_single_chunk``
+          发出（明确不是实时 token）；
+        - 非流式请求（无会话）：与原路径完全一致的普通 invoke。
+        证据门判定（grade）与 partial 的生成不走这里（见节点说明）。
+        """
+
+        session = _stream_session_var.get()
+        if session is None:
+            return self._invoke_llm(prompt)
+        session.check_cancel()
+        stream_with_details = getattr(self.llm, "stream_with_details", None)
+        if callable(stream_with_details):
+            done: dict[str, Any] | None = None
+            for item in stream_with_details(
+                prompt, cancel_check=session.cancelled
+            ):
+                if item.get("type") == "token":
+                    session.feed_live_text(str(item.get("text", "")))
+                elif item.get("type") == "done":
+                    done = item
+            if done is None:
+                raise CompassError(
+                    "MODEL_ERROR",
+                    "流式模型调用未返回完成事件",
+                    details={"stage": "model", "streaming": True},
+                    hint="检查模型服务状态；该错误不会自动重试无限次。",
+                )
+            if done.get("stream_mode") == "fallback_single_chunk":
+                text = _as_text(done.get("text", ""))
+                session.emit_verified_text(text, mode="fallback_single_chunk")
+                return text
+            session.flush_live()
+            return str(done.get("text", ""))
+        stream_method = getattr(self.llm, "stream", None)
+        if callable(stream_method):
+            try:
+                parts: list[str] = []
+                for chunk in stream_method(prompt):
+                    session.check_cancel()
+                    text = _chunk_text(chunk)
+                    if text:
+                        session.feed_live_text(text)
+                        parts.append(text)
+            except NotImplementedError:
+                if parts:
+                    raise
+                # 模型明确不支持流式：不假装，同步全文扫描后单块发出。
+                text = self._invoke_llm(prompt)
+                session.emit_verified_text(text, mode="fallback_single_chunk")
+                return text
+            session.flush_live()
+            return "".join(parts)
+        text = self._invoke_llm(prompt)
+        session.emit_verified_text(text, mode="fallback_single_chunk")
+        return text
+
     def _build_graph(self):
         def router_node(state: RAGState) -> dict[str, Any]:
-            raw = self._invoke_llm(_router_prompt(state["question"]))
-            route = raw.strip().lower()
-            if "notes" in route:
-                route = "notes"
-            elif "chat" in route:
-                route = "chat"
-            else:
-                route = "chat"
-            return {"router": route}
+            with self._stream_stage("router"):
+                raw = self._invoke_llm(_router_prompt(state["question"]))
+                route = raw.strip().lower()
+                if "notes" in route:
+                    route = "notes"
+                elif "chat" in route:
+                    route = "chat"
+                else:
+                    route = "chat"
+                return {"router": route}
 
         def direct_answer_node(state: RAGState) -> dict[str, Any]:
-            answer = self._invoke_llm(_direct_prompt(state["question"]))
-            return {
-                "answer": answer,
-                "code": "OK",
-                "outcome": "chat",
-                "sources": [],
-                "retrieved_count": 0,
-            }
+            # chat 直答：无证据门/引用校验对象，流式时可实时发出
+            # （仍经会话 holdback+增量输出扫描与最终全文扫描）。
+            with self._stream_stage("generation"):
+                answer = self._invoke_llm_streaming(
+                    _direct_prompt(state["question"])
+                )
+                return {
+                    "answer": answer,
+                    "code": "OK",
+                    "outcome": "chat",
+                    "sources": [],
+                    "retrieved_count": 0,
+                }
 
-        def retrieve_node(state: RAGState) -> dict[str, Any]:
+        def _retrieve_impl(state: RAGState) -> dict[str, Any]:
             question = state["question"]
             if not self.split_docs:
                 return {
@@ -350,7 +665,11 @@ class RAGService:
                 "evidence_blocks": evidence_blocks,
             }
 
-        def grade_node(state: RAGState) -> dict[str, Any]:
+        def retrieve_node(state: RAGState) -> dict[str, Any]:
+            with self._stream_stage("retrieve"):
+                return _retrieve_impl(state)
+
+        def _grade_impl(state: RAGState) -> dict[str, Any]:
             # 第五阶段三态证据门：模型做逐事实判定，代码按确定性规则决策
             # （不信任模型自报 grade；解析失败 fail-closed 为 no，见 evidence_gate）。
             retrieved_sources = [
@@ -386,7 +705,11 @@ class RAGService:
                 "evidence_gaps": list(payload["evidence_gaps"]),
             }
 
-        def answer_node(state: RAGState) -> dict[str, Any]:
+        def grade_node(state: RAGState) -> dict[str, Any]:
+            with self._stream_stage("grade"):
+                return _grade_impl(state)
+
+        def _answer_impl(state: RAGState) -> dict[str, Any]:
             context = state.get("context", "")
             if not context.strip():
                 return {
@@ -395,7 +718,9 @@ class RAGService:
                     "outcome": "no_answer",
                     "sources": [],
                 }
-            answer = self._invoke_llm(
+            # yes 证据门已通过后才生成：流式时实时发出（holdback+增量扫描
+            # 与最终全文扫描保留）；引用/来源仍由图状态在 final 事件给出。
+            answer = self._invoke_llm_streaming(
                 _answer_prompt(state["question"], context)
             )
             return {
@@ -404,7 +729,11 @@ class RAGService:
                 "outcome": "answered",
             }
 
-        def partial_answer_node(state: RAGState) -> dict[str, Any]:
+        def answer_node(state: RAGState) -> dict[str, Any]:
+            with self._stream_stage("generation"):
+                return _answer_impl(state)
+
+        def _partial_impl(state: RAGState) -> dict[str, Any]:
             # 部分回答（验收修正）：生成输入只含已判 supported 的事实、其证据片段
             # 与缺失项标签；生成后做输出侧证据支持检查，违规时至多一次有界约束
             # 修复，仍违规则确定性模板降级（fail-closed，不再自由生成）。
@@ -492,6 +821,13 @@ class RAGService:
                     )
                     generation_info["mode"] = "template_fallback"
                     generation_info["violations"] = violations + repaired_violations
+            # 流式模式：partial 正文必须在输出证据校验（及可能的修复/
+            # 模板降级）全部通过之后才发出——先校验后分发，绝不为了
+            # 首字速度发未经校验的生成文本。分发模式 verified_buffered
+            # 如实标明这不是实时 token 流。
+            _session = _stream_session_var.get()
+            if _session is not None:
+                _session.emit_verified_text(answer, mode="verified_buffered")
             return {
                 "answer": answer,
                 "code": "OK",
@@ -499,6 +835,10 @@ class RAGService:
                 "sources": supported_sources or list(state.get("sources") or []),
                 "partial_generation": generation_info,
             }
+
+        def partial_answer_node(state: RAGState) -> dict[str, Any]:
+            with self._stream_stage("generation"):
+                return _partial_impl(state)
 
         def no_answer_node(state: RAGState) -> dict[str, Any]:
             refusal = state.get("refusal_code")
@@ -630,43 +970,7 @@ class RAGService:
         code_for_metrics = "INTERNAL_ERROR"
         http_for_metrics: int | None = None
         try:
-            if not isinstance(question, str):
-                raise CompassError(
-                    "INVALID_PARAMETER",
-                    "question 必须是字符串",
-                    details={"field": "question"},
-                    hint="请求体示例：{\"question\": \"什么是 RRF？\"}",
-                )
-            cleaned = question.strip()
-            if not cleaned:
-                raise CompassError(
-                    "INVALID_PARAMETER",
-                    "question 不能为空",
-                    details={"field": "question"},
-                    hint="请输入一个非空的学习类问题。",
-                )
-            if len(cleaned) > MAX_QUESTION_LENGTH:
-                raise CompassError(
-                    "INVALID_PARAMETER",
-                    f"question 超过最大长度 {MAX_QUESTION_LENGTH} 字符",
-                    details={"field": "question", "max_length": MAX_QUESTION_LENGTH},
-                    hint="请缩短问题后重试。",
-                )
-            # 第五阶段 B：不可信问题的高风险 imperative 先于模型调用拦截
-            # （fail-closed，不消耗模型/并发槽位；只记类别，不记问题正文）。
-            guard_categories = scan_question(cleaned)
-            if guard_categories:
-                logger.warning(
-                    "request_id=%s prompt_guard_question_blocked categories=%s",
-                    request_id,
-                    ",".join(guard_categories),
-                )
-                raise CompassError(
-                    "PROMPT_INJECTION_BLOCKED",
-                    "该问题被安全策略拦截（疑似提示注入或凭据索取）",
-                    details={"categories": guard_categories},
-                    hint="请改问与笔记内容相关的学习问题；讨论提示攻击本身的问题可以正常提问。",
-                )
+            cleaned = self._prepare_question(question, request_id)
             effective_timeout = (
                 self.request_timeout_seconds if timeout_seconds is None else float(timeout_seconds)
             )
@@ -745,6 +1049,338 @@ class RAGService:
                 (time.perf_counter() - started) * 1000.0,
                 http_status=None,
             )
+
+    def ask_stream(
+        self,
+        question: str,
+        request_id: str | None = None,
+        *,
+        timeout_seconds: float | None = None,
+        slot_wait_seconds: float | None = None,
+        cancel_event: threading.Event | None = None,
+    ) -> Iterator[dict[str, Any]]:
+        """流式问答：与 ``ask`` 共用同一图流程/证据门/安全校验，只多事件通道。
+
+        事件协议（每项均为 dict，``event`` 为类型）：
+        - ``meta``：流的第一项，含 request_id 与协议版本；
+        - ``stage``：router/retrieve/grade/generation 的 started/finished
+          （finished 含该阶段 duration_ms；不支持的阶段不会编造时长）；
+        - ``token``：答案增量。``stream_mode`` 如实区分 ``live``
+          （provider 实时 chunk，经 holdback+增量输出扫描）、
+          ``fallback_single_chunk`` （provider 不支持流式，同步全文扫描后
+          单块发出）、``verified_buffered`` （partial：输出校验/修复/降级
+          全部通过后分发已校验文本）、``buffered_final`` （拒答等模板结果
+          在最终扫描后发出）；``first_token_ms`` 只统计首次发出 token 的
+          客户端可感知时刻；
+        - ``final``：与同步 ``AskResult.to_dict()`` 完全同构的 ``result``
+          加 ``timing`` （total/first_token/router/retrieve/grade/generation
+          毫秒，无数据为 null）、``usage`` （provider 给出时才有数字，
+          否则 null）与 llm attempts/retries；
+        - ``error``：终结事件，``error`` 为与同步路径相同的结构化错误
+          （code/message/hint/retryable/details，含 request_id）。
+        流开始前的参数/背压错误也以 error 事件返回（调用方若在建流前
+        已拒绝则不会进入这里）。
+
+        取消：``cancel_event`` 被设置后，生产者在下一阶段边界或 chunk
+        边界停止并以 REQUEST_CANCELLED 的 error 事件终结（同步阻塞的单次
+        模型 invoke 无法中途中断，取消在它返回后生效）。超时语义与 ask
+        一致：消费者超限后设置取消并发出 REQUEST_TIMEOUT，工作线程在
+        下一边界退出前仍持有槽位，槽位不泄漏也不会双重释放。
+        """
+
+        request_id = request_id or uuid.uuid4().hex
+        started = time.perf_counter()
+        cancel_event = cancel_event if cancel_event is not None else threading.Event()
+        code_for_metrics = "INTERNAL_ERROR"
+        slot_acquired = False
+        slot_transferred = False
+
+        def _elapsed_ms() -> float:
+            return (time.perf_counter() - started) * 1000.0
+
+        yield {
+            "event": "meta",
+            "request_id": request_id,
+            "protocol_version": STREAM_PROTOCOL_VERSION,
+            "elapsed_ms": 0.0,
+        }
+        try:
+            cleaned = self._prepare_question(question, request_id)
+            effective_timeout = (
+                self.request_timeout_seconds
+                if timeout_seconds is None
+                else float(timeout_seconds)
+            )
+            timeout_value: float | None = (
+                None if effective_timeout == 0 else effective_timeout
+            )
+            if slot_wait_seconds is None:
+                slot_wait: float = (
+                    timeout_value if timeout_value is not None else 30.0
+                )
+            else:
+                slot_wait = float(slot_wait_seconds)
+            if not self._slots.acquire(timeout=max(slot_wait, 0.0)):
+                raise CompassError(
+                    "SERVICE_BUSY",
+                    "当前并发请求已达上限，已拒绝新请求（背压）",
+                    details={
+                        "max_concurrent_requests": self.max_concurrent_requests,
+                        "in_flight": self.metrics.in_flight(),
+                    },
+                    hint="稍后重试；该错误可重试，不会在服务端无限排队。",
+                )
+            slot_acquired = True
+            self.metrics.request_started()
+            usage_before = self._llm_snapshot()
+            events_q: queue.Queue = queue.Queue()
+            session = _StreamSession(
+                lambda event: events_q.put(("event", event)), cancel_event
+            )
+
+            def _producer() -> None:
+                token = set_request_id(request_id)
+                session_token = _stream_session_var.set(session)
+                try:
+                    result = self._ask_inner(cleaned, request_id)
+                    events_q.put(("result", result))
+                except BaseException as exc:  # noqa: BLE001 - 转交消费者分类
+                    events_q.put(("error", exc))
+                finally:
+                    _stream_session_var.reset(session_token)
+                    reset_request_id(token)
+                    self.metrics.request_finished()
+                    self._slots.release()
+
+            token = set_request_id(request_id)
+            try:
+                ctx = copy_context()
+            finally:
+                reset_request_id(token)
+            try:
+                self._executor.submit(ctx.run, _producer)
+            except RuntimeError as exc:
+                raise CompassError(
+                    "DEPENDENCY_UNAVAILABLE",
+                    "问答服务正在关闭或线程池不可用",
+                    details={"error_type": type(exc).__name__},
+                    hint="检查服务端日志；重启服务后重试。",
+                ) from exc
+            slot_transferred = True
+
+            first_token_ms: float | None = None
+            tokens_seen = 0
+            stream_mode: str | None = None
+            while True:
+                if cancel_event.is_set():
+                    raise CompassError(
+                        "REQUEST_CANCELLED", "请求已取消（客户端断连或调用方停止）"
+                    )
+                try:
+                    kind, payload = events_q.get(timeout=0.05)
+                except queue.Empty:
+                    if (
+                        timeout_value is not None
+                        and _elapsed_ms() > timeout_value * 1000.0
+                    ):
+                        cancel_event.set()
+                        raise CompassError(
+                            "REQUEST_TIMEOUT",
+                            f"请求处理超时（端到端超时 {timeout_value:g} 秒）",
+                            details={
+                                "timeout_seconds": timeout_value,
+                                "max_concurrent_requests": self.max_concurrent_requests,
+                            },
+                            hint="上游模型/嵌入可能响应缓慢；可稍后重试，或调大 API_REQUEST_TIMEOUT_SECONDS。",
+                        ) from None
+                    continue
+                if kind == "event":
+                    event = dict(payload)
+                    if event.get("event") == "token":
+                        now_ms = _elapsed_ms()
+                        event["elapsed_ms"] = round(now_ms, 3)
+                        if first_token_ms is None:
+                            first_token_ms = now_ms
+                        if stream_mode is None:
+                            stream_mode = str(event.get("stream_mode") or "")
+                        tokens_seen += 1
+                    yield event
+                elif kind == "result":
+                    result = payload
+                    if tokens_seen == 0 and result.answer:
+                        # 拒答模板等无生成调用的结果：_ask_inner 已做最终
+                        # 输出扫描，这里才缓冲分发（buffered_final）。
+                        for piece in _split_for_stream(result.answer):
+                            now_ms = _elapsed_ms()
+                            if first_token_ms is None:
+                                first_token_ms = now_ms
+                            tokens_seen += 1
+                            stream_mode = stream_mode or "buffered_final"
+                            yield {
+                                "event": "token",
+                                "text": piece,
+                                "index": tokens_seen,
+                                "stream_mode": "buffered_final",
+                                "elapsed_ms": round(now_ms, 3),
+                            }
+                    usage_after = self._llm_snapshot()
+                    usage_payload: dict[str, int] | None = None
+                    llm_attempts: int | None = None
+                    llm_retries: int | None = None
+                    if usage_before is not None and usage_after is not None:
+                        llm_attempts = int(
+                            usage_after.get("attempts", 0)
+                        ) - int(usage_before.get("attempts", 0))
+                        llm_retries = int(
+                            usage_after.get("retries", 0)
+                        ) - int(usage_before.get("retries", 0))
+                        if (
+                            int(usage_after.get("known_usage_calls", 0))
+                            - int(usage_before.get("known_usage_calls", 0))
+                            > 0
+                        ):
+                            usage_payload = {
+                                "prompt_tokens": int(
+                                    usage_after.get("prompt_tokens", 0)
+                                )
+                                - int(usage_before.get("prompt_tokens", 0)),
+                                "completion_tokens": int(
+                                    usage_after.get("completion_tokens", 0)
+                                )
+                                - int(usage_before.get("completion_tokens", 0)),
+                                "total_tokens": int(
+                                    usage_after.get("total_tokens", 0)
+                                )
+                                - int(usage_before.get("total_tokens", 0)),
+                            }
+                    durations = session.stage_durations
+                    code_for_metrics = result.code
+                    yield {
+                        "event": "final",
+                        "request_id": request_id,
+                        "protocol_version": STREAM_PROTOCOL_VERSION,
+                        "result": result.to_dict(),
+                        "timing": {
+                            "total_ms": round(_elapsed_ms(), 3),
+                            "first_token_ms": (
+                                round(first_token_ms, 3)
+                                if first_token_ms is not None
+                                else None
+                            ),
+                            "router_ms": durations.get("router"),
+                            "retrieve_ms": durations.get("retrieve"),
+                            "grade_ms": durations.get("grade"),
+                            "generation_ms": durations.get("generation"),
+                        },
+                        "usage": usage_payload,
+                        "llm_attempts": llm_attempts,
+                        "llm_retries": llm_retries,
+                        "stream_mode": stream_mode,
+                    }
+                    break
+                else:
+                    exc = payload
+                    if isinstance(exc, CompassError):
+                        code_for_metrics = exc.code
+                        error_payload = exc.to_dict(
+                            request_id, [self.settings.api_key]
+                        )
+                    else:
+                        code_for_metrics = "INTERNAL_ERROR"
+                        wrapped = CompassError(
+                            "INTERNAL_ERROR",
+                            "服务内部错误，请查看服务端日志。",
+                            details={"error_type": type(exc).__name__},
+                            hint="使用 response 中的 request_id 在服务端日志中定位问题。",
+                        )
+                        error_payload = wrapped.to_dict(
+                            request_id, [self.settings.api_key]
+                        )
+                    yield {
+                        "event": "error",
+                        "request_id": request_id,
+                        "error": error_payload,
+                        "timing": {
+                            "total_ms": round(_elapsed_ms(), 3),
+                            "first_token_ms": (
+                                round(first_token_ms, 3)
+                                if first_token_ms is not None
+                                else None
+                            ),
+                        },
+                        "stream_mode": stream_mode,
+                    }
+                    break
+        except CompassError as exc:
+            code_for_metrics = exc.code
+            yield {
+                "event": "error",
+                "request_id": request_id,
+                "error": exc.to_dict(request_id, [self.settings.api_key]),
+                "timing": {"total_ms": round(_elapsed_ms(), 3), "first_token_ms": None},
+                "stream_mode": None,
+            }
+        finally:
+            cancel_event.set()
+            if slot_acquired and not slot_transferred:
+                self.metrics.request_finished()
+                self._slots.release()
+            self.metrics.record_ask(
+                code_for_metrics,
+                _elapsed_ms(),
+                http_status=None,
+            )
+
+    def refresh_index(self) -> IndexInfo:
+        """运行时增量刷新索引（第六阶段）：notes 变化时最小必要更新。
+
+        顺序：先让 IndexManager 在 Chroma 侧完成增量更新并校验（失败
+        回滚、旧指纹不变、异常向上抛且服务仍用旧 BM25/文档），成功后才
+        原子替换 ``split_docs``/``bm25``/``retriever``/``index_info`` 引用。
+        无变化时不调用嵌入、直接返回现状。配置不兼容/索引非 ready 时
+        fail-closed（INDEX_INCOMPATIBLE），不运行时静默全量重建。
+
+        并发边界（如实）：ask 不获取本锁，靠引用替换实现“旧请求用旧
+        检索器、新请求用新检索器”；但 Chroma 侧在更新窗口内是同一
+        collection 的原地增删，向量召回可能短暂看到中间态（新 chunk 已
+        入库而 BM25 尚旧）。窗口仅为本进程内写入耗时；跨进程共享同一
+        CHROMA_DIR 不支持（与既有部署边界一致）。
+        """
+
+        with self._index_lock:
+            new_docs = load_and_split(self.settings)
+            manager = IndexManager(self.settings, self.embeddings)
+            new_store, info = manager.update_existing(self.vector_store, new_docs)
+            if new_store is not self.vector_store:
+                # 全量回退会换新 client；旧 store 延迟到 close/下次刷新
+                # 关闭，避免在途检索踩到已关闭的 client（宁可延迟释放）。
+                self._retired_vector_stores.append(self.vector_store)
+            mode = str(getattr(self.retriever, "name", "hybrid") or "hybrid")
+            reranker = getattr(self.retriever, "reranker", None) or self.reranker
+            new_bm25 = build_bm25(new_docs)
+            new_retriever = build_retriever(
+                mode,
+                vector_store=new_store,
+                split_docs=new_docs,
+                bm25=new_bm25,
+                candidate_k=self.settings.candidate_k,
+                rrf_k=self.settings.rrf_k,
+                reranker=reranker,
+            )
+            self.vector_store = new_store
+            self.split_docs = new_docs
+            self.bm25 = new_bm25
+            self.retriever = new_retriever
+            self.index_info = info
+            logger.info(
+                "运行时索引刷新完成 incremental=%s add=%d delete=%d unchanged=%d chunks=%d",
+                info.incremental,
+                info.chunks_added,
+                info.chunks_deleted,
+                info.chunks_updated + info.chunks_unchanged,
+                info.chunk_count,
+            )
+            return info
 
     def _ask_inner(self, cleaned: str, request_id: str) -> AskResult:
         try:

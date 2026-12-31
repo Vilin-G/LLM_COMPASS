@@ -156,6 +156,7 @@
       <h3>当前阶段（如实说明）</h3>
       <ul>
         <li><code>POST /ask</code> 返回结构化字段：<code>answer</code>、<code>route</code>、<code>grade</code>、<code>sources</code>、<code>code</code>、<code>outcome</code> 与 <code>request_id</code>。</li>
+        <li>页面实际走 <code>POST /ask/stream</code>（SSE）：<code>stage</code> 显示进度、<code>token</code> 增量显示答案、<code>final</code> 事件给出与 <code>/ask</code> 完全同构的结构化结果（含来源与证据门字段）；流式开始前的拒绝仍是同步 JSON 错误。partial 回答只在输出校验通过后才分发（不是实时生成流）。生成中点“停止”可取消本次请求。</li>
         <li>来源筹码直接来自接口的 <code>sources</code>，不再从回答文本里猜文件名。</li>
         <li>模型超时/限流、配置缺失、索引不兼容、空库、无结果、证据不足都有稳定错误码；页面会显示错误码、提示与 <code>request_id</code>。</li>
       </ul>
@@ -170,9 +171,13 @@
 
 <script>
 const $ = (id) => document.getElementById(id);
-const state = { running: false, answer: "", timer: null, startedAt: 0 };
+const state = { running: false, answer: "", timer: null, startedAt: 0, controller: null };
 
-$("form").addEventListener("submit", (e) => { e.preventDefault(); run(); });
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (state.running) { if (state.controller) state.controller.abort(); return; }
+  run();
+});
 $("logout").addEventListener("click", async () => {
   try { await fetch("/logout", { method: "POST" }); } catch { /* 无会话模式下也跳登录页 */ }
   location.href = "/login";
@@ -189,6 +194,7 @@ $("copy").addEventListener("click", async () => {
   setTimeout(() => { $("copy").textContent = "复制回答"; }, 1600);
 });
 $("clear").addEventListener("click", () => {
+  if (state.controller) state.controller.abort();
   state.answer = ""; $("answer").innerHTML = ""; $("sources").innerHTML = "";
   $("actions").hidden = true; $("q").value = "";
   setStatus("问题先经 router 判断类型：闲聊直接答，学习类问题才去检索笔记。");
@@ -274,54 +280,129 @@ async function run() {
   state.running = true; state.answer = "";
   $("answer").innerHTML = ""; $("sources").innerHTML = ""; $("actions").hidden = true;
   removeNote();
-  $("run").disabled = true; $("run").textContent = "检索中";
+  // 运行中按钮变为“停止生成”（再次提交即 abort，见表单监听）。
+  $("run").disabled = false; $("run").textContent = "停止生成";
+  state.controller = ("AbortController" in window) ? new AbortController() : null;
 
+  const stageLabels = { router: "正在判断问题类型…", retrieve: "正在检索笔记…", grade: "正在判断证据是否足够…", generation: "正在生成回答…" };
+  let stageSeen = false;
   state.startedAt = Date.now();
-  const tick = () => setStatus("正在检索笔记并生成回答 —— 已等待 " +
-    ((Date.now() - state.startedAt) / 1000).toFixed(0) + " 秒。首次启动还要建索引，会慢一些。", true);
+  const tick = () => {
+    if (stageSeen || state.answer) return;
+    setStatus("正在检索笔记并生成回答 —— 已等待 " +
+      ((Date.now() - state.startedAt) / 1000).toFixed(0) + " 秒。首次启动还要建索引，会慢一些。", true);
+  };
   tick();
   state.timer = setInterval(tick, 1000);
 
   try {
-    const r = await fetch("/ask", {
+    const r = await fetch("/ask/stream", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ question }),
+      signal: state.controller ? state.controller.signal : undefined,
     });
-    let data = null;
-    try { data = await r.json(); } catch { data = null; }
-    clearInterval(state.timer);
-    const secs = ((Date.now() - state.startedAt) / 1000).toFixed(1);
-
-    if (r.ok && data && typeof data.answer === "string") {
-      state.answer = data.answer;
-      $("answer").innerHTML = renderMarkdown(data.answer);
-      showSources(data);
-      showKindBadge(data);
-      $("actions").hidden = false;
-      setStatus("完成，用时 " + secs + " 秒。request_id: <code>" +
-        escapeHtml(data.request_id || "-") + "</code>；可对照下面的来源回查原文。");
-    } else {
+    const contentType = r.headers.get("Content-Type") || "";
+    if (!r.ok || !r.body || !contentType.includes("text/event-stream")) {
+      // 流开始前的拒绝（登录/限流/校验等）仍是普通 JSON 错误体。
+      let data = null;
+      try { data = await r.json(); } catch { data = null; }
+      clearInterval(state.timer);
+      const secs0 = ((Date.now() - state.startedAt) / 1000).toFixed(1);
       const code = (data && data.code) || ("HTTP " + r.status);
       const msg = (data && data.message) || "接口返回了无法解析的异常响应";
       const rid = (data && data.request_id) || r.headers.get("X-Request-ID") || "-";
       const hint = data && data.hint ? "<p><b>提示：</b>" + escapeHtml(data.hint) + "</p>" : "";
-      setStatus("这次没跑通，用时 " + secs + " 秒，错误码：" + escapeHtml(code));
+      setStatus("这次没跑通，用时 " + secs0 + " 秒，错误码：" + escapeHtml(code));
       addNote("接口返回错误",
         "<p><b>错误码：</b><code>" + escapeHtml(code) + "</code></p>" +
         "<p><b>说明：</b>" + escapeHtml(msg) + "</p>" +
         "<p><b>request_id：</b><code>" + escapeHtml(rid) + "</code></p>" +
         hint +
         "<p>可凭 request_id 查看服务端日志；模型超时、限流、索引配置变化与配置缺失的语义与命令行一致。</p>");
+      return;
+    }
+    // SSE 流：stage 更新进度，token 增量渲染，final 为权威结构化结果，
+    // error 为流内结构化错误（与同步 /ask 错误体相同字段）。
+    let finalResult = null;
+    let finalTiming = null;
+    let streamError = null;
+    const handleEvent = (ev) => {
+      if (!ev || typeof ev !== "object") return;
+      if (ev.event === "stage" && ev.status === "started") {
+        stageSeen = true;
+        const label = stageLabels[ev.stage] || "处理中…";
+        setStatus(label + " 已等待 " + ((Date.now() - state.startedAt) / 1000).toFixed(0) + " 秒。", true);
+      } else if (ev.event === "token" && typeof ev.text === "string") {
+        state.answer += ev.text;
+        $("answer").innerHTML = renderMarkdown(state.answer);
+      } else if (ev.event === "final") {
+        finalResult = ev.result || null;
+        finalTiming = ev.timing || null;
+      } else if (ev.event === "error") {
+        streamError = ev.error || ev;
+      }
+    };
+    const reader = r.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      let sep = buffer.indexOf("\n\n");
+      while (sep >= 0) {
+        const frame = buffer.slice(0, sep);
+        buffer = buffer.slice(sep + 2);
+        const dataLines = frame.split("\n").filter((l) => l.startsWith("data:")).map((l) => l.slice(5).trim());
+        if (dataLines.length) {
+          try { handleEvent(JSON.parse(dataLines.join("\n"))); } catch { /* 忽略坏帧 */ }
+        }
+        sep = buffer.indexOf("\n\n");
+      }
+    }
+    clearInterval(state.timer);
+    const secs = ((Date.now() - state.startedAt) / 1000).toFixed(1);
+    if (streamError) {
+      const code = streamError.code || "STREAM_ERROR";
+      const msg = streamError.message || "流式请求失败";
+      const rid = streamError.request_id || r.headers.get("X-Request-ID") || "-";
+      const hint = streamError.hint ? "<p><b>提示：</b>" + escapeHtml(streamError.hint) + "</p>" : "";
+      setStatus("这次没跑通，用时 " + secs + " 秒，错误码：" + escapeHtml(code));
+      addNote("接口返回错误",
+        "<p><b>错误码：</b><code>" + escapeHtml(code) + "</code></p>" +
+        "<p><b>说明：</b>" + escapeHtml(msg) + "</p>" +
+        "<p><b>request_id：</b><code>" + escapeHtml(rid) + "</code></p>" +
+        hint +
+        "<p>可凭 request_id 查看服务端日志；流内错误与同步 /ask 的错误码口径一致。</p>");
+    } else if (finalResult && typeof finalResult.answer === "string") {
+      // final 为权威结果：以它为准渲染（token 增量只负责先行展示）。
+      state.answer = finalResult.answer;
+      $("answer").innerHTML = renderMarkdown(finalResult.answer);
+      showSources(finalResult);
+      showKindBadge(finalResult);
+      $("actions").hidden = false;
+      const first = finalTiming && typeof finalTiming.first_token_ms === "number"
+        ? "，首字 " + (finalTiming.first_token_ms / 1000).toFixed(1) + " 秒" : "";
+      setStatus("完成，用时 " + secs + " 秒" + first + "。request_id: <code>" +
+        escapeHtml(finalResult.request_id || "-") + "</code>；可对照下面的来源回查原文。");
+    } else {
+      setStatus("这次没跑通，用时 " + secs + " 秒，流式连接已结束但未收到最终结果。");
+      addNote("接口返回错误", "<p>流式连接结束但没有收到 final 事件；请凭响应头 X-Request-ID 查看服务端日志。</p>");
     }
   } catch (err) {
     clearInterval(state.timer);
-    setStatus("网络或服务异常。");
-    addNote("请求没跑完",
-      "<p>" + escapeHtml(String(err)) + "</p>" +
-      "<p>请确认服务已启动；启动阶段若缺少配置或索引不兼容，服务端日志与 /health 会给出明确错误码。</p>");
+    if (err && err.name === "AbortError") {
+      setStatus("已停止本次生成。");
+    } else {
+      setStatus("网络或服务异常。");
+      addNote("请求没跑完",
+        "<p>" + escapeHtml(String(err)) + "</p>" +
+        "<p>请确认服务已启动；启动阶段若缺少配置或索引不兼容，服务端日志与 /health 会给出明确错误码。</p>");
+    }
   } finally {
     state.running = false;
+    state.controller = null;
     $("run").disabled = false; $("run").textContent = "提问";
   }
 }

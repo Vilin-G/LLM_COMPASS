@@ -270,3 +270,101 @@ def test_offline_embeddings_need_no_provider_config():
     vector = embeddings.embed_query("BM25 的 b 参数")
     assert len(vector) == settings.offline_embedding_dim
     assert vector == embeddings.embed_query("BM25 的 b 参数")
+
+
+# ---------------------------------------------------------------------------
+# 第六阶段真实流式：重试只发生在首 token 之前；无 stream 时明确回退。
+# ---------------------------------------------------------------------------
+
+
+class ScriptedStreamChat:
+    """stream() 按脚本逐项产出 chunk（异常项在产出时抛出）。"""
+
+    def __init__(self, attempts):
+        # attempts: 每轮 stream() 的产出列表（chunk 或异常实例）
+        self.attempts = [list(a) for a in attempts]
+        self.stream_calls = 0
+
+    def stream(self, prompt):
+        self.stream_calls += 1
+        items = self.attempts.pop(0)
+
+        def _gen():
+            for item in items:
+                if isinstance(item, BaseException):
+                    raise item
+                yield item
+
+        return _gen()
+
+
+def _msg(text: str, usage: dict | None = None) -> SimpleNamespace:
+    namespace = SimpleNamespace(content=text)
+    if usage is not None:
+        namespace.usage_metadata = usage
+    return namespace
+
+
+def test_stream_retries_before_first_token_then_succeeds():
+    sleeps: list[float] = []
+    inner = ScriptedStreamChat(
+        [
+            [StatusError(500)],
+            [
+                _msg("你好，"),
+                _msg("世界", usage={"input_tokens": 11, "output_tokens": 4, "total_tokens": 15}),
+            ],
+        ]
+    )
+    model = ResilientChatModel(inner, timeout=2.0, max_retries=1, backoff=0.2, sleep=sleeps.append)
+    events = list(model.stream_with_details("hi"))
+    tokens = [e["text"] for e in events if e["type"] == "token"]
+    done = events[-1]
+    assert tokens == ["你好，", "世界"]
+    assert done["type"] == "done"
+    assert done["stream_mode"] == "live"
+    assert done["text"] == "你好，世界"
+    assert done["attempts"] == 2
+    assert done["usage"] == {"prompt_tokens": 11, "completion_tokens": 4, "total_tokens": 15}
+    assert inner.stream_calls == 2
+    assert sleeps == [0.2]
+    snapshot = model.usage_snapshot()
+    assert snapshot["attempts"] == 2
+    assert snapshot["total_tokens"] == 15
+
+
+def test_stream_failure_after_first_token_is_not_retried():
+    inner = ScriptedStreamChat([[_msg("部分"), StatusError(500)]])
+    model = ResilientChatModel(
+        inner, timeout=2.0, max_retries=3, backoff=0.0, sleep=lambda _: None
+    )
+    with pytest.raises(CompassError) as exc_info:
+        list(model.stream_with_details("hi"))
+    assert exc_info.value.code == "MODEL_ERROR"
+    assert inner.stream_calls == 1
+
+
+def test_stream_without_inner_stream_falls_back_single_chunk():
+    inner = ScriptedChat([SimpleNamespace(content="整块回答")])
+    model = ResilientChatModel(inner, timeout=2.0, max_retries=1, backoff=0.0, sleep=lambda _: None)
+    assert model.supports_streaming is False
+    events = list(model.stream_with_details("hi"))
+    assert [e["type"] for e in events] == ["done"]
+    done = events[0]
+    assert done["stream_mode"] == "fallback_single_chunk"
+    assert done["text"] == "整块回答"
+    assert inner.calls == 1
+
+
+def test_stream_cancel_between_chunks():
+    inner = ScriptedStreamChat([[_msg("一"), _msg("二"), _msg("三")]])
+    model = ResilientChatModel(inner, timeout=2.0, max_retries=0, backoff=0.0, sleep=lambda _: None)
+    calls = {"count": 0}
+
+    def cancel_check() -> bool:
+        calls["count"] += 1
+        return calls["count"] > 2
+
+    with pytest.raises(CompassError) as exc_info:
+        list(model.stream_with_details("hi", cancel_check=cancel_check))
+    assert exc_info.value.code == "REQUEST_CANCELLED"
