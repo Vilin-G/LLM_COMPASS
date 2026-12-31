@@ -688,7 +688,10 @@ def validate_necessary_facts(
     evidence；恰好 1 条 decisive；partial 的 decisive 事实必须 supported
     且 missing_aspects 覆盖全部 missing 事实；unanswerable 不得有
     supported 事实；有 necessary_facts 的条目其 gold 必须与 supported
-    事实证据一致（顺序一致）。gold 的全局唯一/chunk 等规则仍由
+    事实证据一致（顺序一致）。第七阶段题集的事实可另带 ``necessity``
+    （core/supporting/background），出现时校验取值合法、decisive 事实
+    必须为 core、且 answerable/partial 至少有 1 条 supported core；
+    无该字段的历史条目不受影响。gold 的全局唯一/chunk 等规则仍由
     ``validate_governed_questions`` 负责，本函数只管事实层一致性。
     """
 
@@ -727,6 +730,14 @@ def validate_necessary_facts(
             for flag in ("is_critical", "is_decisive"):
                 if not isinstance(fact.get(flag), bool):
                     errors.append(f"{label}: {flag} 必须是布尔值")
+            if "necessity" in fact and fact.get("necessity") is not None:
+                if fact.get("necessity") not in ("core", "supporting", "background"):
+                    errors.append(
+                        f"{label}: necessity={fact.get('necessity')!r} 不合法，"
+                        "只能是 core/supporting/background"
+                    )
+                elif fact.get("is_decisive") is True and fact.get("necessity") != "core":
+                    errors.append(f"{label}: decisive 事实的 necessity 必须是 core")
             if fact.get("is_decisive") is True:
                 decisive_count += 1
             support = str(fact.get("support", ""))
@@ -779,6 +790,19 @@ def validate_necessary_facts(
             errors.append(f"{qid}: unanswerable 不应有 supported 事实")
         if answerability == "answerable" and missing_texts:
             errors.append(f"{qid}: answerable 不应有 missing 事实")
+        if answerability in ("answerable", "partial") and any(
+            isinstance(f, Mapping) and "necessity" in f for f in facts
+        ):
+            has_supported_core = any(
+                isinstance(f, Mapping)
+                and f.get("necessity") == "core"
+                and f.get("support") == "supported"
+                for f in facts
+            )
+            if not has_supported_core:
+                errors.append(
+                    f"{qid}: 带 necessity 的 {answerability} 条目必须至少有 1 条 supported core"
+                )
         if expected_gold != item_evidence(item):
             errors.append(f"{qid}: gold 与 supported facts 证据不一致（顺序/内容）")
     return errors

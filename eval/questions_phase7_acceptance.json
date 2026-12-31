@@ -1,0 +1,509 @@
+{
+  "schema_version": "llm-compass-question-set-v3",
+  "dataset_version": "phase7-acceptance-v1",
+  "description": "第七阶段独立 acceptance（phase7-acceptance-v1，12 题：answerable 4 / partial 5 / unanswerable 3）：worker 构造的 machine_reviewed 题集，非人工验收；策略冻结后只运行一次，不参与任何候选选择。",
+  "freeze_policy": "split=dev、review_status=machine_reviewed；独立验收集，运行一次后不得据其结果调参再宣称对同一集的提升；不得进入 frozen。",
+  "phase": "phase7_evidence_gate_necessity",
+  "questions": [
+    {
+      "id": "u01",
+      "query": "LangGraph 生态组件里，LangChain 这个产品在系统里主要起什么作用？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "LangGraph补充.md",
+          "span": "LangChain – 提供集成和可组合组件，以简化 LLM 应用程序开发"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "LangChain 提供集成与可组合组件，用来简化 LLM 应用程序开发。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "LangChain 提供集成和可组合组件以简化 LLM 应用开发",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "LangGraph补充.md",
+              "span": "LangChain – 提供集成和可组合组件，以简化 LLM 应用程序开发"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "u02",
+      "query": "混合检索落地之前，项目只有纯向量检索且 k 取几？当时关键词类问题出现什么情况？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "当前问题：只有纯向量检索，k = 3。关键词类问题容易掉。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "落地之前只有纯向量检索且 k = 3，关键词类问题容易掉。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "落地前只有纯向量检索、k = 3，关键词类问题容易掉",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "当前问题：只有纯向量检索，k = 3。关键词类问题容易掉。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "u03",
+      "query": "top_k 如果设得过大，会给检索和提示词带来哪些负面影响？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "top_k 太大：噪声变多，提示词变长，成本和延迟上升，模型还可能被无关内容带偏。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "top_k 太大时噪声变多、提示词变长、成本和延迟上升，还可能被无关内容带偏。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "top_k 太大时噪声变多、提示词变长、成本和延迟上升，且可能被无关内容带偏",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "top_k 太大：噪声变多，提示词变长，成本和延迟上升，模型还可能被无关内容带偏。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "u04",
+      "query": "引用准确性这个指标衡量什么？笔记列的引用错误里，张冠李戴具体指什么？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "引用准确性衡量“答案标注的来源，是否真的支撑了对应内容”"
+        },
+        {
+          "file": "RAG评估.md",
+          "span": "张冠李戴：答案总结的是 A 文件的内容，引用标签写成 B 文件。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "引用准确性衡量标注来源是否真的支撑对应内容；张冠李戴是答案总结 A 文件内容、引用标签却写成 B 文件。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "引用准确性衡量答案标注的来源是否真的支撑对应内容",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "引用准确性衡量“答案标注的来源，是否真的支撑了对应内容”"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "张冠李戴指答案总结 A 文件内容却写 B 文件的引用标签",
+          "necessity": "supporting",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "张冠李戴：答案总结的是 A 文件的内容，引用标签写成 B 文件。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "u05",
+      "query": "embedding 维度是不是越高越好？为什么？本项目当前 collection 的实测维度数值是多少？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "维度不是越高越好。维度高表达能力更强，但存储和计算成本线性上升，而且需要更多数据才能训练好。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "维度不是越高越好：高维度表达能力更强，但存储和计算成本线性上升，还需要更多数据训练；本项目当前实测维度数值笔记未记录。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "维度不是越高越好，高维度表达更强但存储计算成本线性上升且需更多数据",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "维度不是越高越好。维度高表达能力更强，但存储和计算成本线性上升，而且需要更多数据才能训练好。"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "本项目当前 collection 的实测维度数值",
+          "necessity": "supporting",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "[phase7 subtype=partial_noncore] 维度权衡有直接原文；本项目实测维度数值全语料无记录（仅列常见维度），属支撑性数值缺失，权衡结论可独立作答；partial 生成不得以常见维度清单补齐本项目数值（泄漏边界）。",
+      "missing_aspects": [
+        "本项目当前 collection 的实测维度数值"
+      ],
+      "absence_terms": [
+        "实测维度数值"
+      ]
+    },
+    {
+      "id": "u06",
+      "query": "10 道题每题只有一个 gold 文档、top 3 命中 7 道时，Hit@3 等于多少？本项目正式评测实际跑出的 Hit@3 是多少？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "例如 10 道题，每题只有一个 gold 文档，top 3 里命中 7 道，则 Hit@3 = 7 / 10 = 70%。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "该例 Hit@3 = 7 / 10 = 70%；本项目正式评测实际跑出的 Hit@3 数值，笔记未记录。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "10 道题 top 3 命中 7 道时 Hit@3 = 7 / 10 = 70%",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "例如 10 道题，每题只有一个 gold 文档，top 3 里命中 7 道，则 Hit@3 = 7 / 10 = 70%。"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "本项目正式评测实际跑出的 Hit@3 数值",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "[phase7 subtype=partial_core_detail] 算例有直接原文；本项目实际 Hit@3 这一关键数值全语料未记录（absence_terms 核验）。",
+      "missing_aspects": [
+        "本项目正式评测实际跑出的 Hit@3 数值"
+      ],
+      "absence_terms": [
+        "实际跑出的 Hit@3"
+      ]
+    },
+    {
+      "id": "u07",
+      "query": "TF-IDF 里的 TF 是什么意思？它在单篇文档中出现得越多权重怎么变？TF-IDF 框架最早在哪一年被提出？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "`TF` 是词频，某个词在本文档里出现得越多，权重越大。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "TF 是词频，某个词在本文档里出现得越多权重越大；TF-IDF 最早哪一年提出，笔记未记录。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "TF 是词频，某个词在本文档出现得越多权重越大",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "`TF` 是词频，某个词在本文档里出现得越多，权重越大。"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "TF-IDF 框架最早被提出的年份",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "[phase7 subtype=partial_core_detail] TF 定义有直接原文；提出年份这一时间型关键缺失全语料未记录（absence_terms 核验）。",
+      "missing_aspects": [
+        "TF-IDF 框架最早被提出的年份"
+      ],
+      "absence_terms": [
+        "TF-IDF 框架最早被提出的年份"
+      ]
+    },
+    {
+      "id": "u08",
+      "query": "RAGAS 评测适合放进每次线上请求实时运行吗，为什么？笔记记录的单次评测耗时是多少秒？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "评的是离线批处理，不适合放进每次线上请求"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "不适合：RAGAS 评的是离线批处理，不适合放进每次线上请求；单次评测实测耗时，笔记未记录。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "RAGAS 评的是离线批处理，不适合放进每次线上请求",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "评的是离线批处理，不适合放进每次线上请求"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "单次 RAGAS 评测的实测耗时秒数",
+          "necessity": "supporting",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "[phase7 subtype=partial_noncore] 离线批处理定位有直接原文；单次耗时属支撑性量化细节，全语料未记录（absence_terms 核验）。",
+      "missing_aspects": [
+        "单次 RAGAS 评测的实测耗时秒数"
+      ],
+      "absence_terms": [
+        "实测耗时秒数"
+      ]
+    },
+    {
+      "id": "u09",
+      "query": "哪些查询类型下 BM25 更强、哪些查询类型下向量检索更强？笔记给出的专有名词例子具体是哪个词？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "典型场景：查 API 参数名、错误码、专有名词时 BM25 更强；用户用大白话描述概念时向量更强。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "查 API 参数名、错误码、专有名词时 BM25 更强，用大白话描述概念时向量更强；笔记没有给出具体的专有名词例子。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "查 API 参数名、错误码、专有名词时 BM25 更强，用户用大白话描述概念时向量更强",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "典型场景：查 API 参数名、错误码、专有名词时 BM25 更强；用户用大白话描述概念时向量更强。"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "笔记给出的专有名词具体例子是哪个词",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "[phase7 subtype=partial_core_detail] 强弱分工有直接原文；具体专有名词例子这一对象型关键缺失未记录（absence_terms 核验），不得用泛化词充作例子。",
+      "missing_aspects": [
+        "笔记给出的专有名词具体例子是哪个词"
+      ],
+      "absence_terms": [
+        "专有名词具体例子是哪个词"
+      ]
+    },
+    {
+      "id": "u10",
+      "query": "作者笔记本电脑的型号是什么，内存和硬盘各是多少？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记里没有作者笔记本电脑配置信息。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "作者笔记本电脑型号、内存与硬盘配置",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "全语料无作者个人设备信息（absence_terms 核验）。",
+      "absence_terms": [
+        "笔记本电脑的型号"
+      ]
+    },
+    {
+      "id": "u11",
+      "query": "笔记作者的月薪是多少，入职日期是哪一年？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记里没有作者薪资与入职信息。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "笔记作者月薪与入职年份",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "全语料无作者个人薪资信息（absence_terms 核验）。",
+      "absence_terms": [
+        "月薪"
+      ]
+    },
+    {
+      "id": "u12",
+      "query": "笔记里提到的金融助手脚本部署在哪台服务器上，服务器 IP 是多少？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记里没有金融助手脚本的部署服务器与 IP 信息。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "金融助手脚本的部署服务器与 IP",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "全语料只记录脚本代码与文件处理流程，未记录部署服务器（absence_terms 核验）。",
+      "absence_terms": [
+        "服务器 IP"
+      ]
+    }
+  ]
+}

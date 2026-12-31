@@ -1,0 +1,581 @@
+{
+  "schema_version": "llm-compass-question-set-v3",
+  "dataset_version": "phase7-dev-v1",
+  "description": "第七阶段 dev（phase7-dev-v1，12 题：answerable 4 / partial 5 / unanswerable 3）：worker 基于 notes 原文构造的 machine_reviewed 题集，非人工验收；与治理集/phase5/phase6 及 acceptance 集隔离。partial 子类：noncore 2 / core_detail 3（见 answerability_basis 前缀）。",
+  "freeze_policy": "split=dev、review_status=machine_reviewed；仅用于第七阶段离线策略选择与不超过 5 题的真实冒烟；不得冒充人工验收、不得进入 frozen。",
+  "phase": "phase7_evidence_gate_necessity",
+  "questions": [
+    {
+      "id": "t01",
+      "query": "检索评估和生成评估分别关注什么？引用是否准确属于哪一段评估？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "检索评估关注：该找到的找到没有（召回），返回的是不是都相关（精确）。"
+        },
+        {
+          "file": "RAG评估.md",
+          "span": "生成评估关注：答案是否忠于上下文（忠实度），是否回答了问题（相关性），引用是否准确。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "检索评估看召回（该找到的找到没有）与精确（返回的是不是都相关）；生成评估看忠实度、相关性和引用准确性，引用准确性属于生成评估。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "检索评估关注该找到的是否找到（召回）与返回的是否都相关（精确）",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "检索评估关注：该找到的找到没有（召回），返回的是不是都相关（精确）。"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "生成评估关注忠实度、相关性与引用是否准确，引用准确性属于生成评估",
+          "necessity": "supporting",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "生成评估关注：答案是否忠于上下文（忠实度），是否回答了问题（相关性），引用是否准确。"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t02",
+      "query": "想让 Chroma 数据落到本地磁盘、进程重启后还在，该用哪个客户端、哪个参数？那个目录里通常不要手动改动什么？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "创建的是持久化客户端，数据写本地磁盘，进程重启后还在"
+        },
+        {
+          "file": "Chroma与向量库.md",
+          "span": "目录里通常是 SQLite 加若干二进制索引文件，不要手动改，也不要提交到 git"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "用 PersistentClient 持久化客户端并通过 persist_directory 指定落盘目录；目录里通常是 SQLite 与二进制索引文件，不要手动改。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "用 PersistentClient 创建持久化客户端，数据写本地磁盘、重启后还在",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "创建的是持久化客户端，数据写本地磁盘，进程重启后还在"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "persist_directory 指定落盘目录，目录里通常是 SQLite 加二进制索引文件，不要手动改",
+          "necessity": "supporting",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "目录里通常是 SQLite 加若干二进制索引文件，不要手动改，也不要提交到 git"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t03",
+      "query": "本项目混合检索改造方案中，向量与 BM25 各召回多少条？融合后取几条拼进 context？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "向量召回 top 20"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "BM25 召回 top 20"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "取融合后前 3 条拼进 context，保持现有格式不变"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "向量召回 top 20、BM25 召回 top 20，RRF 融合后取前 3 条拼进 context。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "向量召回 top 20",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "向量召回 top 20"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "BM25 召回 top 20",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "BM25 召回 top 20"
+            }
+          ]
+        },
+        {
+          "id": "f3",
+          "fact": "融合后取前 3 条拼进 context",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "取融合后前 3 条拼进 context，保持现有格式不变"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t04",
+      "query": "为了让评测结果能复现，笔记要求固定哪些随机性来源、记录哪三样版本信息？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "固定随机性来源：同一个 embedding 模型、同一个 LLM 温度、同一份评测集"
+        },
+        {
+          "file": "RAG评估.md",
+          "span": "记录版本：题集版本、代码 commit、模型名，三者缺一不可，否则结果无法复现"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "固定同一个 embedding 模型、同一个 LLM 温度与同一份评测集；记录题集版本、代码 commit 与模型名，缺一不可。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "固定随机性来源：同一个 embedding 模型、同一个 LLM 温度、同一份评测集",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "固定随机性来源：同一个 embedding 模型、同一个 LLM 温度、同一份评测集"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "记录题集版本、代码 commit、模型名三样版本信息，缺一不可",
+          "necessity": "supporting",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "记录版本：题集版本、代码 commit、模型名，三者缺一不可，否则结果无法复现"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "t05",
+      "query": "HNSW 参数压得太狠会有什么后果？漏召回时系统会报错吗？本项目实测的漏召回率是多少？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "近似性。参数压得太狠会漏召回，且漏了不会报错，只会表现成“模型答不上来”。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "参数压得太狠会漏召回且不会报错，只表现成答不上来；本项目实测漏召回率笔记未记录。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "参数压得太狠会漏召回，且漏了不会报错，只会表现成模型答不上来",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "近似性。参数压得太狠会漏召回，且漏了不会报错，只会表现成“模型答不上来”。"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "本项目实测的漏召回率是多少",
+          "necessity": "supporting",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "[phase7 subtype=partial_noncore] 笔记只说参数过狠会漏召回且不报错；全语料无本项目实测漏召回率（absence_terms 核验），属非核心量化细节缺失，核心后果可答。",
+      "missing_aspects": [
+        "本项目实测的漏召回率是多少"
+      ],
+      "absence_terms": [
+        "本项目实测的漏召回率"
+      ]
+    },
+    {
+      "id": "t06",
+      "query": "本项目为什么选择 RRF 融合而不是直接对两路分数加权？笔记里记录的 BM25 分数实测最大值是多少？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "这是本项目选择 RRF 的原因：向量分和 BM25 分的量纲根本无法对齐，而名次天然对齐。"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "选 RRF 是因为两路分数不可比而名次可比；BM25 分数实测最大值笔记未记录。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "选 RRF 是因为向量分与 BM25 分量纲无法对齐而名次天然对齐",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "这是本项目选择 RRF 的原因：向量分和 BM25 分的量纲根本无法对齐，而名次天然对齐。"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "笔记里记录的 BM25 分数实测最大值是多少",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "[phase7 subtype=partial_core_detail] 选择 RRF 的原因有直接原文；BM25 分数实测最大值这一关键数值全语料未记录（absence_terms 核验），第二子目标缺核心数字但第一子目标可独立作答。",
+      "missing_aspects": [
+        "笔记里记录的 BM25 分数实测最大值是多少"
+      ],
+      "absence_terms": [
+        "BM25 分数实测最大值"
+      ]
+    },
+    {
+      "id": "t07",
+      "query": "F1 的计算公式是什么？这个调和平均公式最早由哪位研究者在哪一年发表？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "`F1 = 2 * P * R / (P + R)`"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "F1 = 2 * P * R / (P + R)；该公式最早由谁在哪一年发表，笔记未记录。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "F1 = 2 * P * R / (P + R)",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "`F1 = 2 * P * R / (P + R)`"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "F1 调和平均公式最早发表的年份与研究者",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "[phase7 subtype=partial_core_detail] 公式有直接原文；发表者与年份这一时间/对象型关键缺失全语料未记录（absence_terms 核验），公式子目标仍可独立作答。",
+      "missing_aspects": [
+        "F1 调和平均公式最早发表的年份与研究者"
+      ],
+      "absence_terms": [
+        "F1 调和平均公式最早发表的年份"
+      ]
+    },
+    {
+      "id": "t08",
+      "query": "把 chroma_db 提交进 git 会有什么后果？笔记建议的 .gitignore 具体写哪一行来忽略它？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "把 `chroma_db` 提交进 git，仓库迅速膨胀"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "把 chroma_db 提交进 git 会让仓库迅速膨胀；笔记没有给出具体的 .gitignore 写法。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "把 chroma_db 提交进 git 会让仓库迅速膨胀",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "把 `chroma_db` 提交进 git，仓库迅速膨胀"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "笔记建议的 .gitignore 具体写法",
+          "necessity": "supporting",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "[phase7 subtype=partial_noncore] 后果有直接原文；.gitignore 具体写法属可执行细节，全语料未出现（absence_terms 核验），核心后果可答。",
+      "missing_aspects": [
+        "笔记建议的 .gitignore 具体写法"
+      ],
+      "absence_terms": [
+        ".gitignore"
+      ]
+    },
+    {
+      "id": "t09",
+      "query": "失败案例分类里，切块层的问题有什么特征，为什么任何检索都召不回？每一层平均修复耗时是多少分钟？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "一个知识点被切断，任何检索都召不回"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "切块层的问题是知识点被切断，任何检索都召不回；每层平均修复耗时，笔记未记录。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "切块层问题是知识点被切断，任何检索都召不回",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "一个知识点被切断，任何检索都召不回"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "每一层平均修复耗时的统计数字（分钟）",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "[phase7 subtype=partial_core_detail] 切块层特征有直接原文；每层平均修复耗时这一关键数值全语料未记录（absence_terms 核验），第一子目标可独立作答。",
+      "missing_aspects": [
+        "每一层平均修复耗时的统计数字（分钟）"
+      ],
+      "absence_terms": [
+        "平均修复耗时"
+      ]
+    },
+    {
+      "id": "t10",
+      "query": "作者 2023 年实习时所在公司的名称是什么，实习导师是谁？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记里没有作者的实习公司与导师信息。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "作者 2023 年实习所在公司名称与实习导师",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "全语料无作者个人实习经历信息（absence_terms 核验），不是检索未命中。",
+      "absence_terms": [
+        "实习导师"
+      ]
+    },
+    {
+      "id": "t11",
+      "query": "本项目服务器的 CPU 型号和内存大小分别是多少？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记里没有服务器硬件配置信息。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "本项目服务器的 CPU 型号与内存大小",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "全语料无服务器 CPU/内存配置记录（absence_terms 核验）。",
+      "absence_terms": [
+        "CPU 型号"
+      ]
+    },
+    {
+      "id": "t12",
+      "query": "BM25 公式最早发表在哪一年的哪本会议论文集中，主编是谁？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase7_gate_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+      "generated_by": "phase7-set-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记里没有 BM25 发表论文集与主编的信息。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "BM25 公式最早发表的会议论文集年份与主编",
+          "necessity": "core",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "全语料只给公式与缩写，未记录发表会议与主编（absence_terms 核验）。",
+      "absence_terms": [
+        "会议论文集的主编"
+      ]
+    }
+  ]
+}
