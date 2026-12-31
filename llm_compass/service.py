@@ -678,11 +678,21 @@ class RAGService:
             ]
             if not retrieved_sources:
                 retrieved_sources = list(state.get("sources") or [])
+            mode = str(getattr(self.settings, "evidence_gate_mode", "gap_aware")).lower()
+            # 第七阶段：prompt 风格随模式选择（necessity 家族用 v2 子目标/
+            # necessity 提示，promptfix 用对齐修正版，其余保持 v1 兼容）。
+            if mode.startswith("necessity"):
+                prompt_style = "necessity"
+            elif mode == "gap_aware_promptfix":
+                prompt_style = "fixed"
+            else:
+                prompt_style = "legacy"
             prompt = build_grade_prompt(
-                state["question"], state.get("evidence_blocks") or []
+                state["question"],
+                state.get("evidence_blocks") or [],
+                style=prompt_style,
             )
             raw = self._invoke_llm(prompt)
-            mode = str(getattr(self.settings, "evidence_gate_mode", "gap_aware")).lower()
             assessment = assess_evidence(
                 raw, retrieved_sources=retrieved_sources, mode=mode
             )

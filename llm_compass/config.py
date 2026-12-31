@@ -58,7 +58,19 @@ DEFAULT_RERANK_CANDIDATE_K = DEFAULT_CANDIDATE_K
 EMBEDDING_BACKENDS = ("provider", "offline", "semantic")
 DISTANCE_SPACES = ("l2", "cosine")
 # 三态证据门模式（规则见 llm_compass/evidence_gate.py；此处复制取值避免循环导入）。
-GATE_MODE_VALUES = ("gap_aware", "threshold_0.4", "threshold_0.5", "threshold_0.6", "legacy")
+GATE_MODE_VALUES = (
+    "gap_aware",
+    "threshold_0.4",
+    "threshold_0.5",
+    "threshold_0.6",
+    "legacy",
+    # 第七阶段 necessity 家族（gate_version=v2-necessity，预登记见 eval/PHASE7_GATE_PLAN.md）
+    "necessity_v1",
+    "necessity_v1_strict",
+    "necessity_v1_bg_gap",
+    "necessity_v1_all_core",
+    "gap_aware_promptfix",
+)
 
 _PLACEHOLDER_VALUES = {
     "your_api_key_here",

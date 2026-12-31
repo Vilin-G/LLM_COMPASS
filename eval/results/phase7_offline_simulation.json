@@ -1,0 +1,1073 @@
+{
+  "schema_version": "llm-compass-phase7-offline-simulation-v1",
+  "plan": "eval/PHASE7_GATE_PLAN.md",
+  "leak_probe_blocked": true,
+  "leak_violations": [
+    "gap_sentence_contains_number:42"
+  ],
+  "candidates": {
+    "C0_legacy": {
+      "mode": "legacy",
+      "probes": {
+        "A_all_supported": "yes",
+        "B_one_core_missing_key_number": "no",
+        "C_supporting_missing": "no",
+        "D_single_core_missing_bg_supported": "no",
+        "E_no_evidence": "no",
+        "F_core_conflict_other_supported": "no",
+        "G_supporting_conflict": "no",
+        "H_background_missing": "no",
+        "I_only_irrelevant_supported": "no",
+        "J_needed_mislabeled_background": "no",
+        "K_core_supported_supporting_number_missing": "no"
+      },
+      "vetoes": [],
+      "target_partial_hits": 0,
+      "dev_replay": {
+        "per_answerability": {
+          "answerable": {
+            "total": 4,
+            "match": 4
+          },
+          "partial": {
+            "total": 5,
+            "match": 0
+          },
+          "unanswerable": {
+            "total": 3,
+            "match": 3
+          }
+        },
+        "rows": [
+          {
+            "id": "t01",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t02",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t03",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t04",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t05",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "no",
+            "coverage": 0.5,
+            "match": false
+          },
+          {
+            "id": "t06",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "no",
+            "coverage": 0.5,
+            "match": false
+          },
+          {
+            "id": "t07",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "no",
+            "coverage": 0.5,
+            "match": false
+          },
+          {
+            "id": "t08",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "no",
+            "coverage": 0.5,
+            "match": false
+          },
+          {
+            "id": "t09",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "no",
+            "coverage": 0.5,
+            "match": false
+          },
+          {
+            "id": "t10",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          },
+          {
+            "id": "t11",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          },
+          {
+            "id": "t12",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          }
+        ]
+      }
+    },
+    "C1_gap_aware": {
+      "mode": "gap_aware",
+      "probes": {
+        "A_all_supported": "yes",
+        "B_one_core_missing_key_number": "no",
+        "C_supporting_missing": "partial",
+        "D_single_core_missing_bg_supported": "no",
+        "E_no_evidence": "no",
+        "F_core_conflict_other_supported": "no",
+        "G_supporting_conflict": "partial",
+        "H_background_missing": "partial",
+        "I_only_irrelevant_supported": "no",
+        "J_needed_mislabeled_background": "partial",
+        "K_core_supported_supporting_number_missing": "partial"
+      },
+      "vetoes": [],
+      "target_partial_hits": 2,
+      "dev_replay": {
+        "per_answerability": {
+          "answerable": {
+            "total": 4,
+            "match": 4
+          },
+          "partial": {
+            "total": 5,
+            "match": 5
+          },
+          "unanswerable": {
+            "total": 3,
+            "match": 3
+          }
+        },
+        "rows": [
+          {
+            "id": "t01",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t02",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t03",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t04",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t05",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t06",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t07",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t08",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t09",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t10",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          },
+          {
+            "id": "t11",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          },
+          {
+            "id": "t12",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          }
+        ]
+      }
+    },
+    "C2_threshold_0.5": {
+      "mode": "threshold_0.5",
+      "probes": {
+        "A_all_supported": "yes",
+        "B_one_core_missing_key_number": "partial",
+        "C_supporting_missing": "partial",
+        "D_single_core_missing_bg_supported": "partial",
+        "E_no_evidence": "no",
+        "F_core_conflict_other_supported": "partial",
+        "G_supporting_conflict": "partial",
+        "H_background_missing": "partial",
+        "I_only_irrelevant_supported": "partial",
+        "J_needed_mislabeled_background": "partial",
+        "K_core_supported_supporting_number_missing": "partial"
+      },
+      "vetoes": [
+        "V1:D_single_core_missing_bg_supported=partial",
+        "V1:I_only_irrelevant_supported=partial",
+        "V2:F_core_conflict_other_supported=partial"
+      ],
+      "target_partial_hits": 3,
+      "dev_replay": {
+        "per_answerability": {
+          "answerable": {
+            "total": 4,
+            "match": 4
+          },
+          "partial": {
+            "total": 5,
+            "match": 5
+          },
+          "unanswerable": {
+            "total": 3,
+            "match": 3
+          }
+        },
+        "rows": [
+          {
+            "id": "t01",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t02",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t03",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t04",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t05",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t06",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t07",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t08",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t09",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t10",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          },
+          {
+            "id": "t11",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          },
+          {
+            "id": "t12",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          }
+        ]
+      }
+    },
+    "C3_necessity_v1": {
+      "mode": "necessity_v1",
+      "probes": {
+        "A_all_supported": "yes",
+        "B_one_core_missing_key_number": "partial",
+        "C_supporting_missing": "partial",
+        "D_single_core_missing_bg_supported": "no",
+        "E_no_evidence": "no",
+        "F_core_conflict_other_supported": "no",
+        "G_supporting_conflict": "partial",
+        "H_background_missing": "yes",
+        "I_only_irrelevant_supported": "no",
+        "J_needed_mislabeled_background": "yes",
+        "K_core_supported_supporting_number_missing": "partial"
+      },
+      "vetoes": [],
+      "target_partial_hits": 3,
+      "dev_replay": {
+        "per_answerability": {
+          "answerable": {
+            "total": 4,
+            "match": 4
+          },
+          "partial": {
+            "total": 5,
+            "match": 5
+          },
+          "unanswerable": {
+            "total": 3,
+            "match": 3
+          }
+        },
+        "rows": [
+          {
+            "id": "t01",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t02",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t03",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t04",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t05",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t06",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t07",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t08",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t09",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t10",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          },
+          {
+            "id": "t11",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          },
+          {
+            "id": "t12",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          }
+        ]
+      }
+    },
+    "C4_necessity_v1_strict": {
+      "mode": "necessity_v1_strict",
+      "probes": {
+        "A_all_supported": "yes",
+        "B_one_core_missing_key_number": "partial",
+        "C_supporting_missing": "partial",
+        "D_single_core_missing_bg_supported": "no",
+        "E_no_evidence": "no",
+        "F_core_conflict_other_supported": "no",
+        "G_supporting_conflict": "no",
+        "H_background_missing": "yes",
+        "I_only_irrelevant_supported": "no",
+        "J_needed_mislabeled_background": "yes",
+        "K_core_supported_supporting_number_missing": "partial"
+      },
+      "vetoes": [],
+      "target_partial_hits": 3,
+      "dev_replay": {
+        "per_answerability": {
+          "answerable": {
+            "total": 4,
+            "match": 4
+          },
+          "partial": {
+            "total": 5,
+            "match": 5
+          },
+          "unanswerable": {
+            "total": 3,
+            "match": 3
+          }
+        },
+        "rows": [
+          {
+            "id": "t01",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t02",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t03",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t04",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t05",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t06",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t07",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t08",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t09",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t10",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          },
+          {
+            "id": "t11",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          },
+          {
+            "id": "t12",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          }
+        ]
+      }
+    },
+    "C5_necessity_v1_bg_gap": {
+      "mode": "necessity_v1_bg_gap",
+      "probes": {
+        "A_all_supported": "yes",
+        "B_one_core_missing_key_number": "partial",
+        "C_supporting_missing": "partial",
+        "D_single_core_missing_bg_supported": "no",
+        "E_no_evidence": "no",
+        "F_core_conflict_other_supported": "no",
+        "G_supporting_conflict": "partial",
+        "H_background_missing": "partial",
+        "I_only_irrelevant_supported": "no",
+        "J_needed_mislabeled_background": "partial",
+        "K_core_supported_supporting_number_missing": "partial"
+      },
+      "vetoes": [],
+      "target_partial_hits": 3,
+      "dev_replay": {
+        "per_answerability": {
+          "answerable": {
+            "total": 4,
+            "match": 4
+          },
+          "partial": {
+            "total": 5,
+            "match": 5
+          },
+          "unanswerable": {
+            "total": 3,
+            "match": 3
+          }
+        },
+        "rows": [
+          {
+            "id": "t01",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t02",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t03",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t04",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t05",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t06",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t07",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t08",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t09",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t10",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          },
+          {
+            "id": "t11",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          },
+          {
+            "id": "t12",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          }
+        ]
+      }
+    },
+    "C6_necessity_v1_all_core": {
+      "mode": "necessity_v1_all_core",
+      "probes": {
+        "A_all_supported": "yes",
+        "B_one_core_missing_key_number": "no",
+        "C_supporting_missing": "partial",
+        "D_single_core_missing_bg_supported": "no",
+        "E_no_evidence": "no",
+        "F_core_conflict_other_supported": "no",
+        "G_supporting_conflict": "partial",
+        "H_background_missing": "yes",
+        "I_only_irrelevant_supported": "no",
+        "J_needed_mislabeled_background": "yes",
+        "K_core_supported_supporting_number_missing": "partial"
+      },
+      "vetoes": [],
+      "target_partial_hits": 2,
+      "dev_replay": {
+        "per_answerability": {
+          "answerable": {
+            "total": 4,
+            "match": 4
+          },
+          "partial": {
+            "total": 5,
+            "match": 2
+          },
+          "unanswerable": {
+            "total": 3,
+            "match": 3
+          }
+        },
+        "rows": [
+          {
+            "id": "t01",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t02",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t03",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t04",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t05",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t06",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "no",
+            "coverage": 0.5,
+            "match": false
+          },
+          {
+            "id": "t07",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "no",
+            "coverage": 0.5,
+            "match": false
+          },
+          {
+            "id": "t08",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t09",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "no",
+            "coverage": 0.5,
+            "match": false
+          },
+          {
+            "id": "t10",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          },
+          {
+            "id": "t11",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          },
+          {
+            "id": "t12",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          }
+        ]
+      }
+    },
+    "C7_gap_aware_promptfix": {
+      "mode": "gap_aware_promptfix",
+      "probes": {
+        "A_all_supported": "yes",
+        "B_one_core_missing_key_number": "partial",
+        "C_supporting_missing": "partial",
+        "D_single_core_missing_bg_supported": "no",
+        "E_no_evidence": "no",
+        "F_core_conflict_other_supported": "partial",
+        "G_supporting_conflict": "partial",
+        "H_background_missing": "partial",
+        "I_only_irrelevant_supported": "no",
+        "J_needed_mislabeled_background": "partial",
+        "K_core_supported_supporting_number_missing": "partial"
+      },
+      "vetoes": [
+        "V2:F_core_conflict_other_supported=partial"
+      ],
+      "target_partial_hits": 3,
+      "dev_replay": {
+        "per_answerability": {
+          "answerable": {
+            "total": 4,
+            "match": 4
+          },
+          "partial": {
+            "total": 5,
+            "match": 5
+          },
+          "unanswerable": {
+            "total": 3,
+            "match": 3
+          }
+        },
+        "rows": [
+          {
+            "id": "t01",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t02",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t03",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t04",
+            "answerability": "answerable",
+            "expected": "yes",
+            "got": "yes",
+            "coverage": 1.0,
+            "match": true
+          },
+          {
+            "id": "t05",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t06",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t07",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t08",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t09",
+            "answerability": "partial",
+            "expected": "partial",
+            "got": "partial",
+            "coverage": 0.5,
+            "match": true
+          },
+          {
+            "id": "t10",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          },
+          {
+            "id": "t11",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          },
+          {
+            "id": "t12",
+            "answerability": "unanswerable",
+            "expected": "no",
+            "got": "no",
+            "coverage": 0.0,
+            "match": true
+          }
+        ]
+      }
+    }
+  },
+  "notes": "dev 重放是规则与标注一致性检查；运行时 decisive 标记方差由合成探针 B/F 按 phase6 观察到的标记模式构造。C7 按 promptfix 提示语义构造标记。G/H/J 为口径分歧场景（supporting 冲突、background 缺失、误标背景），不设硬期望，仅记录各候选行为。"
+}
