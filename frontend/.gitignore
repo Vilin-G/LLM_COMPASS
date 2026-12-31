@@ -1,0 +1,4 @@
+*.tsbuildinfo
+.vite/
+.env.local
+.env.*.local
