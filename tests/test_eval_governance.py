@@ -42,6 +42,37 @@ LEGACY = ROOT / "eval" / "questions.json"
 AUDIT_DIR = ROOT / "eval" / "audit"
 
 
+def _normalize_newlines(data: bytes) -> str:
+    """把文本按逻辑行规范化：decode utf-8 后 splitlines + 以 ``\\n`` join。
+
+    规则稳定且与 checkout 的换行配置（仓库无 ``.gitattributes``/``eol``
+    配置，blob 为 LF，Windows checkout 可能转为 CRLF）无关：``CRLF``、
+    ``LF``、``CR`` 都成为 ``LF``。``splitlines()`` 会丢弃末尾换行，
+    故原文末尾有行终止符时补回一个 ``\\n``，保留「末尾有无换行」这一
+    逻辑差异；内容、空行与行序的变化仍会改变结果。
+    """
+    text = data.decode("utf-8")
+    normalized = "\n".join(text.splitlines())
+    if text.endswith(("\r", "\n")):
+        normalized += "\n"
+    return normalized
+
+
+def _legacy_source_sha256(data: bytes) -> str:
+    """计算与 governed metadata 中 ``legacy_source_sha256`` 可比的 sha256。
+
+    已核实（commit 37fbcfb）：git blob 中 ``eval/questions.json`` 为 LF，
+    而 metadata 存储值等于该文本以 CRLF 渲染的字节 hash（Windows
+    ``core.autocrlf=true`` checkout 下恰好与原始字节 hash 一致，Ubuntu
+    checkout 为 LF 时不一致——这正是 Actions run 52902620580 的失败）。
+    因此先对逻辑文本做换行规范化，再以存储时的 CRLF 形态渲染后 hash；
+    只规范化换行、不改任何内容。metadata、题库与
+    ``llm_compass.eval_schema.dataset_sha256`` 的 canonical hash 语义均不变。
+    """
+    stored_form = _normalize_newlines(data).replace("\n", "\r\n")
+    return hashlib.sha256(stored_form.encode("utf-8")).hexdigest()
+
+
 def _question(**overrides):
     base = {
         "id": "t1",
@@ -120,10 +151,13 @@ def test_legacy_60_unchanged_and_governed_projection_matches():
     legacy = json.loads(LEGACY.read_text(encoding="utf-8"))
     dataset = load_governed_dataset(GOVERNED)
     assert len(legacy) == 60
+    # 语义投影必须与 legacy 文件完全相同（不是仅换行层面的宽松比较）。
     assert project_legacy_questions(dataset["questions"]) == legacy
-    assert dataset["metadata"]["legacy_source_sha256"] == hashlib.sha256(
+    # 存储 hash 以 CRLF 形态记录；对逻辑文本规范化换行后再 hash，
+    # 因此 LF/CRLF checkout 都能与未改动的 metadata 比对（见 helper 文档）。
+    assert dataset["metadata"]["legacy_source_sha256"] == _legacy_source_sha256(
         LEGACY.read_bytes()
-    ).hexdigest()
+    )
     assert dataset["metadata"]["legacy_source_count"] == 60
     counts = {}
     for item in legacy:
@@ -137,6 +171,23 @@ def test_legacy_60_unchanged_and_governed_projection_matches():
         assert new["query_type"] == LEGACY_TYPE_MIGRATION[old["type"]]
         assert new["split"] == "legacy"
         assert new["review_status"] == "legacy_unreviewed"
+
+
+def test_legacy_sha256_newline_normalization_equates_crlf_lf_but_not_content_changes():
+    # 纯 bytes 回归：不依赖本机 checkout 换行或 core.autocrlf 配置。
+    lf = b'{\n  "id": "q1",\n  "question": "BM25?"\n}\n'
+    crlf = lf.replace(b"\n", b"\r\n")
+    cr = lf.replace(b"\n", b"\r")
+
+    # 原始字节 hash 确实不同，证明等价结论来自显式规范化而非平台配置。
+    assert hashlib.sha256(lf).hexdigest() != hashlib.sha256(crlf).hexdigest()
+    assert _legacy_source_sha256(lf) == _legacy_source_sha256(crlf) == _legacy_source_sha256(cr)
+
+    # 内容变化（哪怕只改一个字符）必须产生不同 hash，不得放宽一致性。
+    changed = lf.replace(b"q1", b"qX")
+    assert _legacy_source_sha256(changed) != _legacy_source_sha256(lf)
+    # 末尾换行有无仍是逻辑差异。
+    assert _legacy_source_sha256(lf.rstrip(b"\n")) != _legacy_source_sha256(lf)
 
 
 def test_governed_schema_rejects_invalid_answerability_and_review_rules(tmp_path: Path):
