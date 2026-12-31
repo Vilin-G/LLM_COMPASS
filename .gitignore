@@ -20,3 +20,5 @@ secrets/
 hf_cache/
 *.safetensors
 pytorch_model.bin
+frontend/node_modules/
+frontend/dist/

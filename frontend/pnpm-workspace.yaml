@@ -1,0 +1,4 @@
+minimumReleaseAgeExclude:
+  - dompurify@3.5.3
+allowBuilds:
+  core-js: false
