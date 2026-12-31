@@ -19,6 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Stre
 from pydantic import BaseModel, ConfigDict, Field
 
 from llm_compass.config import Settings
+from llm_compass.conversation import ConversationService
 from llm_compass.errors import CompassError, redact_secrets
 from llm_compass.metrics import MetricsRegistry
 from llm_compass.security import SESSION_COOKIE_NAME, AuthService
@@ -120,6 +121,20 @@ _PUBLIC_PATHS = {"/login", "/livez", "/readyz", "/health", "/favicon.ico"}
 _API_PATHS = {"/ask", "/ask/stream", "/metrics", "/logout", "/docs", "/openapi.json"}
 
 
+def _is_api_path(path: str) -> bool:
+    """是否属于 API 面（未登录返 401 JSON 而非跳登录页）。
+
+    会话端点 ``/conversations`` 与 ``/conversations/{id}/ask`` 是带路径
+    参数的 API 面，必须与 ``/ask`` 同样 401，不得按页面 GET 重定向。
+    """
+
+    return (
+        path in _API_PATHS
+        or path == "/conversations"
+        or path.startswith("/conversations/")
+    )
+
+
 def _auth_not_configured_error(missing: list[str] | None = None) -> CompassError:
     return CompassError(
         "AUTH_NOT_CONFIGURED",
@@ -145,6 +160,54 @@ class LoginRequest(BaseModel):
     password: str
 
 
+class CreateConversationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str | None = None
+
+
+class RenameConversationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    title: str
+
+
+class ConversationAskRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    question: str
+    # 契约保留字段：当前恒返回 SSE（text/event-stream），忽略该值。
+    stream: bool = True
+
+
+class ConversationSummaryOut(BaseModel):
+    id: str
+    title: str
+    created_at: str
+    updated_at: str
+    message_count: int = 0
+
+
+class ConversationMessageOut(BaseModel):
+    id: str
+    role: str
+    content: str
+    created_at: str
+    outcome: str | None = None
+    partial_mode: str | None = None
+    code: str | None = None
+    citations: list[dict[str, Any]] = Field(default_factory=list)
+    metadata: dict[str, Any] | None = None
+
+
+class ConversationDetailOut(BaseModel):
+    id: str
+    title: str
+    created_at: str
+    updated_at: str
+    messages: list[ConversationMessageOut] = Field(default_factory=list)
+
+
 class AskResponse(BaseModel):
     answer: str
     request_id: str
@@ -165,6 +228,7 @@ class AskResponse(BaseModel):
 def create_app(
     service: RAGService | None = None,
     auth_service: AuthService | None = None,
+    conversation_service: ConversationService | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -225,6 +289,11 @@ def create_app(
         lifespan=lifespan,
     )
     app.state.service = service
+    # 会话服务默认懒构造（首次访问 /conversations* 时按当前 RAGService 的
+    # 设置创建，见 _conversation_service_for）；测试可显式注入隔离了
+    # tmp_path 数据库的实例。懒构造避免普通 /ask 场景仅因建 app 就在
+    # 仓库 data/ 下生成会话库文件。
+    app.state.conversation_service = conversation_service
     app.state.startup_error = None
     if auth_service is not None:
         app.state.auth_service = auth_service
@@ -257,7 +326,7 @@ def create_app(
                     request_id=request_id,
                     detail=path,
                 )
-                if path in _API_PATHS or path.startswith("/__admin") or request.method != "GET":
+                if _is_api_path(path) or path.startswith("/__admin") or request.method != "GET":
                     problem = CompassError(
                         "AUTH_REQUIRED",
                         "需要登录后访问",
@@ -616,9 +685,14 @@ def create_app(
     def index():
         return FileResponse(Path(__file__).resolve().parent / "static" / "index.html")
 
-    @app.post("/ask", response_model=AskResponse)
-    def ask(payload: AskRequest, request: Request):
-        request_id = _request_id(request)
+    # ---- /ask、/ask/stream 与会话问答共用的准入帮助（收敛 seam）----
+    def _require_ask_ready(request: Request):
+        """统一准入：强制认证未登录 401、启动错误原样抛、服务未就绪 503。
+
+        与收敛前 /ask、/ask/stream 逐行等价；会话 CRUD 与会话问答复用
+        同一准入，不另设绕过就绪检查的侧门。
+        """
+
         auth = _auth_for(app)
         enforced = _auth_enforced(app, request)
         principal = _principal(request)
@@ -637,9 +711,21 @@ def create_app(
                 "问答服务尚未初始化",
                 hint="检查服务端启动日志与配置。",
             )
+        return current_service
+
+    def _ask_rate_limit_response(request: Request, *, detail: str):
+        """统一问答限流：仅强制认证+已登录时按管理员+IP 同桶计数。
+
+        超限返回 429 JSON（含 Retry-After）+ 审计；未超限/未启用认证
+        返回 None。与收敛前行为一致：未启用认证的本机开发模式不计限流。
+        会话问答传 detail="conversation-ask"，与 /ask 共用同一限流桶。
+        """
+
+        request_id = _request_id(request)
+        auth = _auth_for(app)
+        enforced = _auth_enforced(app, request)
+        principal = _principal(request)
         if enforced and auth is not None and principal is not None:
-            # 问答限流（管理员+IP 固定窗口）；与全局并发背压 SERVICE_BUSY
-            # 是两层独立保护，超限返回 429 + Retry-After。
             allowed, retry_after = auth.ask_try_acquire(
                 str(principal.get("username") or auth.username), _client_ip(app, request)
             )
@@ -647,7 +733,7 @@ def create_app(
                 auth.audit(
                     "rate_limited", result="denied",
                     subject=str(principal.get("username") or auth.username),
-                    ip=_client_ip(app, request), request_id=request_id, detail="ask",
+                    ip=_client_ip(app, request), request_id=request_id, detail=detail,
                 )
                 problem = CompassError(
                     "REQUEST_RATE_LIMITED",
@@ -658,11 +744,35 @@ def create_app(
                 return _error_response(
                     app, request, problem, {"Retry-After": str(retry_after)}
                 )
-        # API 层零等待背压：满载立即 SERVICE_BUSY，不把请求堆进无界队列。
-        result = current_service.ask(
-            payload.question, request_id=request_id, slot_wait_seconds=0.0
-        )
-        return AskResponse(**result.to_dict())
+        return None
+
+    def _conversation_owner(request: Request) -> str:
+        """会话归属主体：认证用户名；未启用认证的本机开发固定 "local"。"""
+
+        principal = _principal(request)
+        if principal and principal.get("username"):
+            return str(principal["username"])
+        auth = _auth_for(app)
+        if auth is not None and _auth_enforced(app, request):
+            return auth.username
+        return "local"
+
+    def _conversation_service_for() -> ConversationService:
+        """懒构造会话服务：注入优先，其次按当前 RAGService 设置构造。"""
+
+        existing = getattr(app.state, "conversation_service", None)
+        if existing is not None:
+            return existing
+        current_service = getattr(app.state, "service", None)
+        if current_service is None:
+            raise CompassError(
+                "DEPENDENCY_UNAVAILABLE",
+                "问答服务尚未初始化",
+                hint="检查服务端启动日志与配置。",
+            )
+        created = ConversationService(current_service)
+        app.state.conversation_service = created
+        return created
 
     def _sse_frame(event: dict[str, Any]) -> str:
         import json as _json
@@ -671,64 +781,13 @@ def create_app(
         data = _json.dumps(event, ensure_ascii=False, separators=(",", ":"))
         return f"event: {name}\ndata: {data}\n\n"
 
-    @app.post("/ask/stream")
-    async def ask_stream(payload: AskRequest, request: Request):
-        """流式问答（SSE）：模型/门/安全语义与 POST /ask 完全一致。
+    def _stream_response(request: Request, request_id: str, event_gen, cancel_event):
+        """统一 SSE 泵送：生产者线程 → asyncio 队列 → SSE 帧。
 
-        协议：``meta`` / ``stage`` / ``token`` / ``final`` / ``error``
-        事件（见 RAGService.ask_stream）。流开始前的拒绝（未登录 401、
-        未配置 503、限流 429、参数校验 400、请求体过大）与 /ask 相同，
-        仍返回普通 JSON 错误；流开始后的业务/模型错误以 SSE ``error``
-        事件终结（结构与同步错误体相同）。客户端断连时取消事件被设置，
-        生产者在下一 chunk/阶段边界停止。
+        客户端断连时设置 cancel_event，生产者在下一阶段/chunk 边界停止；
+        生成器异常只记日志（服务生成器以 error 事件承载业务错误）。
+        /ask/stream 与会话问答共用本帮助，确保断连/取消语义一致。
         """
-
-        request_id = _request_id(request)
-        auth = _auth_for(app)
-        enforced = _auth_enforced(app, request)
-        principal = _principal(request)
-        if enforced and principal is None:
-            raise CompassError(
-                "AUTH_REQUIRED",
-                "需要登录后访问",
-                hint="请先在 /login 登录（或使用单独生成的 API bearer token）。",
-            )
-        if getattr(app.state, "startup_error", None) is not None:
-            raise app.state.startup_error
-        current_service = getattr(app.state, "service", None)
-        if current_service is None:
-            raise CompassError(
-                "DEPENDENCY_UNAVAILABLE",
-                "问答服务尚未初始化",
-                hint="检查服务端启动日志与配置。",
-            )
-        if enforced and auth is not None and principal is not None:
-            allowed, retry_after = auth.ask_try_acquire(
-                str(principal.get("username") or auth.username), _client_ip(app, request)
-            )
-            if not allowed:
-                auth.audit(
-                    "rate_limited", result="denied",
-                    subject=str(principal.get("username") or auth.username),
-                    ip=_client_ip(app, request), request_id=request_id, detail="ask-stream",
-                )
-                problem = CompassError(
-                    "REQUEST_RATE_LIMITED",
-                    "请求过于频繁，请稍后再试",
-                    details={"retry_after_seconds": retry_after},
-                    hint="问答窗口内请求过多；请等待 Retry-After 秒数后重试（压测演示可调大 ASK_RATE_LIMIT）。",
-                )
-                return _error_response(
-                    app, request, problem, {"Retry-After": str(retry_after)}
-                )
-
-        cancel_event = threading.Event()
-        service_gen = current_service.ask_stream(
-            payload.question,
-            request_id=request_id,
-            slot_wait_seconds=0.0,
-            cancel_event=cancel_event,
-        )
 
         async def _generate():
             loop = asyncio.get_running_loop()
@@ -736,7 +795,7 @@ def create_app(
 
             def _pump() -> None:
                 try:
-                    for event in service_gen:
+                    for event in event_gen:
                         loop.call_soon_threadsafe(bridge.put_nowait, event)
                 except BaseException:  # noqa: BLE001 - 服务生成器以事件承载错误
                     logger.warning("流式生产者异常退出 request_id=%s", request_id)
@@ -747,7 +806,7 @@ def create_app(
                         pass  # 事件循环已关闭（客户端先行离开）
 
             pump_thread = threading.Thread(
-                target=_pump, name=f"ask-stream-{request_id[:8]}", daemon=True
+                target=_pump, name=f"sse-pump-{request_id[:8]}", daemon=True
             )
             pump_thread.start()
             try:
@@ -774,6 +833,134 @@ def create_app(
                 "X-Accel-Buffering": "no",
             },
         )
+
+    @app.post("/ask", response_model=AskResponse)
+    def ask(payload: AskRequest, request: Request):
+        request_id = _request_id(request)
+        current_service = _require_ask_ready(request)
+        # 问答限流（管理员+IP 固定窗口）；与全局并发背压 SERVICE_BUSY
+        # 是两层独立保护，超限返回 429 + Retry-After。
+        rate_limited = _ask_rate_limit_response(request, detail="ask")
+        if rate_limited is not None:
+            return rate_limited
+        # API 层零等待背压：满载立即 SERVICE_BUSY，不把请求堆进无界队列。
+        result = current_service.ask(
+            payload.question, request_id=request_id, slot_wait_seconds=0.0
+        )
+        return AskResponse(**result.to_dict())
+
+    @app.post("/ask/stream")
+    async def ask_stream(payload: AskRequest, request: Request):
+        """流式问答（SSE）：模型/门/安全语义与 POST /ask 完全一致。
+
+        协议：``meta`` / ``stage`` / ``token`` / ``final`` / ``error``
+        事件（见 RAGService.ask_stream）。流开始前的拒绝（未登录 401、
+        未配置 503、限流 429、参数校验 400、请求体过大）与 /ask 相同，
+        仍返回普通 JSON 错误；流开始后的业务/模型错误以 SSE ``error``
+        事件终结（结构与同步错误体相同）。客户端断连时取消事件被设置，
+        生产者在下一 chunk/阶段边界停止。
+        """
+
+        request_id = _request_id(request)
+        current_service = _require_ask_ready(request)
+        rate_limited = _ask_rate_limit_response(request, detail="ask-stream")
+        if rate_limited is not None:
+            return rate_limited
+
+        cancel_event = threading.Event()
+        service_gen = current_service.ask_stream(
+            payload.question,
+            request_id=request_id,
+            slot_wait_seconds=0.0,
+            cancel_event=cancel_event,
+        )
+        return _stream_response(request, request_id, service_gen, cancel_event)
+
+    # ---- 多轮会话（契约见 docs/CONVERSATION_API.md）-------------------
+    # 与 /ask 同一准入（_require_ask_ready）与同一问答限流桶
+    # （_ask_rate_limit_response, detail="conversation-ask"）；并发槽位/
+    # 超时/背压由 ConversationService 内层 RAGService.ask_stream 共用外圈
+    # 承担，不设侧门。owner 按认证主体隔离（见 _conversation_owner）。
+
+    @app.get("/conversations", response_model=list[ConversationSummaryOut])
+    def list_conversations(request: Request):
+        _require_ask_ready(request)
+        conversations = _conversation_service_for()
+        return conversations.list_conversations(_conversation_owner(request))
+
+    @app.post("/conversations", response_model=ConversationSummaryOut, status_code=201)
+    def create_conversation(payload: CreateConversationRequest, request: Request):
+        _require_ask_ready(request)
+        conversations = _conversation_service_for()
+        return conversations.create_conversation(
+            _conversation_owner(request), payload.title
+        )
+
+    @app.get("/conversations/{conversation_id}", response_model=ConversationDetailOut)
+    def get_conversation(conversation_id: str, request: Request):
+        _require_ask_ready(request)
+        conversations = _conversation_service_for()
+        return conversations.get_conversation(
+            _conversation_owner(request), conversation_id
+        )
+
+    @app.patch("/conversations/{conversation_id}", response_model=ConversationSummaryOut)
+    def rename_conversation(
+        conversation_id: str, payload: RenameConversationRequest, request: Request
+    ):
+        _require_ask_ready(request)
+        conversations = _conversation_service_for()
+        return conversations.rename_conversation(
+            _conversation_owner(request), conversation_id, payload.title
+        )
+
+    @app.delete("/conversations/{conversation_id}")
+    def delete_conversation(conversation_id: str, request: Request):
+        request_id = _request_id(request)
+        _require_ask_ready(request)
+        conversations = _conversation_service_for()
+        conversations.delete_conversation(_conversation_owner(request), conversation_id)
+        return JSONResponse(
+            content={"deleted": True, "id": conversation_id},
+            headers={"X-Request-ID": request_id},
+        )
+
+    @app.post("/conversations/{conversation_id}/ask")
+    async def conversation_ask(
+        conversation_id: str, payload: ConversationAskRequest, request: Request
+    ):
+        """会话内 SSE 提问。
+
+        流开始前拒绝仍为普通 JSON：未登录 401、启动错误原样、会话不存在
+        404（CONVERSATION_NOT_FOUND）、问答限流 429（与 /ask 同桶）；
+        进入流后沿用 /ask/stream 的 meta/stage/token/final/error 协议，
+        meta/error 带 conversation_id，final 另带已持久化的
+        user_message_id/assistant_message_id（见 ConversationService）。
+        请求体 ``stream`` 字段按契约忽略，恒返回 SSE。
+        """
+
+        request_id = _request_id(request)
+        _require_ask_ready(request)
+        conversations = _conversation_service_for()
+        owner = _conversation_owner(request)
+        # 建流前存在性检查：404 JSON（不发出半截 SSE）。
+        conversations.get_summary(owner, conversation_id)
+        rate_limited = _ask_rate_limit_response(
+            request, detail="conversation-ask"
+        )
+        if rate_limited is not None:
+            return rate_limited
+
+        cancel_event = threading.Event()
+        conversation_gen = conversations.ask_stream(
+            conversation_id,
+            owner=owner,
+            question=payload.question,
+            request_id=request_id,
+            slot_wait_seconds=0.0,
+            cancel_event=cancel_event,
+        )
+        return _stream_response(request, request_id, conversation_gen, cancel_event)
 
     return app
 

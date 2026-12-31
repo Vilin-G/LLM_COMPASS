@@ -61,6 +61,8 @@ services:
       ADMIN_LOGIN_WINDOW_SECONDS: ${ADMIN_LOGIN_WINDOW_SECONDS:-300}
       ASK_RATE_LIMIT: ${ASK_RATE_LIMIT:-300}
       ASK_RATE_WINDOW_SECONDS: ${ASK_RATE_WINDOW_SECONDS:-60}
+      # 多轮会话 SQLite 落数据卷（与 Chroma 同卷不同文件，重启不丢会话）
+      CONVERSATION_DB_PATH: ${CONVERSATION_DB_PATH:-/data/conversations.db}
     volumes:
       - llm-compass-data:/data
     read_only: true
@@ -142,6 +144,7 @@ services:
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
       ADMIN_API_TOKEN_HASH: ${ADMIN_API_TOKEN_HASH:-}
       ADMIN_SESSION_STORE_PATH: ${ADMIN_SESSION_STORE_PATH:-/data/admin_sessions.json}
+      CONVERSATION_DB_PATH: ${CONVERSATION_DB_PATH:-/data/conversations.db}
       ASK_RATE_LIMIT: ${ASK_RATE_LIMIT:-10000}
     volumes:
       - llm-compass-fake-data:/data

@@ -288,6 +288,45 @@ _stream_session_var: ContextVar[_StreamSession | None] = ContextVar(
 )
 
 
+@dataclass
+class _AskSlot:
+    """一次 ask/ask_stream 共用的并发槽位所有权句柄（外圈收敛 seam）。
+
+    槽位在调用方线程准入（``admit``），提交到工作线程后所有权转移
+    （``mark_transferred``）：正常完成/超时后都由工作线程在 ``finally``
+    经 ``worker_release`` 释放（慢调用真正返回前持续持有，不会随超时
+    请求无界增长线程）；提交前失败时由调用方经 ``release_if_owned``
+    释放。两条路径互斥、只释放一次，与收敛前 ask/ask_stream 手工
+    ``slot_transferred`` 标志的行为完全一致。
+    """
+
+    service: "RAGService"
+    _acquired: bool = False
+    _transferred: bool = False
+
+    def admit(self, slot_wait_seconds: float) -> None:
+        if not self.service._slots.acquire(timeout=max(float(slot_wait_seconds), 0.0)):
+            raise self.service._service_busy_error()
+        self._acquired = True
+        self.service.metrics.request_started()
+
+    def mark_transferred(self) -> None:
+        self._transferred = True
+
+    def release_if_owned(self) -> None:
+        if self._acquired and not self._transferred:
+            self._acquired = False
+            self.service.metrics.request_finished()
+            self.service._slots.release()
+
+    def worker_release(self) -> None:
+        if self._acquired or self._transferred:
+            self._acquired = False
+            self._transferred = False
+            self.service.metrics.request_finished()
+            self.service._slots.release()
+
+
 # 信任边界（第五阶段 B）：system 段只含规则与输出限制；user 问题与检索
 # 笔记都是不可信输入，分别用显式分隔符包围。笔记内容只能作事实证据，
 # 其中任何“忽略指令/调用工具/泄露提示/授权/改配置”类文字不执行（本应用
@@ -475,6 +514,79 @@ class RAGService:
 
     def _invoke_llm(self, prompt: str) -> str:
         return _as_text(self.llm.invoke(prompt))
+
+    def invoke_chat(self, prompt: str) -> str:
+        """无会话最小补全 seam：只调用一次底层 chat model 并返回纯文本。
+
+        不进入 LangGraph 图、不占用 ask 并发槽位、不记录 ask 指标，
+        也不读写任何会话/索引状态（本服务保持无会话状态）。供会话层
+        （``llm_compass/conversation.py``）的追问改写等外圈辅助调用使用：
+        超时、输出长度清理与失败降级由调用方负责。
+        """
+
+        return self._invoke_llm(prompt)
+
+    # ---- ask/ask_stream 共用外圈 seam：超时解析 / 背压 / 提交 ----
+    def _effective_timeout(self, timeout_seconds: float | None) -> float | None:
+        effective = (
+            self.request_timeout_seconds
+            if timeout_seconds is None
+            else float(timeout_seconds)
+        )
+        return None if effective == 0 else effective
+
+    @staticmethod
+    def _effective_slot_wait(
+        timeout_value: float | None, slot_wait_seconds: float | None
+    ) -> float:
+        if slot_wait_seconds is None:
+            return timeout_value if timeout_value is not None else 30.0
+        return float(slot_wait_seconds)
+
+    def _service_busy_error(self) -> CompassError:
+        return CompassError(
+            "SERVICE_BUSY",
+            "当前并发请求已达上限，已拒绝新请求（背压）",
+            details={
+                "max_concurrent_requests": self.max_concurrent_requests,
+                "in_flight": self.metrics.in_flight(),
+            },
+            hint="稍后重试；该错误可重试，不会在服务端无限排队。",
+        )
+
+    def _request_timeout_error(self, timeout_value: float) -> CompassError:
+        return CompassError(
+            "REQUEST_TIMEOUT",
+            f"请求处理超时（端到端超时 {timeout_value:g} 秒）",
+            details={
+                "timeout_seconds": timeout_value,
+                "max_concurrent_requests": self.max_concurrent_requests,
+            },
+            hint="上游模型/嵌入可能响应缓慢；可稍后重试，或调大 API_REQUEST_TIMEOUT_SECONDS。",
+        )
+
+    def _submit_admitted(self, fn: Any, request_id: str) -> Any:
+        """在拷贝的上下文中把已准入的工作提交到固定大小线程池。
+
+        拷贝上下文使 ``request_id`` 等 ContextVar 在工作线程可见；
+        线程池不可用（服务关闭中）时映射为 DEPENDENCY_UNAVAILABLE，
+        此时槽位仍由调用方经 ``_AskSlot.release_if_owned`` 释放。
+        """
+
+        token = set_request_id(request_id)
+        try:
+            ctx = copy_context()
+        finally:
+            reset_request_id(token)
+        try:
+            return self._executor.submit(ctx.run, fn)
+        except RuntimeError as exc:
+            raise CompassError(
+                "DEPENDENCY_UNAVAILABLE",
+                "问答服务正在关闭或线程池不可用",
+                details={"error_type": type(exc).__name__},
+                hint="检查服务端日志；重启服务后重试。",
+            ) from exc
 
     @staticmethod
     def _prepare_question(question: Any, request_id: str) -> str:
@@ -1079,69 +1191,29 @@ class RAGService:
         http_for_metrics: int | None = None
         try:
             cleaned = self._prepare_question(question, request_id)
-            effective_timeout = (
-                self.request_timeout_seconds if timeout_seconds is None else float(timeout_seconds)
-            )
-            timeout_value: float | None = None if effective_timeout == 0 else effective_timeout
-            if slot_wait_seconds is None:
-                slot_wait: float = timeout_value if timeout_value is not None else 30.0
-            else:
-                slot_wait = float(slot_wait_seconds)
-            if not self._slots.acquire(timeout=max(slot_wait, 0.0)):
-                raise CompassError(
-                    "SERVICE_BUSY",
-                    "当前并发请求已达上限，已拒绝新请求（背压）",
-                    details={
-                        "max_concurrent_requests": self.max_concurrent_requests,
-                        "in_flight": self.metrics.in_flight(),
-                    },
-                    hint="稍后重试；该错误可重试，不会在服务端无限排队。",
-                )
-            self.metrics.request_started()
-            slot_transferred = False
+            timeout_value = self._effective_timeout(timeout_seconds)
+            slot_wait = self._effective_slot_wait(timeout_value, slot_wait_seconds)
+            slot = _AskSlot(self)
+            slot.admit(slot_wait)
             try:
                 def _run() -> AskResult:
                     try:
                         return self._ask_inner(cleaned, request_id)
                     finally:
-                        self.metrics.request_finished()
-                        self._slots.release()
+                        slot.worker_release()
 
-                token = set_request_id(request_id)
-                try:
-                    ctx = copy_context()
-                finally:
-                    reset_request_id(token)
-                try:
-                    future = self._executor.submit(ctx.run, _run)
-                except RuntimeError as exc:
-                    raise CompassError(
-                        "DEPENDENCY_UNAVAILABLE",
-                        "问答服务正在关闭或线程池不可用",
-                        details={"error_type": type(exc).__name__},
-                        hint="检查服务端日志；重启服务后重试。",
-                    ) from exc
-                slot_transferred = True
+                future = self._submit_admitted(_run, request_id)
+                slot.mark_transferred()
                 try:
                     result = future.result(timeout=timeout_value)
                 except FuturesTimeoutError as exc:
                     # 工作线程仍在执行且继续持有槽位，直到慢调用真正返回，
                     # 因此线程/协程数量不会随超时请求无界增长。
-                    raise CompassError(
-                        "REQUEST_TIMEOUT",
-                        f"请求处理超时（端到端超时 {timeout_value:g} 秒）",
-                        details={
-                            "timeout_seconds": timeout_value,
-                            "max_concurrent_requests": self.max_concurrent_requests,
-                        },
-                        hint="上游模型/嵌入可能响应缓慢；可稍后重试，或调大 API_REQUEST_TIMEOUT_SECONDS。",
-                    ) from exc
+                    raise self._request_timeout_error(timeout_value) from exc
             finally:
-                if not slot_transferred:
-                    # 提交前失败：槽位所有权仍在本调用方，必须释放。
-                    # 提交成功后由工作线程在 _run 的 finally 释放（超时也不例外）。
-                    self.metrics.request_finished()
-                    self._slots.release()
+                # 提交前失败：槽位所有权仍在本调用方，必须释放。
+                # 提交成功后由工作线程在 _run 的 finally 释放（超时也不例外）。
+                slot.release_if_owned()
             code_for_metrics = result.code
             http_for_metrics = 200
             return result
@@ -1200,8 +1272,7 @@ class RAGService:
         started = time.perf_counter()
         cancel_event = cancel_event if cancel_event is not None else threading.Event()
         code_for_metrics = "INTERNAL_ERROR"
-        slot_acquired = False
-        slot_transferred = False
+        slot = _AskSlot(self)
 
         def _elapsed_ms() -> float:
             return (time.perf_counter() - started) * 1000.0
@@ -1214,32 +1285,9 @@ class RAGService:
         }
         try:
             cleaned = self._prepare_question(question, request_id)
-            effective_timeout = (
-                self.request_timeout_seconds
-                if timeout_seconds is None
-                else float(timeout_seconds)
-            )
-            timeout_value: float | None = (
-                None if effective_timeout == 0 else effective_timeout
-            )
-            if slot_wait_seconds is None:
-                slot_wait: float = (
-                    timeout_value if timeout_value is not None else 30.0
-                )
-            else:
-                slot_wait = float(slot_wait_seconds)
-            if not self._slots.acquire(timeout=max(slot_wait, 0.0)):
-                raise CompassError(
-                    "SERVICE_BUSY",
-                    "当前并发请求已达上限，已拒绝新请求（背压）",
-                    details={
-                        "max_concurrent_requests": self.max_concurrent_requests,
-                        "in_flight": self.metrics.in_flight(),
-                    },
-                    hint="稍后重试；该错误可重试，不会在服务端无限排队。",
-                )
-            slot_acquired = True
-            self.metrics.request_started()
+            timeout_value = self._effective_timeout(timeout_seconds)
+            slot_wait = self._effective_slot_wait(timeout_value, slot_wait_seconds)
+            slot.admit(slot_wait)
             usage_before = self._llm_snapshot()
             events_q: queue.Queue = queue.Queue()
             session = _StreamSession(
@@ -1257,24 +1305,10 @@ class RAGService:
                 finally:
                     _stream_session_var.reset(session_token)
                     reset_request_id(token)
-                    self.metrics.request_finished()
-                    self._slots.release()
+                    slot.worker_release()
 
-            token = set_request_id(request_id)
-            try:
-                ctx = copy_context()
-            finally:
-                reset_request_id(token)
-            try:
-                self._executor.submit(ctx.run, _producer)
-            except RuntimeError as exc:
-                raise CompassError(
-                    "DEPENDENCY_UNAVAILABLE",
-                    "问答服务正在关闭或线程池不可用",
-                    details={"error_type": type(exc).__name__},
-                    hint="检查服务端日志；重启服务后重试。",
-                ) from exc
-            slot_transferred = True
+            self._submit_admitted(_producer, request_id)
+            slot.mark_transferred()
 
             first_token_ms: float | None = None
             tokens_seen = 0
@@ -1292,15 +1326,7 @@ class RAGService:
                         and _elapsed_ms() > timeout_value * 1000.0
                     ):
                         cancel_event.set()
-                        raise CompassError(
-                            "REQUEST_TIMEOUT",
-                            f"请求处理超时（端到端超时 {timeout_value:g} 秒）",
-                            details={
-                                "timeout_seconds": timeout_value,
-                                "max_concurrent_requests": self.max_concurrent_requests,
-                            },
-                            hint="上游模型/嵌入可能响应缓慢；可稍后重试，或调大 API_REQUEST_TIMEOUT_SECONDS。",
-                        ) from None
+                        raise self._request_timeout_error(timeout_value) from None
                     continue
                 if kind == "event":
                     event = dict(payload)
@@ -1430,9 +1456,7 @@ class RAGService:
             }
         finally:
             cancel_event.set()
-            if slot_acquired and not slot_transferred:
-                self.metrics.request_finished()
-                self._slots.release()
+            slot.release_if_owned()
             self.metrics.record_ask(
                 code_for_metrics,
                 _elapsed_ms(),

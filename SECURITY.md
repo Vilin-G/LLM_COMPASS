@@ -92,6 +92,7 @@ ADMIN_PASSWORD_HASH=pbkdf2-sha256$<iterations>$<salt-b64>$<hash-b64>
 | `GET /readyz`、`/health` | 仅最小状态（ready/not_ready + 稳定码）；缺配置返回 503 `AUTH_NOT_CONFIGURED` | 完整详情（配置摘要已脱敏为目录名，无绝对路径/密钥/base_url 主机） |
 | `GET /`（问答页）、`/docs`、`/openapi.json` | 页面跳 `/login`；API 文档 401 | 200 |
 | `POST /ask`、`POST /logout`、`GET /metrics` | 401 `AUTH_REQUIRED` JSON | 200（metrics 为聚合计数，无请求明细/路径/密钥） |
+| `GET/POST /conversations`、`GET/PATCH/DELETE /conversations/{id}`、`POST /conversations/{id}/ask` | 401 `AUTH_REQUIRED` JSON（API 面不重定向登录页） | 200/201；会话内提问为 SSE，与 `/ask` 共用问答限流桶与并发背压；会话按认证主体 `owner` 隔离，越权访问按 404 `CONVERSATION_NOT_FOUND`（不泄露存在性） |
 | `POST /ask/stream`（第六阶段 SSE） | 流前 401 `AUTH_REQUIRED` JSON（不降级为公开流） | 200 `text/event-stream`；与 `/ask` 共用同一问答限流桶（管理员+IP）与并发背压 |
 
 流式补充边界：`POST /ask/stream` 在返回响应头之前执行与 `/ask` 相同
@@ -103,6 +104,17 @@ SSE）；流开始后，问题注入扫描、证据门、partial 输出校验与
 在下一 chunk/阶段边界停止；同一请求仍计入问答限流，不因断连重试
 而获得额外配额。SSE 响应带 `Cache-Control: no-cache` 与
 `X-Accel-Buffering: no`，不缓存含答案的流。
+
+多轮会话补充边界（`docs/CONVERSATION_API.md`）：会话存储是独立 SQLite
+（`CONVERSATION_DB_PATH`，不进 Chroma/BM25/notes、不复用认证
+`SessionStore`），只保存已定稿轮次；历史 user/assistant 内容全部是
+不可信数据——追问改写既在 prompt 中显式分隔包裹、又在改写前对原问题
+执行与 `/ask` 同口径的问题侧注入扫描，改写结果进入 RAG 前再经原生
+校验链复检；落库报告/响应不含系统提示、凭据或证据门内部提示。会话内
+提问与 `/ask` 共用问答限流桶（同一管理员+IP 固定窗口）与服务并发槽位，
+不能借会话绕过频次/背压限制。数据库为明文 SQLite 文件：部署者须保证
+`CONVERSATION_DB_PATH` 所在目录的访问控制（与笔记/索引同级的本地部署
+边界一致）；轮换/删除会话即删除对应行（DELETE 级联删除消息）。
 
 错误响应/日志经统一脱敏：已知密钥、密码哈希形态、Bearer/Cookie 头、
 `password=` 字段都不回显。

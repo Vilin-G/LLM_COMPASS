@@ -206,6 +206,13 @@ class Settings:
     ask_rate_limit: int = 300
     ask_rate_window_seconds: int = 60
     audit_log_path: str = ""
+    # 多轮会话（独立 SQLite，与 Chroma/笔记索引完全隔离；不进 index_config 指纹）：
+    # 默认在仓库根 data/ 下（gitignore 忽略），Docker 镜像内为 /data/conversations.db。
+    conversation_db_path: Path = BASE_DIR / "data" / "conversations.db"
+    conversation_history_turns: int = 4
+    conversation_history_max_chars: int = 2000
+    conversation_rewrite_enabled: bool = True
+    conversation_rewrite_timeout_seconds: float = 10.0
 
     @classmethod
     def offline(
@@ -900,6 +907,24 @@ class Settings:
             index_incremental_enabled=parse_bool(
                 "INDEX_INCREMENTAL_ENABLED", True
             ),
+            conversation_db_path=parse_path(
+                "CONVERSATION_DB_PATH", BASE_DIR / "data" / "conversations.db"
+            ),
+            conversation_history_turns=parse_int(
+                "CONVERSATION_HISTORY_TURNS", 4, minimum=1, maximum=12
+            ),
+            conversation_history_max_chars=parse_int(
+                "CONVERSATION_HISTORY_MAX_CHARS", 2000, minimum=200, maximum=20000
+            ),
+            conversation_rewrite_enabled=parse_bool(
+                "CONVERSATION_REWRITE_ENABLED", True
+            ),
+            conversation_rewrite_timeout_seconds=parse_float(
+                "CONVERSATION_REWRITE_TIMEOUT_SECONDS",
+                10.0,
+                minimum=0.5,
+                maximum=60.0,
+            ),
         )
 
 
@@ -1151,6 +1176,8 @@ def validate_provider_fields(
         ("login_window_seconds", "ADMIN_LOGIN_WINDOW_SECONDS", 10, 3600),
         ("ask_rate_limit", "ASK_RATE_LIMIT", 1, 100000),
         ("ask_rate_window_seconds", "ASK_RATE_WINDOW_SECONDS", 10, 3600),
+        ("conversation_history_turns", "CONVERSATION_HISTORY_TURNS", 1, 12),
+        ("conversation_history_max_chars", "CONVERSATION_HISTORY_MAX_CHARS", 200, 20000),
     ):
         value = int(getattr(settings, field_name))
         if not (low <= value <= high):
@@ -1159,6 +1186,22 @@ def validate_provider_fields(
                 f"{field_name}={value} 超出允许范围 [{low}, {high}]",
                 details={"field": env_name, "value": value, "range": [low, high]},
             )
+    if not (0.5 <= float(settings.conversation_rewrite_timeout_seconds) <= 60.0):
+        raise CompassError(
+            "CONFIG_INVALID",
+            f"conversation_rewrite_timeout_seconds={settings.conversation_rewrite_timeout_seconds} "
+            "超出允许范围 [0.5, 60]",
+            details={
+                "field": "CONVERSATION_REWRITE_TIMEOUT_SECONDS",
+                "value": settings.conversation_rewrite_timeout_seconds,
+            },
+        )
+    if not str(settings.conversation_db_path or "").strip():
+        raise CompassError(
+            "CONFIG_INVALID",
+            "conversation_db_path 不能为空",
+            details={"field": "CONVERSATION_DB_PATH"},
+        )
 
 
 def with_index_dirs(settings: Settings, notes_dir: Path, chroma_dir: Path) -> Settings:

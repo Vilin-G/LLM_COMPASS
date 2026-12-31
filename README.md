@@ -22,6 +22,7 @@ LLM Compass 是一个基于个人学习笔记的检索增强生成（RAG）问�
 - **三态证据门（第五阶段）**：`grade` 门由二元 yes/no 扩展为逐事实判定的 yes/partial/no——模型逐条判定必要事实（supported/missing/conflict、是否关键/决定性、证据引用），代码硬校验直接证据真实性后按确定性规则决策（选中 `gap_aware`：决定性事实缺失即拒答，即使覆盖率达标；部分回答只答有据部分并声明缺口）。`POST /ask` 附加返回 `answerability`、`evidence_coverage`、`evidence_gaps`、`fact_judgments`（旧字段不变）；模式由 `EVIDENCE_GATE_MODE` 控制（`gap_aware` 默认，`threshold_0.4/0.5/0.6`/`legacy` 为对照）。独立 phase5 dev（`phase5-dev-v1`，machine_reviewed，30 题逐事实标注）离线对照：gap_aware 30/30 与理想一致，固定 0.5 为 29/30、0.6 与二元为 21/30；真实模型冒烟（dev 分层 5 题）已运行：正常回答 2、正确拒答 1，p01 误拒经归因为语义检索未召回（含数值 chunk 未进 top-3）而非判定错误；p13 生成层缺口声明数值泄露已做验收修正——partial 生成改为结构化输入 + 输出侧证据校验 + 单次有界修复/确定性模板降级，真实单题复验两次泄露均被拦截、模板答案 judge faithfulness=supported，行为诚实记 `partial_template_fallback`（旧“恰当部分回答 1”在严格口径下撤回）；独立验收留待 owner 确认后另行冻结，详见 `eval/PHASE5_EVIDENCE_GATE.md` 第 7.1 节。
 - **流式问答（第六阶段）**：新增 `POST /ask/stream`（SSE），与同步 `/ask` 共用同一图流程、证据门、认证、限流与并发背压。事件为 `meta`/`stage`/`token`/`final`/`error`：`final` 的 `result` 与 `/ask` 响应完全同构，另带 `timing`（总耗时、首 token、router/retrieve/grade/generation 分阶段毫秒，无数据为 null）与 provider 实际返回的 `usage`（无则 null）。真实模型支持流式时逐 chunk 发出（`stream_mode=live`，发出前经 holdback+增量输出扫描）；provider 不支持时回退单块并如实标记 `fallback_single_chunk`；partial 回答仍先做输出校验/一次有界修复/模板降级，全部通过后才以 `verified_buffered` 分发；拒答模板为 `buffered_final`。流开始前的 401/429/400/503 拒绝仍是普通 JSON，流后错误以 SSE `error` 事件给出同一结构化错误体；客户端断连设置取消事件，生产者在下一 chunk/阶段边界停止。网页已切换到流式端点（带“停止生成”）。
 - **增量索引（第六阶段）**：chunk 获得确定性稳定 ID（source+内容+出现序号哈希）；笔记新增/修改/删除时只对变化 chunk 做 embedding 与增删（孤儿 chunk 清理），无变化刷新零嵌入；先嵌入后写入、失败回滚并保持旧指纹，Chroma 更新成功后才替换 BM25/文档引用（`RAGService.refresh_index()`）。配置指纹变化仍 fail-closed，旧随机 ID 索引自动回退全量重建；`INDEX_INCREMENTAL_ENABLED=0` 可关回全量路径。临时目录实证（130 chunks 小语料）：改一个文件只嵌入 1 条、删一个文件 0 嵌入只删 13 条，见 `eval/PHASE6_REPORT.md`。
+- **多轮会话（后端）**：新增 `/conversations*` 会话 CRUD 与会话内 SSE 提问（`POST /conversations/{id}/ask`，与 `/ask/stream` 完全同构的 meta/stage/token/final/error，外加 `conversation_id` 与 final 的 user/assistant 消息 ID），会话独立 SQLite 持久化（`CONVERSATION_DB_PATH`，不进 Chroma/BM25）；只有定稿轮次成对落库，超时/异常/断连不落残缺轮次；非首轮做带短超时与确定性降级的追问改写后复用同一 RAG 链路，问答限流/并发槽位与 `/ask` 同桶。契约见 `docs/CONVERSATION_API.md`。`RAGService` 保持无会话状态，`ask`/`ask_stream` 重复外圈已收敛为共用 seam。
 - **子问题级证据门（第八阶段，负结果：默认保持 `gap_aware`）**：新增 opt-in 模式 `subgoal_v1`/`subgoal_v1_strict`（`gate_version=v3-subgoal`）——模型只做子目标抽取/候选标注（requested slot/type/scope、candidate answer、evidence chunk_id 与逐字连续 span），不输出放行指令；程序校验 chunk 归属、span 真实性与数字/单位/实体/时间可机检约束后，由确定性逐子目标状态机聚合（全部必要支持→yes、≥1 支持→partial、无一支持→no、背景不参与）；整输出无效或标注异常回退 `gap_aware` 并记录 `subgoal_gate`（fallback 原因/每子目标状态/judged calls），同步与 SSE 共用。判定器单独校准（54 对，`machine_reviewed`）未过预登记安全门槛：安全类 false-supported 11/33（wrong_number 仅 2/9；含 slot/scope 语义不对应仍放行与同 chunk 上下文外溢混淆，详见报告 §4）、整体 42/54 < 44；dev 同题配对两门同为 5/6。故默认仍为 `gap_aware`，不切换；partial 未被证明减少误拒。详见 `eval/PHASE8_GATE_PLAN.md` 与 `eval/PHASE8_GATE_REPORT.md`。
 - **单管理员安全基线（第五阶段 B）**：Web 登录/登出、服务端可撤销会话、PBKDF2 高迭代独立 salt 密码哈希、单独随机 API bearer token（哈希存储）、登录/问答固定窗口限流、提示注入确定性护栏；`SECURITY_MODE`/`AUTH_REQUIRED` 默认 `auto`（本机 loopback 开发免登录，不破坏 pytest/CLI/fake 压测），Docker 与非 loopback 绑定强制 `required` 且未配置管理员哈希时 `/readyz` 以 `AUTH_NOT_CONFIGURED` fail-closed（503）。未登录 API 401、页面跳登录、`metrics`/健康详情严格脱敏。初始化、威胁矩阵与边界见 `SECURITY.md`。
 - **真实 Cross-Encoder 重排（第五阶段 C，显式 opt-in，默认不启用）**：新增可插拔真实本地 Cross-Encoder 重排（`BAAI/bge-reranker-base` @ `2cfc18c9415c912f9d8155881c133215df768a70`，MIT，278M 参数/1.11GB 权重，中英，CPU `predict` 句对打分），由 `RERANK_BACKEND=none|lexical|cross_encoder` 控制（默认 `none` = 既有生产路径，不加载模型、不因未下载权重失败）；指定 `cross_encoder` 且依赖/模型/输出不可用时以 `RERANK_*` 错误 fail-clear，绝不静默回退词面重排。rerank 不进入向量索引指纹，切换策略不重建索引。在新建独立 `phase5-rerank-dev-v1`（32 题，machine_reviewed，未评测过任何 reranker；phase2 dev 只作次级复现）上预登记对比的结论是**默认禁用**：Cross-Encoder 相对无重排 hybrid 的 nDCG@3 0.8814→0.9276、Hit@3 持平 23/24，但关键词 nDCG@3 0.9539 未达到 BM25 1.0000−0.02 的预登记保护线，且逐题纯重排约 4.1s（加载 2.26s、RSS 差约 1383MiB），质量不优于 35ms 的 lexical（24/24、0.9484）；详见 `eval/PHASE5_RERANK_REPORT.md`。
@@ -272,6 +273,9 @@ cp .env.example .env
 | `ADMIN_SESSION_*` / `AUTH_COOKIE_SECURE` / `TRUSTED_PROXY_HEADERS` | 会话 idle/absolute TTL 与可选落盘路径；Cookie Secure（`auto`/`1`/`0`）；`X-Forwarded-For` 仅受信代理开启时信任 | `1800`/`43200`、空、`auto`、`0` |
 | `ADMIN_LOGIN_*` / `ASK_RATE_LIMIT` / `ASK_RATE_WINDOW_SECONDS` | 登录失败与问答固定窗口限流 | 见 `.env.example` |
 | `AUTH_AUDIT_LOG_PATH` | 可选审计 JSONL 追加文件 | 空（仅日志） |
+| `CONVERSATION_DB_PATH` | 多轮会话独立 SQLite 文件（不进 `CHROMA_DIR`；Docker 为 `/data/conversations.db`） | `data/conversations.db` |
+| `CONVERSATION_HISTORY_TURNS` / `CONVERSATION_HISTORY_MAX_CHARS` | 多轮上下文最近轮数与总字符上限 | `4` / `2000` |
+| `CONVERSATION_REWRITE_ENABLED` / `CONVERSATION_REWRITE_TIMEOUT_SECONDS` | 追问改写开关与短超时（秒；0=只用确定性拼接降级） | `1` / `10` |
 
 `.env.example` 中的占位值（例如 `your_api_key_here`、`your-compatible-endpoint`）会被启动校验识别为 `CONFIG_INVALID`，不会带着占位配置发起网络请求。缺失必填项会返回 `CONFIG_MISSING` 并列出缺失变量与填写提示。
 
@@ -440,6 +444,12 @@ curl -N -X POST http://127.0.0.1:8000/ask/stream -H 'Content-Type: application/j
 
 边界：流开始前的认证（401）、限流（429）、参数校验（400）与启动错误（503）拒绝仍是普通 JSON（与 `/ask` 一致），不会发出半截 SSE；进入流后的业务/模型错误以 SSE `error` 终结。客户端断开连接即取消本次生成（下一 chunk/阶段边界生效）；流式请求与 `/ask` 共用问答限额与并发槽位。partial 回答不会实时流出未校验文本——先完成输出校验（及可能的修复/模板降级）再分发已校验全文。
 
+SSE 事件的 `data` 精确字段（供前端解析器以此为准）：`token` 增量在 **`text`** 字段（另有 `index` 从 1 递增、`stream_mode` ∈ `live`/`fallback_single_chunk`/`verified_buffered`/`buffered_final`、`elapsed_ms`）；`final` 的权威答案在 **`result.answer`**（`result` 与 `/ask` 响应同构：`answer`/`request_id`/`code`/`outcome`/`route`/`grade`/`sources`/`retrieved_count` + 证据门附加字段），外层另有 `timing`（total/first_token/router/retrieve/grade/generation 毫秒，无数据为 null）、`usage`（provider 给出时才有数字，否则 null）、`llm_attempts`/`llm_retries`；`outcome` 取值集合为 `answered`/`no_answer`/`partial_answer`/`chat`，`route` ∈ `notes`/`chat`，`grade` ∈ `yes`/`partial`/`no`/null。
+
+### 多轮会话接口（`/conversations*`）
+
+会话 CRUD 与会话内提问的完整契约、SSE 会话增强字段（`meta`/`error` 的 `conversation_id`、`final` 的 `user_message_id`/`assistant_message_id`）、落库语义与追问改写说明见 **`docs/CONVERSATION_API.md`**。要点：`GET/POST /conversations`、`GET/PATCH/DELETE /conversations/{id}`（不存在 → 404 `CONVERSATION_NOT_FOUND`，标题 1~80 字符）；`POST /conversations/{id}/ask` 恒返回 SSE（请求体 `stream` 字段忽略），与 `/ask` 共用认证、问答限流桶与并发背压；只有 `final` 轮次成对落入独立 SQLite（`CONVERSATION_DB_PATH`，默认 `data/conversations.db`），历史绝不进 notes/Chroma/BM25。
+
 ### 错误码表
 
 | 错误码 | HTTP | 客户端可重试 | 说明 |
@@ -477,6 +487,7 @@ curl -N -X POST http://127.0.0.1:8000/ask/stream -H 'Content-Type: application/j
 | `INDEX_WRITE_FAILED` | 500 | 否 | 创建/写入/校验索引失败；不会把残缺索引标记为 ready |
 | `INDEX_INCOMPATIBLE` | 409 | 否 | 索引 schema 或嵌入/chunk/距离配置与当前不兼容，需要重建 |
 | `AUTH_REQUIRED` | 401 | 否 | 强制认证模式下未登录访问受保护 API（页面请求则跳 `/login`） |
+| `CONVERSATION_NOT_FOUND` | 404 | 否 | 多轮会话不存在（或不属于当前认证主体）：`GET/PATCH/DELETE /conversations/{id}`、会话内提问（建流前 JSON） |
 | `AUTH_FAILED` | 401 | 否 | 登录用户名或密码不正确（未知用户名与错密码同响应，不枚举） |
 | `AUTH_NOT_CONFIGURED` | 503 | 否 | 强制认证但未配置管理员密码哈希/API token 哈希，`/readyz` 不通过 |
 | `AUTH_RATE_LIMITED` | 429 | 是 | 登录失败触发账号+IP/IP 双维限流（带 `Retry-After`） |

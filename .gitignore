@@ -10,6 +10,11 @@ htmlcov/
 .env
 admin_sessions.json
 auth_audit*.jsonl
+# 多轮会话 SQLite（独立于 chroma_db；默认 data/conversations.db）
+data/
+*.db
+*.db-wal
+*.db-shm
 secrets/
 .model_cache/
 hf_cache/

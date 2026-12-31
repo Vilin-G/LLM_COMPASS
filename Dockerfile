@@ -28,6 +28,7 @@ ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PATH=/opt/venv/bin:$PATH \
     CHROMA_DIR=/data/chroma_db \
+    CONVERSATION_DB_PATH=/data/conversations.db \
     NOTES_DIR=/app/notes \
     PORT=8000 \
     SECURITY_MODE=required \
