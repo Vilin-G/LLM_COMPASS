@@ -403,6 +403,11 @@ def _run_service_rows(args, gate_mode: str, items, ledger: BudgetLedger, tmp_dir
 def _strict_counterfactual(row: dict[str, Any], fallback_grade: str | None) -> dict[str, Any]:
     gate = (row.get("evidence_gate") or {})
     detail = gate.get("subgoal_gate") or {}
+    if detail.get("attempted") is not True or "subgoals" not in detail:
+        return {
+            "strict_grade": None,
+            "basis": "subgoal_gate 明细未在行投影中保存，无法重建 strict counterfactual（如实标注，不以缺失明细推定无校验失败）",
+        }
     entries = detail.get("subgoals") or []
     has_errors = any(e.get("validation_errors") for e in entries)
     if detail.get("whole_invalid"):

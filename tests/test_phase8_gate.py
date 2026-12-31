@@ -584,3 +584,103 @@ def test_phase8_sets_valid_with_fixed_denominators():
             counts[item["answerability"]] += 1
             assert item["review_status"] == "machine_reviewed"
         assert counts == {"answerable": 5, "partial": 4, "unanswerable": 3}
+
+
+# ---------------------------------------------------------------------------
+# 独立验收修正：real_eval 行投影保留 subgoal_gate，缺明细时 strict 不可重建
+# ---------------------------------------------------------------------------
+
+
+class _JudgeStub:
+    def invoke(self, prompt: str) -> str:
+        return json.dumps(
+            {
+                "correctness": "partially_correct",
+                "faithfulness": "supported",
+                "partial_handling": "appropriate_partial",
+                "reason": "只回答了证据覆盖的部分，没有编造缺失部分。",
+            },
+            ensure_ascii=False,
+        )
+
+
+def test_real_eval_row_preserves_subgoal_gate(sample_settings):
+    from llm_compass.real_eval import run_real_evaluation
+
+    settings = replace(sample_settings, evidence_gate_mode="subgoal_v1")
+    llm = ScriptedLLM(
+        annotation=_annotation_from_prompt,
+        answer=(
+            "BM25 的 b 参数默认值是 0.75。"
+            "本项目实测的 BM25 分数最大值笔记未提及，无法确定。\n\n参考来源：alpha.md"
+        ),
+    )
+    item = {
+        "id": "t-subgoal-partial",
+        "query": "BM25 的 b 默认值是多少？本项目实测的 BM25 分数最大值是多少？",
+        "answerability": "partial",
+        "query_type": "partial",
+        "gold": [{"file": "alpha.md", "span": "BM25 的 b 参数默认值是 0.75"}],
+        "reference_answer": "BM25 的 b 参数默认值是 0.75，本项目实测最大值笔记未提及。",
+        "missing_aspects": ["本项目实测的 BM25 分数最大值是多少"],
+        "split": "dev",
+        "review_status": "machine_reviewed",
+        "expected_behavior": "partial_answer",
+        "answerability_basis": "只覆盖 b 参数部分。",
+    }
+    with open_service(settings, llm=llm) as service:
+        result = run_real_evaluation(
+            service, [item], judge_llm=_JudgeStub(), judge_model="mock-judge"
+        )
+    row = result["rows"][0]
+    subgoal_gate = row["evidence_gate"]["subgoal_gate"]
+    assert subgoal_gate["attempted"] is True
+    assert subgoal_gate["attempted_gate_version"] == "v3-subgoal"
+    assert subgoal_gate["whole_invalid"] is False
+    statuses = {
+        entry["subgoal_id"]: entry["effective_status"]
+        for entry in subgoal_gate["subgoals"]
+    }
+    assert statuses == {"s1": "supported", "s2": "missing"}
+    supported = subgoal_gate["subgoals"][0]
+    assert supported["evidence_chunk_id"]
+    assert supported["evidence_span"]
+    assert supported["validation_errors"] == []
+
+
+def test_strict_counterfactual_missing_detail_is_not_reconstructable():
+    from eval.run_phase8_real_eval import _strict_counterfactual
+
+    missing = _strict_counterfactual({"grade": "yes", "evidence_gate": {}}, "yes")
+    assert missing["strict_grade"] is None
+    assert "无法重建" in missing["basis"]
+
+    with_errors = _strict_counterfactual(
+        {
+            "grade": "partial",
+            "evidence_gate": {
+                "subgoal_gate": {
+                    "attempted": True,
+                    "whole_invalid": False,
+                    "subgoals": [{"validation_errors": ["span_not_contiguous"]}],
+                }
+            },
+        },
+        "yes",
+    )
+    assert with_errors["strict_grade"] == "yes"
+
+    without_errors = _strict_counterfactual(
+        {
+            "grade": "partial",
+            "evidence_gate": {
+                "subgoal_gate": {
+                    "attempted": True,
+                    "whole_invalid": False,
+                    "subgoals": [{"validation_errors": []}],
+                }
+            },
+        },
+        "yes",
+    )
+    assert without_errors["strict_grade"] == "partial"

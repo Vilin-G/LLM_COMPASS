@@ -93,15 +93,28 @@ dev 与 acceptance 各 12/12 聚合档位与 answerability 一致（规则与标
 （6/6）、missing ✓（5/6）、generalized ✓（8/9）通过；但**安全否决触发**
 （false-supported 11≠0）、整体 42/54 < 44、wrong_number 2/9 < 7、
 wrong_entity_scope 6/9 < 7 不通过。S1 与 S2 分数完全相同：本轮全部
-false-supported 都是“合法摘自 span 的异槽位数值”通过了确定性校验
-（数值确在 span 内），失败发生在模型的槽位/范围语义判断，确定性层
-粒度差异（逐条降级 vs 整输出回退）未改变任何一对的计分。直接证据
-误拒为 0（direct 15/15 全判 supported）——判定器不是太保守，而是对
-“数值在 span 里”过敏：所问槽位/范围与 span 数值归属不对应时仍判支持。
-cal-m04（EnsembleRetriever 权重）计为 false-supported：模型给出 0.5:0.5，
-该值确在所呈证据 chunk 的相邻代码行（`weights=[0.5, 0.5]`），只是不在
-标注 span 内——按预登记 gold 照计，但该对构造存在 chunk 上下文外溢，
-如实记录；即使剔除该对，安全否决与 wrong_number 门槛结论不变。
+false-supported 的候选数值都确在模型所引 span 内，因而通过了确定性校验
+（来源/连续 span/数字可机检约束）；S1 与 S2 共享同一原始标注离线重放，
+校准每对只有一个必要子目标，逐条降级与整输出回退在计分上完全相同——
+这不是 strict 的独立运行结果，不得虚构 strict 独立提升。直接证据误拒
+为 0（direct 15/15 全判 supported）。
+独立验收复核原始标注后须如实区分三类情形（仍按预登记 gold 计分
+42/54、安全类 11/33、wrong_number 2/9，不重算分数冒充通过）：
+（1）真正的 slot/scope 语义不对应：cal-w01 把论文经验值 60 当作本项目
+RRF 的实际取值、cal-g09 把“比如 3 到 5”的建议范围当作生产配置值——
+所问槽位/范围与证据内容不匹配，确定性层只验“数值在所引 span 内”、
+不能验“该 span 回答的是所问 slot/type/scope”，这正是未通过的要点；
+（2）同 chunk 上下文外溢：运行器向模型呈示整块 chunk，而 gold 只锚定
+其中一句，chunk 内另一句实际回答了问题（如 cal-w02 的 b 默认值 0.75、
+cal-w03 的 search_ef 10 左右、cal-w04 的 construction_ef 100、
+cal-w07 的重排取 3 条、cal-w09 的 k=0 时第二名 0.5 分、cal-e05 的
+PersistentClient 句、cal-m04 相邻代码行的 `weights=[0.5, 0.5]`），模型
+摘录的是这些句子并通过校验——此类计数受构造混淆影响，不单独证明
+模型槽位判断错误，但保留预登记计数，且第（1）类已足以触发安全否决；
+（3）语义含糊类 cal-e03/cal-e08：证据实际否定了问题前提/方向，模型
+候选陈述的是证据内容本身，按预登记 gold 计为 false-supported。
+即使剔除（2）（3）类，cal-w01 与 cal-g09 的真实 false-supported 仍使
+安全否决成立，整体未通过结论不变。
 按预登记不以平均分抵扣、不看结果后调 prompt 重跑同一校准集宣称提升。
 
 ## 5. dev 同题配对（`eval/results/phase8_dev_paired.json`）
@@ -115,10 +128,14 @@ qwen-plus 生成，qwen-max judge）：两门档位正确数同为 5/6，无 una
 与校准的 wrong_number 系统性失败同源；正文恰当性由 judge 判
 appropriate_partial（生成文本实际说明了未给出项目比例）。ask 延迟均值
 gap_aware 8,383ms vs subgoal 9,882ms（p95 16,341 / 14,889ms；n=6 小样本，
-不宣称成本差异）。局限：`run_real_evaluation` 行内 `evidence_gate` 为投影
-字典，不保留 `subgoal_gate` 明细与原始标注文本，故 strict 的 dev
-counterfactual 无法从已落盘行重算（校准已配对评过 S2，不影响冻结结论；
-已修正运行器记分函数供后续使用，本轮不重跑 dev 以免碰运气）。
+不宣称成本差异）。局限（独立验收确认）：`run_real_evaluation` 行内
+`evidence_gate` 投影曾丢弃 `subgoal_gate` 明细，本轮 dev 配对 6 题的
+`subgoal_gate` 均为 null、`strict_grade` 均为 null，strict 的 dev
+counterfactual 不可复算、不可宣称效果；原始行内 basis“无校验失败，
+strict 与 S1 同档”因明细缺失不构成证据，本报告不予采信（历史 raw
+保持原样、不回填伪造）。独立验收已做最小修复供后续运行：行投影保留
+`subgoal_gate`，且明细缺失时 `_strict_counterfactual` 返回
+`strict_grade=null` 并标注无法重建（见 §10）；本轮不重跑 dev。
 结论：dev 配对未证明子目标门优于旧门（平局），且校准安全门已否决。
 
 ## 6. 冻结策略验收（`eval/results/phase8_real_eval.json`，gap_aware 一次运行）
@@ -138,7 +155,14 @@ acceptance 12/12 只运行一次（本地 BGE hybrid、qwen-plus、qwen-max judg
   分母层面记为 answerable 误拒，归因于检索未召回而非门误判。
 - x03（生成层失败，judge fabricated）：grade 正确 yes，但生成把“空文件夹
   不等于空库”误读为“空文件夹就是空库”，与证据矛盾，judge 判
-  incorrect/fabricated。门级放行无误，失败在生成对证据的转述；如实保留。
+  incorrect/fabricated。独立验收逐字复核原始回答：正文确有“空文件夹
+  就是空库”并称相反说法为“错误理解”，与检索证据/金标“空文件夹不等于
+  空库，判断依据是 `collection.count()`”直接矛盾——judge 的 fabricated
+  标签与实际生成内容一致，不是 judge 误读；但 judge 仍为 qwen-max
+  自动 rubric 评审而非人工事实判定，其标签仅作自动评审限制披露。
+  门级放行无误，失败在生成对证据的转述；负样本保留在 raw 中不删除，
+  按生成层错误计入 judge 汇总。行为分类的“answered”仅指非拒答输出，
+  不等于质量正确（x03 正是 judge incorrect 的 1/8）。
 - judge（8 道实质回答）：correct 6 / partially_correct 1（x06）/ incorrect 1
   （x03）；supported 6 / mostly_supported 1 / fabricated 1。引用确定性口径：
   精度与 gold 文件覆盖均值均 1.0、编造引用 0。ask 延迟 mean 8,305ms、
@@ -157,7 +181,7 @@ dev 配对中子目标门 judged calls 每题 1 次（未触发回退）；校�
 ## 8. 验证与复现
 
 ```bash
-.\.venv\Scripts\python.exe -m pytest -q          # 417 passed, 4 skipped（真实门控跳过）
+.\.venv\Scripts\python.exe -m pytest -q          # 419 passed, 4 skipped（真实门控跳过；含独立验收新增 2 例）
 .\.venv\Scripts\python.exe -m compileall -q llm_compass api.py app.py eval tests
 .\.venv\Scripts\python.exe -m pip check          # No broken requirements found（本机 venv 含语义依赖）
 .\.venv\Scripts\python.exe eval/build_phase8_calibration.py   # 重建校准集+抽检清单
@@ -171,7 +195,7 @@ dev 配对中子目标门 judged calls 每题 1 次（未触发回退）；校�
 .\.venv\Scripts\python.exe eval/run_phase8_real_eval.py --acceptance --gate-mode gap_aware
 ```
 
-新增测试 `tests/test_phase8_gate.py`（28 例）：P1–P16 确定性回归（聚合、span/
+新增测试 `tests/test_phase8_gate.py`（30 例，含独立验收新增 2 例）：P1–P16 确定性回归（聚合、span/
 chunk 校验、跨 chunk 引用、数值/单位/实体约束、同槽冲突、整输出无效、
 strict 对照、服务层 partial/回退/标注超时回退、同步与流式一致、题集合法性）。
 密钥扫描：`rg "sk-..."` 仅命中既有测试内假密钥；phase8 结果文件零命中。
@@ -179,9 +203,11 @@ strict 对照、服务层 partial/回退/标注超时回退、同步与流式一
 
 ## 9. 限制与未验证边界
 
-- 判定器语义短板未消除：校准显示 wrong_number/wrong_entity_scope 系统性
-  false-supported（数值/实体“在 span 内”被误当“回答所问槽位”）。确定性
-  校验（归属/连续性/可机检约束）只能防伪造引用，不能证明自然语言蕴含——
+- 判定器语义短板未消除：校准按预登记 gold 计 wrong_number 仅 2/9、
+  安全类 false-supported 11/33，其中确有 slot/scope 语义不对应仍被放行
+  （cal-w01、cal-g09），另有同 chunk 上下文外溢混淆（见 §4 独立验收
+  区分）。确定性校验（归属/连续性/可机检约束）只能防伪造引用，不能
+  证明自然语言蕴含——
   槽位归属判断仍依赖模型，本试验已量化其不可靠程度。若 owner 后续决定
   再试，必须另行预登记并使用全新未触校准/验收集，禁止在本校准集或
   acceptance 集上调 prompt 后重跑宣称提升。
@@ -189,8 +215,35 @@ strict 对照、服务层 partial/回退/标注超时回退、同步与流式一
   显著性、不外推总体误拒率；temperature=0 仍有运行方差（单题差异不作普遍
   结论）。校准/题集为 `machine_reviewed`，待 owner 按清单抽检，非人工验收。
 - conflict 类为合成探针（语料无同事实真冲突），真实冲突判定行为未验证；
-  cal-m04 存在 chunk 上下文外溢（见 §4），其单条计数按预登记 gold 保留。
+  多对存在 chunk 上下文外溢（见 §4），其计数按预登记 gold 保留、不重算。
 - dev strict counterfactual 因行投影丢失 `subgoal_gate` 未能重算（§5）；
   子目标门在真实服务中的回退触发率仅由离线/单测路径覆盖（dev 6 题未触发）。
 - 未触碰边界沿用前序阶段：真实流式中途模型失败（fake 覆盖）、Docker 反代
   缓冲、大语料增量成本、并发压测均不在本阶段范围。
+
+## 10. 独立验收修正（不改历史 raw、题集与预登记计数）
+
+- 治理复核：预登记 `acd5046` 只含本计划、父提交为基线 `a263bc9`，先于
+  数据/选择/实现（`063eea2`）；校准与两套端到端题集均为
+  `machine_reviewed`，与既往题集 ID/gold span 零重叠，notes、旧 frozen
+  与历史结果文件零修改；`PHASE8_CALIBRATION_REVIEW.md` 明示 owner 尚未
+  抽检，未冒充人工审核。本阶段 “acceptance” 指新配置名
+  `phase8-acceptance-v1`（独立 `machine_reviewed` 集），不是复用旧 frozen
+  32 题；旧 frozen 未重跑。同一 acceptance 结果后未再调整授权/口径。
+- 数字复算：校准 42/54（分层见 §4）、安全类 11/33、wrong_number 2/9；
+  dev 配对两门同为 5/6 且无回退，不证明 partial 误拒减少；默认
+  `gap_aware` 的 acceptance 一次运行 4/5、4/4、3/3、系统错误 0，其中
+  x01 为检索未召回而非纯证据门误拒，该组数字不证明新门表现。
+  预算账本为累计口径：探针 1/17 → 校准文件 55/55,597（含探针种子）
+  → dev 文件 99/105,611 → 验收文件 139/147,222，与逐阶段增量
+  （1/17、54/55,580、44/50,014、40/41,611）相加一致；不与 phase6/7
+  不同题集数字作跨集比较。
+- 最小仪器修复：`llm_compass/real_eval.py` 行投影现保留 `subgoal_gate`；
+  `eval/run_phase8_real_eval.py` 在明细缺失时对 strict counterfactual
+  返回 null 并标注无法重建；新增 2 例回归（投影保留、缺明细不可重建，
+  全量离线测试见 §8）。历史 dev raw 不修改、不回填，本轮 strict dev
+  counterfactual 不可复算、不可宣称效果。
+- 结论：**本阶段没有证明缓解过度拒答。** dev 仅平局且校准安全门未过，
+  默认保持 `gap_aware`、子目标模式仅 opt-in；slot/type/scope 证据语义
+  校验仍不合格（确定性层不能证明所引 span 回答所问槽位/范围），不建议
+  继续盲调阈值或在本校准/acceptance 集上调 prompt 重跑宣称提升。

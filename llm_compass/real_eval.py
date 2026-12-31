@@ -849,6 +849,7 @@ def run_real_evaluation(
             gate_core_coverage: Any = None
             gate_supporting_coverage: Any = None
             gate_necessity_counts: Any = {}
+            gate_subgoal_gate: dict[str, Any] = {}
             if result_payload is not None:
                 answer = str(result_payload.get("answer", ""))
                 outcome = str(result_payload.get("outcome", ""))
@@ -875,6 +876,12 @@ def run_real_evaluation(
                 gate_core_coverage = result_payload.get("core_coverage")
                 gate_supporting_coverage = result_payload.get("supporting_coverage")
                 gate_necessity_counts = result_payload.get("necessity_counts") or {}
+                subgoal_gate_value = result_payload.get("subgoal_gate")
+                gate_subgoal_gate = (
+                    dict(subgoal_gate_value)
+                    if isinstance(subgoal_gate_value, Mapping)
+                    else {}
+                )
             answer = str(redact_secrets(answer, secrets) or "")
 
             classification_row: dict[str, Any] = {
@@ -984,6 +991,9 @@ def run_real_evaluation(
                         "core_coverage": gate_core_coverage,
                         "supporting_coverage": gate_supporting_coverage,
                         "necessity_counts": gate_necessity_counts,
+                        # 第八阶段附加诊断：保留 subgoal_gate 明细供后续
+                        # strict counterfactual 离线重算（历史行缺此键视为不可复算）。
+                        "subgoal_gate": gate_subgoal_gate,
                     },
                     "outcome": outcome or None,
                     "code": code or None,
