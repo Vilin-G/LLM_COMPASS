@@ -729,12 +729,14 @@ class IndexManager:
             ) from exc
 
         # 4) 校验数量与 ID 集合，再更新元数据指纹（最后一步，随意失败可回滚）。
+        rolled_back = False
         try:
             actual_ids = self._existing_ids(collection)
             if len(actual_ids) != len(desired_docs) or set(actual_ids) != desired_set:
                 self._rollback_incremental(
                     collection, added_ids=applied_add, snapshot=snapshot
                 )
+                rolled_back = True
                 raise CompassError(
                     "INDEX_WRITE_FAILED",
                     "增量更新后校验不一致（数量或 ID 集合与期望不符）",
@@ -753,6 +755,12 @@ class IndexManager:
             )
             collection.modify(metadata=ready_meta)
         except CompassError:
+            # _existing_ids 等以 CompassError 抛出的校验读失败同样必须回滚，
+            # 否则 Chroma 已写入新集合而 manifest 仍是旧指纹，留下半更新快照。
+            if not rolled_back:
+                self._rollback_incremental(
+                    collection, added_ids=applied_add, snapshot=snapshot
+                )
             raise
         except Exception as exc:  # noqa: BLE001
             self._rollback_incremental(

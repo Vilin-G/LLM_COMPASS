@@ -40,7 +40,9 @@ judge 为 qwen-max 模型评审，不是人工事实判定。
 - `token`：答案增量，`index` 从 1 递增，`stream_mode` 如实区分：
   - `live`：provider 实时 chunk，经 48 字 holdback + 增量 `scan_output`
     后发出（违规短语在释放前被检出并中止，见测试）；
-  - `fallback_single_chunk`：provider 不支持流式，同步全文扫描后单块发出；
+  - `fallback_single_chunk`：provider 不支持流式，同步全文扫描后分发
+    （provider 侧只产生一个整块；SSE 的 token 事件是已通过校验全文的
+    展示切片，`stream_mode` 如实标为该模式，不是实时 token 流）；
   - `verified_buffered`：partial 正文校验/修复/降级全通过后分发已校验文本
     （不是实时 token 流，不冒充）；
   - `buffered_final`：拒答等模板结果在最终全文扫描后发出；
@@ -158,8 +160,10 @@ unknown_usage_calls=0）；另加 §3 流式预检 1 attempt / 17 tokens；
   完全拒答 3（s08、s10、s11）。三题的共同事实：gold 证据均已召回进 top-3
   （逐题 `gold_evidence_indices` 非空）、grade 模型亦判出“有据事实+缺失
   事实”（coverage=0.5），但最终 grade=no（gate 决策为拒答）——即拒答来自
-  证据门对单有据事实的决策而非检索失败；与 s09（2 有据+1 缺失→partial）
-  对照，是否给出部分回答对有据事实数量敏感。该负结果不挑选隐藏。
+  证据门对单有据事实的决策而非检索失败。但 s12 同为 1 有据+1 缺失
+  （coverage=0.5）却得到 partial、s09 为 2 有据+1 缺失→partial，故单次
+  运行中是否给出部分回答不能仅以有据事实数量解释，仍有判定方差。
+  该负结果不挑选隐藏。
 - unanswerable 6/6 正确拒答，0 违规作答。
 - 引用：9 道实质回答的 gold 文件引用覆盖率均为 1.0（确定性文件级规则）。
 - 延迟（同步 ask）：mean 8585.6ms、p95 20034.1ms、max 26756.5ms（n=18）；

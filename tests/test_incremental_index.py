@@ -194,6 +194,41 @@ def test_incremental_write_failure_rolls_back(tmp_path: Path, monkeypatch):
         assert any("zebralpha-v2" in d.page_content for d in docs)
 
 
+def test_incremental_verify_read_failure_rolls_back(tmp_path: Path, monkeypatch):
+    # 写入完成后校验阶段读 ID 集合失败时也必须回滚到更新前快照，
+    # 旧 collection 元数据指纹不变（不能留下 Chroma 已更新、manifest 仍旧的半更新）。
+    notes_dir = write_notes(tmp_path / "notes", {"alpha.md": ALPHA_V1, "beta.md": BETA_V1})
+    settings = make_test_settings(tmp_path, notes_dir=notes_dir, chroma_dir=tmp_path / "chroma")
+    with open_service(settings, llm=FakeLLM()) as service:
+        collection = service.vector_store._collection
+        old_ids = set(collection.get(include=[])["ids"])
+        old_fp = service.index_info.notes_fingerprint
+        (notes_dir / "alpha.md").write_text(
+            "alpha 新版 独特词 zebralpha-v2。\n", encoding="utf-8"
+        )
+        real_get = collection.get
+        calls = {"n": 0}
+
+        def flaky_get(*args, **kwargs):
+            if kwargs.get("include") == []:
+                calls["n"] += 1
+                if calls["n"] >= 2:
+                    raise RuntimeError("read failed during verify")
+            return real_get(*args, **kwargs)
+
+        monkeypatch.setattr(collection, "get", flaky_get)
+        with pytest.raises(CompassError) as exc_info:
+            service.refresh_index()
+        assert exc_info.value.code == "INDEX_READ_FAILED"
+        monkeypatch.setattr(collection, "get", real_get)
+        assert set(collection.get(include=[])["ids"]) == old_ids
+        meta = dict(collection.metadata or {})
+        assert meta[KEY_NOTES_FP] == old_fp
+        assert service.index_info.notes_fingerprint == old_fp
+        info = service.refresh_index()
+        assert info.incremental is True
+
+
 def test_orphan_chunk_cleaned_on_refresh(tmp_path: Path):
     notes_dir = write_notes(tmp_path / "notes", {"alpha.md": ALPHA_V1})
     settings = make_test_settings(tmp_path, notes_dir=notes_dir, chroma_dir=tmp_path / "chroma")

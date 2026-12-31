@@ -404,7 +404,6 @@ class ResilientChatModel:
                 iterator = iter(self._inner.stream(prompt))
                 while True:
                     if _cancelled():
-                        self._record_stats(attempts=attempts, usage=None)
                         raise CompassError(
                             "REQUEST_CANCELLED", "请求已取消（客户端断连或调用方停止）"
                         )

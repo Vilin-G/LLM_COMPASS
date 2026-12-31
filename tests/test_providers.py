@@ -368,3 +368,7 @@ def test_stream_cancel_between_chunks():
     with pytest.raises(CompassError) as exc_info:
         list(model.stream_with_details("hi", cancel_check=cancel_check))
     assert exc_info.value.code == "REQUEST_CANCELLED"
+    # 取消路径只记一次调用统计（不得内外双记 attempts）。
+    snapshot = model.usage_snapshot()
+    assert snapshot["calls"] == 1
+    assert snapshot["attempts"] == 1
