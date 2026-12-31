@@ -252,7 +252,13 @@ def test_notes_change_and_incomplete_index_trigger_safe_rebuild(tmp_path: Path):
         encoding="utf-8",
     )
     with open_service(settings) as service3:
-        assert service3.index_info.rebuilt is True
+        # 第六阶段：笔记变化走增量更新（内容全变时 add/delete 各 1），
+        # 不再是全量重建；指纹仍必须更新且与旧版本不同。
+        assert service3.index_info.rebuilt is False
+        assert service3.index_info.incremental is True
+        assert service3.index_info.chunks_added == 1
+        assert service3.index_info.chunks_deleted == 1
+        assert service3.index_info.chunks_unchanged == 0
         assert service3.index_info.rebuild_reason == "notes_changed"
         assert service3.index_info.notes_fingerprint != first_fp
 

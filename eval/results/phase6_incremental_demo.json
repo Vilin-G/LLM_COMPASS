@@ -1,0 +1,44 @@
+{
+  "schema_version": "llm-compass-phase6-incremental-demo-v1",
+  "embedding_backend": "offline (DeterministicHashEmbeddings, 非语义模型)",
+  "notes_source": "复制自仓库 notes/ 到临时目录（正式 notes 未改动）",
+  "steps": [
+    {
+      "step": "initial_build",
+      "chunk_count": 130,
+      "embedded_documents": 130,
+      "rebuilt": true,
+      "rebuild_reason": "new_index"
+    },
+    {
+      "step": "no_change_refresh",
+      "embedded_documents_delta": 0,
+      "incremental": false,
+      "chunks_added": 0,
+      "chunks_deleted": 0,
+      "chunk_count": 130
+    },
+    {
+      "step": "modify_one_file",
+      "modified_file": "LangGraph补充.md",
+      "embedded_documents_delta": 1,
+      "incremental": true,
+      "chunks_added": 1,
+      "chunks_deleted": 1,
+      "chunks_unchanged": 129,
+      "chunk_count": 130
+    },
+    {
+      "step": "delete_one_file",
+      "deleted_file": "RAG评估.md",
+      "embedded_documents_delta": 0,
+      "incremental": true,
+      "chunks_added": 0,
+      "chunks_deleted": 13,
+      "chunks_unchanged": 117,
+      "chunk_count": 117
+    }
+  ],
+  "total_embedded_documents": 131,
+  "note": "本机小语料（初始 130 chunks 量级）实测对比，不外推大规模性能。"
+}

@@ -157,6 +157,11 @@ class Settings:
     embedding_max_retries: int = 1
     retry_backoff: float = 0.5
     auto_rebuild_on_config_change: bool = False
+    # 第六阶段增量索引：笔记变化时只更新新增/修改/删除的 chunk（需旧索引
+    # 带有稳定 chunk ID；旧随机 ID 索引自动回退全量重建）。设为 False 一律
+    # 走原安全全量重建路径。该开关不进入 index_config 指纹（它是运行时
+    # 更新策略，不改变向量值/维度/距离，切换不应使现有索引失效）。
+    index_incremental_enabled: bool = True
     # 第五阶段三态证据门模式：gap_aware（默认候选）/ threshold_0.4 / threshold_0.5 /
     # threshold_0.6（纯覆盖率对照）/ legacy（二元基线）。规则见 llm_compass/evidence_gate.py。
     evidence_gate_mode: str = "gap_aware"
@@ -285,6 +290,7 @@ class Settings:
         return {
             "embedding_backend": self.embedding_backend,
             "embedding_model": self.embedding_model,
+            "index_incremental_enabled": bool(self.index_incremental_enabled),
             "semantic_model_revision": (
                 self.semantic_model_revision
                 if self.embedding_backend == "semantic"
@@ -875,6 +881,9 @@ class Settings:
                 "ASK_RATE_WINDOW_SECONDS", 60, minimum=10, maximum=3600
             ),
             audit_log_path=parse_local_path("AUTH_AUDIT_LOG_PATH"),
+            index_incremental_enabled=parse_bool(
+                "INDEX_INCREMENTAL_ENABLED", True
+            ),
         )
 
 
