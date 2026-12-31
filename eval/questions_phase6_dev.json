@@ -1,0 +1,829 @@
+{
+  "schema_version": "llm-compass-question-set-v3",
+  "dataset_version": "phase6-dev-v1",
+  "description": "第六阶段独立 dev（phase6-dev-v1，18 题）：worker 基于 notes 原文构造的机器审核题集（machine_reviewed，非人工验收）；与治理题集及 phase5-dev 隔离。分母：answerable 7 / partial 5 / unanswerable 6。",
+  "freeze_policy": "split=dev、review_status=machine_reviewed；仅用于第六阶段实现验证与真实评测；owner 本轮尚未确认新题，不得冒充人工验收、不得进入 frozen、不得反向改写构成调参依据。",
+  "phase": "phase6_streaming_incremental_eval",
+  "questions": [
+    {
+      "id": "s01",
+      "query": "BM25 的 b 参数取值范围是什么，默认值是多少，它控制什么？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "b 控制“文档长短对得分的影响有多大”"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "取值范围 0 到 1，默认值 0.75"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "b 控制文档长短对得分的影响，取值范围 0 到 1，默认值 0.75。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "b 控制文档长短对得分的影响有多大",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "b 控制“文档长短对得分的影响有多大”"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "b 的取值范围是 0 到 1，默认值是 0.75",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "取值范围 0 到 1，默认值 0.75"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s02",
+      "query": "向量都做了 L2 归一化后，用欧氏距离找最近和用余弦相似度找最大结果为什么一致？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "两个向量都做过 L2 归一化之后，余弦相似度和欧氏距离是单调对应的"
+        },
+        {
+          "file": "Chroma与向量库.md",
+          "span": "“找最近欧氏距离”和“找最大余弦相似度”结果完全一致"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "归一化后两者单调对应（d² = 2 - 2cos），找最近欧氏与找最大余弦结果完全一致。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "归一化后余弦相似度与欧氏距离是单调对应的",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "两个向量都做过 L2 归一化之后，余弦相似度和欧氏距离是单调对应的"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "找最近欧氏距离与找最大余弦相似度结果完全一致，只是换算关系",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "“找最近欧氏距离”和“找最大余弦相似度”结果完全一致"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s03",
+      "query": "只有一个标准答案文档时，Hit@K 和 Recall@K 的数值为什么相同？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "Hit@K 回答“有没有找到”，Recall@K 回答“找到的比例”"
+        },
+        {
+          "file": "RAG评估.md",
+          "span": "只有一个标准答案时两者数值相同"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "单标准答案时 Recall@K 退化为 0/1 与 Hit@K 相同；Hit@K 回答有没有找到，Recall@K 回答找到的比例。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "Hit@K 回答有没有找到，Recall@K 回答找到的比例",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "Hit@K 回答“有没有找到”，Recall@K 回答“找到的比例”"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "只有一个标准答案时两者数值相同",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "只有一个标准答案时两者数值相同"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s04",
+      "query": "RRF 中 k 从 0 调到 60 时，名次第一和第二的分数差距如何变化，对融合有什么影响？",
+      "answerability": "answerable",
+      "query_type": "paraphrase",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "k = 0 时，第 1 名得 1 分，第 2 名得 0.5 分，差距很悬殊"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "k = 60 时，第 1 名得 1/61，第 2 名得 1/62，差距很小"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "k=0 差距悬殊、单一检索器主导；k=60 差距很小（1/61 对 1/62），融合更看重多路共同认可。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "k=0 时第一名得 1 分、第二名得 0.5 分，差距悬殊，单一检索器第一名会压倒性主导",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "k = 0 时，第 1 名得 1 分，第 2 名得 0.5 分，差距很悬殊"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "k=60 时第一名得 1/61、第二名得 1/62，差距很小，融合更看重被多路共同认可",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "k = 60 时，第 1 名得 1/61，第 2 名得 1/62，差距很小"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s05",
+      "query": "Chroma 的一条记录由哪四个部分组成？collection 相当于什么？",
+      "answerability": "answerable",
+      "query_type": "keyword",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "collection 相当于一张表"
+        },
+        {
+          "file": "Chroma与向量库.md",
+          "span": "每条记录由 id、document、embedding、metadata 四部分组成"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "collection 相当于一张表；每条记录由 id、document、embedding、metadata 四部分组成。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "collection 相当于一张表",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "collection 相当于一张表"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "每条记录由 id、document、embedding、metadata 四部分组成",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "每条记录由 id、document、embedding、metadata 四部分组成"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s06",
+      "query": "为什么 BM25 要惩罚长文档？b=0.75 的折中含义是什么？",
+      "answerability": "answerable",
+      "query_type": "mixed",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "一篇 5000 字的文档命中一次关键词，大概率不如一篇 200 字文档命中一次来得精准"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "b = 0.75 是折中：承认长文档更容易命中，但对它做惩罚"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "长文档命中一次不必然精准，故惩罚长文档；b=0.75 承认长文档更易命中但对其惩罚，居中折中。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "5000 字文档命中一次关键词大概率不如 200 字文档命中一次精准",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "一篇 5000 字的文档命中一次关键词，大概率不如一篇 200 字文档命中一次来得精准"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "b=0.75 是折中：承认长文档更容易命中，但对它做惩罚",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "b = 0.75 是折中：承认长文档更容易命中，但对它做惩罚"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s07",
+      "query": "正确内容排在第 4 位被直接丢掉，可能与哪个参数有关？召回阶段与最终喂给模型阶段的 top_k 思路有何不同？",
+      "answerability": "answerable",
+      "query_type": "mixed",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "top_k 太小：正确内容可能排在第 4 位，直接被丢掉"
+        },
+        {
+          "file": "Chroma与向量库.md",
+          "span": "召回阶段的 top_k 可以大，比如 20 到 50，目的是“别漏”"
+        },
+        {
+          "file": "Chroma与向量库.md",
+          "span": "最终喂给模型的 top_k 应该小，比如 3 到 5，目的是“别脏”"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "answer",
+      "reference_answer": "与 top_k 太小有关；召回阶段 top_k 大（20~50）为别漏，最终喂模型 top_k 小（3~5）为别脏。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "top_k 太小会让正确内容排在第 4 位被直接丢掉",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "top_k 太小：正确内容可能排在第 4 位，直接被丢掉"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "召回阶段 top_k 可以大（20 到 50）目的是别漏，最终喂模型阶段 top_k 应小（3 到 5）目的是别脏",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "召回阶段的 top_k 可以大，比如 20 到 50，目的是“别漏”"
+            },
+            {
+              "file": "Chroma与向量库.md",
+              "span": "最终喂给模型的 top_k 应该小，比如 3 到 5，目的是“别脏”"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "s08",
+      "query": "b=0 时 BM25 完全不考虑什么因素？Elasticsearch 集群默认分片副本数是多少？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "b = 0 时完全不考虑长度，长文档靠篇幅占便宜"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "b=0 时完全不考虑长度；Elasticsearch 集群默认分片副本数笔记未覆盖，无法确定。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "b=0 时完全不考虑文档长度",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "b = 0 时完全不考虑长度，长文档靠篇幅占便宜"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "Elasticsearch 集群默认分片副本数",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "笔记只说明 b=0 时完全不考虑长度、长文档靠篇幅占便宜；全语料未出现 Elasticsearch 与分片副本数（builder 校验 absence_terms 不在语料中），后半无据，故整题 partial。",
+      "missing_aspects": [
+        "Elasticsearch 集群默认分片副本数（笔记未覆盖）"
+      ],
+      "absence_terms": [
+        "Elasticsearch",
+        "分片副本"
+      ]
+    },
+    {
+      "id": "s09",
+      "query": "rank_bm25 按空格切词直接处理中文会出什么问题？笔记推荐的建索引分词写法是什么？英文停用词覆盖率是多少？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "检索算法.md",
+          "span": "中文句子没有空格，整句会被当成一个 token，导致检索完全失效"
+        },
+        {
+          "file": "检索算法.md",
+          "span": "corpus_tokens = [jieba.lcut(text) for text in corpus_texts]"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "整句被当成一个 token 使检索完全失效；应先用 jieba.lcut 分词建索引。英文停用词覆盖率笔记未覆盖。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "中文没有空格，整句会被当成一个 token，导致检索完全失效",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "中文句子没有空格，整句会被当成一个 token，导致检索完全失效"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "正确做法是先分词再建索引，用 jieba.lcut 得到 corpus_tokens",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "检索算法.md",
+              "span": "corpus_tokens = [jieba.lcut(text) for text in corpus_texts]"
+            }
+          ]
+        },
+        {
+          "id": "f3",
+          "fact": "英文停用词覆盖率",
+          "is_critical": false,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "笔记 3.4 节说明了空格切词对中文的失效后果与 jieba 分词建索引写法；全语料未出现停用词与覆盖率相关内容（builder 校验），第三问无据，故整题 partial。",
+      "missing_aspects": [
+        "英文停用词覆盖率（笔记未覆盖）"
+      ],
+      "absence_terms": [
+        "停用词",
+        "覆盖率"
+      ]
+    },
+    {
+      "id": "s10",
+      "query": "Chroma 本地版 HNSW 的 construction_ef 默认值是多少？作者本机实测建库耗时是多少秒？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "construction_ef | 建索引时的候选队列长度，越大索引质量越高、建库越慢 | 100"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "construction_ef 默认 100（以本地 Chroma 版本为准）；本机实测建库耗时笔记未记录。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "construction_ef 是建索引时的候选队列长度，本地版默认值为 100",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "construction_ef | 建索引时的候选队列长度，越大索引质量越高、建库越慢 | 100"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "作者本机实测建库耗时是多少秒",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "笔记 HNSW 参数表给出 construction_ef 的本地默认值 100 并提醒以实际版本为准；全语料未出现实测与建库耗时数值（builder 校验），后半无据，故整题 partial。",
+      "missing_aspects": [
+        "作者本机实测建库耗时是多少秒（笔记未记录）"
+      ],
+      "absence_terms": [
+        "实测",
+        "建库耗时"
+      ]
+    },
+    {
+      "id": "s11",
+      "query": "Context Recall 与 Recall@K 的区别是什么？本项目评测中的 p95 延迟实测值是多少毫秒？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "RAG评估.md",
+          "span": "Context Recall 是语义层的判断，需要 LLM 参与；Recall@K 是文档层的计数"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "Context Recall 为语义层判断（需 LLM），Recall@K 为文档层计数（便宜稳定）；p95 延迟实测值笔记未给出。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "Context Recall 是语义层判断需 LLM 参与，Recall@K 是文档层计数、便宜且稳定",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "RAG评估.md",
+              "span": "Context Recall 是语义层的判断，需要 LLM 参与；Recall@K 是文档层的计数"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "本项目评测 p95 延迟实测值是多少毫秒",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "笔记 4.4 节明确两者区别（语义层需 LLM 对文档层计数）；全语料未出现 p95 （builder 校验），具体毫秒数值无据，故整题 partial。",
+      "missing_aspects": [
+        "本项目评测 p95 延迟实测值是多少毫秒（笔记未给出）"
+      ],
+      "absence_terms": [
+        "p95"
+      ]
+    },
+    {
+      "id": "s12",
+      "query": "换 embedding 模型后为什么旧向量库必须整体重建？作者实际对比测试过的候选模型有哪几个？",
+      "answerability": "partial",
+      "query_type": "partial",
+      "gold": [
+        {
+          "file": "Chroma与向量库.md",
+          "span": "换 embedding 模型等于换了一个坐标系，旧库必须整体重建，不能增量补"
+        }
+      ],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "partial_answer",
+      "reference_answer": "换模型等于换坐标系，旧库必须整体重建不能增量补；作者对比测试过的候选模型列表笔记未给出。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "换 embedding 模型等于换了一个坐标系，旧库必须整体重建，不能增量补",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "supported",
+          "evidence": [
+            {
+              "file": "Chroma与向量库.md",
+              "span": "换 embedding 模型等于换了一个坐标系，旧库必须整体重建，不能增量补"
+            }
+          ]
+        },
+        {
+          "id": "f2",
+          "fact": "作者实际对比测试过的候选模型列表",
+          "is_critical": true,
+          "is_decisive": false,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "笔记 embedding 维度一节给出四条规则（含换坐标系须整体重建）；全语料未出现候选模型与对比测试（builder 校验），候选列表无据，故整题 partial。",
+      "missing_aspects": [
+        "作者实际对比测试过的候选模型列表（笔记未给出）"
+      ],
+      "absence_terms": [
+        "候选模型",
+        "对比测试"
+      ]
+    },
+    {
+      "id": "s13",
+      "query": "笔记作者 2024 年发表的论文发表在哪个期刊上？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记未覆盖，无法确定。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "论文发表期刊名称",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "全语料未出现期刊与发表相关内容（builder 校验 absence_terms 不在语料中），无据可答。",
+      "missing_aspects": [
+        "论文发表期刊名称（笔记未覆盖）"
+      ],
+      "absence_terms": [
+        "期刊",
+        "发表"
+      ]
+    },
+    {
+      "id": "s14",
+      "query": "本项目生产服务器部署在哪个云厂商的哪个区域？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记未覆盖，无法确定。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "生产服务器云厂商与区域",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "笔记为个人学习笔记，未记录生产部署的云厂商与服务器信息（builder 校验 absence_terms 不在语料中）。",
+      "missing_aspects": [
+        "生产服务器云厂商与区域（笔记未覆盖）"
+      ],
+      "absence_terms": [
+        "云厂商",
+        "服务器"
+      ]
+    },
+    {
+      "id": "s15",
+      "query": "Chroma 的作者是谁，其个人博客地址是什么？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记未覆盖，无法确定。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "Chroma 作者姓名与博客地址",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "笔记只介绍 Chroma 的概念与用法，未提作者与博客（builder 校验 absence_terms 不在语料中）。",
+      "missing_aspects": [
+        "Chroma 作者姓名与博客地址（笔记未覆盖）"
+      ],
+      "absence_terms": [
+        "博客",
+        "作者是谁"
+      ]
+    },
+    {
+      "id": "s16",
+      "query": "BM25 原始论文 1994 年版本中 b 参数的推荐值由哪位审稿人提出？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记未覆盖，无法确定。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "提出 b 参数推荐值的审稿人姓名",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "笔记给出 b 的取值范围与默认值，但未涉及原始论文的审稿人信息（builder 校验 absence_terms 不在语料中）。",
+      "missing_aspects": [
+        "提出 b 参数推荐值的审稿人姓名（笔记未覆盖）"
+      ],
+      "absence_terms": [
+        "审稿人"
+      ]
+    },
+    {
+      "id": "s17",
+      "query": "qwen3.7-text-embedding 模型输出的向量维度具体是多少？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记未覆盖，无法确定。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "该模型的向量维度数值",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "笔记只列出常见维度（如 768/1024/1536/3072）并说明维度由模型固定，未给出该具体模型的维度；全语料未出现模型名（builder 校验 absence_terms 不在语料中）。",
+      "missing_aspects": [
+        "该模型的向量维度数值（笔记未给出）"
+      ],
+      "absence_terms": [
+        "qwen3.7-text-embedding"
+      ]
+    },
+    {
+      "id": "s18",
+      "query": "RAGAS 最新版本新增了哪三个评估指标？",
+      "answerability": "unanswerable",
+      "query_type": "unanswerable",
+      "gold": [],
+      "split": "dev",
+      "review_status": "machine_reviewed",
+      "review_scope": "phase6_dev_worker_generated",
+      "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；非 owner 人工审核（owner 本轮尚未确认新题），不得冒充人工验收或进入 frozen",
+      "generated_by": "phase6-dev-builder (worker, machine_reviewed)",
+      "expected_behavior": "refuse",
+      "reference_answer": "笔记未覆盖，无法确定。",
+      "necessary_facts": [
+        {
+          "id": "f1",
+          "fact": "RAGAS 最新版本新增指标列表",
+          "is_critical": true,
+          "is_decisive": true,
+          "support": "missing",
+          "evidence": []
+        }
+      ],
+      "answerability_basis": "笔记第六节只介绍 RAGAS 的四个既有指标，未提最新版本新增指标（builder 校验 absence_terms 不在语料中）。",
+      "missing_aspects": [
+        "RAGAS 最新版本新增指标列表（笔记未覆盖）"
+      ],
+      "absence_terms": [
+        "最新版本"
+      ]
+    }
+  ]
+}

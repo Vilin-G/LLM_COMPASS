@@ -92,6 +92,17 @@ ADMIN_PASSWORD_HASH=pbkdf2-sha256$<iterations>$<salt-b64>$<hash-b64>
 | `GET /readyz`、`/health` | 仅最小状态（ready/not_ready + 稳定码）；缺配置返回 503 `AUTH_NOT_CONFIGURED` | 完整详情（配置摘要已脱敏为目录名，无绝对路径/密钥/base_url 主机） |
 | `GET /`（问答页）、`/docs`、`/openapi.json` | 页面跳 `/login`；API 文档 401 | 200 |
 | `POST /ask`、`POST /logout`、`GET /metrics` | 401 `AUTH_REQUIRED` JSON | 200（metrics 为聚合计数，无请求明细/路径/密钥） |
+| `POST /ask/stream`（第六阶段 SSE） | 流前 401 `AUTH_REQUIRED` JSON（不降级为公开流） | 200 `text/event-stream`；与 `/ask` 共用同一问答限流桶（管理员+IP）与并发背压 |
+
+流式补充边界：`POST /ask/stream` 在返回响应头之前执行与 `/ask` 相同
+的认证、启动错误、问答限流检查（失败仍是普通 JSON 错误，不是半截
+SSE）；流开始后，问题注入扫描、证据门、partial 输出校验与最终输出
+扫描不跳过——live token 经 holdback+增量扫描发出，partial 正文在
+校验/修复/模板降级完成后才以 `verified_buffered` 分发（见
+`eval/PHASE6_REPORT.md`）。客户端断连时服务端设置取消事件，生产者
+在下一 chunk/阶段边界停止；同一请求仍计入问答限流，不因断连重试
+而获得额外配额。SSE 响应带 `Cache-Control: no-cache` 与
+`X-Accel-Buffering: no`，不缓存含答案的流。
 
 错误响应/日志经统一脱敏：已知密钥、密码哈希形态、Bearer/Cookie 头、
 `password=` 字段都不回显。

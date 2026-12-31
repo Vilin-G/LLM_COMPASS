@@ -20,6 +20,8 @@ LLM Compass 是一个基于个人学习笔记的检索增强生成（RAG）问�
 - **真实语义 Embedding 与 dev 实验**：可选本地 CPU 语义后端（`BAAI/bge-small-zh-v1.5` @ `7999e1d3359715c523056ef9478215996d62a620`，MIT，512 维，查询指令/归一化/依赖固定）；独立 dev 32 题（`machine_reviewed`，非人工审核）只用于开发迭代；支持逐题候选来源/排名/融合前后位置/延迟/归因，按预登记有限空间做融合参数实验。
 - **frozen 一次性验收**：frozen 32 题只做一次静态检索最终验收，重复运行被脚本 guard 拒绝；生成式拒答/部分回答未运行真实生成模型时明确标为“未评测”，不伪造。
 - **三态证据门（第五阶段）**：`grade` 门由二元 yes/no 扩展为逐事实判定的 yes/partial/no——模型逐条判定必要事实（supported/missing/conflict、是否关键/决定性、证据引用），代码硬校验直接证据真实性后按确定性规则决策（选中 `gap_aware`：决定性事实缺失即拒答，即使覆盖率达标；部分回答只答有据部分并声明缺口）。`POST /ask` 附加返回 `answerability`、`evidence_coverage`、`evidence_gaps`、`fact_judgments`（旧字段不变）；模式由 `EVIDENCE_GATE_MODE` 控制（`gap_aware` 默认，`threshold_0.4/0.5/0.6`/`legacy` 为对照）。独立 phase5 dev（`phase5-dev-v1`，machine_reviewed，30 题逐事实标注）离线对照：gap_aware 30/30 与理想一致，固定 0.5 为 29/30、0.6 与二元为 21/30；真实模型冒烟（dev 分层 5 题）已运行：正常回答 2、正确拒答 1，p01 误拒经归因为语义检索未召回（含数值 chunk 未进 top-3）而非判定错误；p13 生成层缺口声明数值泄露已做验收修正——partial 生成改为结构化输入 + 输出侧证据校验 + 单次有界修复/确定性模板降级，真实单题复验两次泄露均被拦截、模板答案 judge faithfulness=supported，行为诚实记 `partial_template_fallback`（旧“恰当部分回答 1”在严格口径下撤回）；独立验收留待 owner 确认后另行冻结，详见 `eval/PHASE5_EVIDENCE_GATE.md` 第 7.1 节。
+- **流式问答（第六阶段）**：新增 `POST /ask/stream`（SSE），与同步 `/ask` 共用同一图流程、证据门、认证、限流与并发背压。事件为 `meta`/`stage`/`token`/`final`/`error`：`final` 的 `result` 与 `/ask` 响应完全同构，另带 `timing`（总耗时、首 token、router/retrieve/grade/generation 分阶段毫秒，无数据为 null）与 provider 实际返回的 `usage`（无则 null）。真实模型支持流式时逐 chunk 发出（`stream_mode=live`，发出前经 holdback+增量输出扫描）；provider 不支持时回退单块并如实标记 `fallback_single_chunk`；partial 回答仍先做输出校验/一次有界修复/模板降级，全部通过后才以 `verified_buffered` 分发；拒答模板为 `buffered_final`。流开始前的 401/429/400/503 拒绝仍是普通 JSON，流后错误以 SSE `error` 事件给出同一结构化错误体；客户端断连设置取消事件，生产者在下一 chunk/阶段边界停止。网页已切换到流式端点（带“停止生成”）。
+- **增量索引（第六阶段）**：chunk 获得确定性稳定 ID（source+内容+出现序号哈希）；笔记新增/修改/删除时只对变化 chunk 做 embedding 与增删（孤儿 chunk 清理），无变化刷新零嵌入；先嵌入后写入、失败回滚并保持旧指纹，Chroma 更新成功后才替换 BM25/文档引用（`RAGService.refresh_index()`）。配置指纹变化仍 fail-closed，旧随机 ID 索引自动回退全量重建；`INDEX_INCREMENTAL_ENABLED=0` 可关回全量路径。临时目录实证（130 chunks 小语料）：改一个文件只嵌入 1 条、删一个文件 0 嵌入只删 13 条，见 `eval/PHASE6_REPORT.md`。
 - **单管理员安全基线（第五阶段 B）**：Web 登录/登出、服务端可撤销会话、PBKDF2 高迭代独立 salt 密码哈希、单独随机 API bearer token（哈希存储）、登录/问答固定窗口限流、提示注入确定性护栏；`SECURITY_MODE`/`AUTH_REQUIRED` 默认 `auto`（本机 loopback 开发免登录，不破坏 pytest/CLI/fake 压测），Docker 与非 loopback 绑定强制 `required` 且未配置管理员哈希时 `/readyz` 以 `AUTH_NOT_CONFIGURED` fail-closed（503）。未登录 API 401、页面跳登录、`metrics`/健康详情严格脱敏。初始化、威胁矩阵与边界见 `SECURITY.md`。
 - **真实 Cross-Encoder 重排（第五阶段 C，显式 opt-in，默认不启用）**：新增可插拔真实本地 Cross-Encoder 重排（`BAAI/bge-reranker-base` @ `2cfc18c9415c912f9d8155881c133215df768a70`，MIT，278M 参数/1.11GB 权重，中英，CPU `predict` 句对打分），由 `RERANK_BACKEND=none|lexical|cross_encoder` 控制（默认 `none` = 既有生产路径，不加载模型、不因未下载权重失败）；指定 `cross_encoder` 且依赖/模型/输出不可用时以 `RERANK_*` 错误 fail-clear，绝不静默回退词面重排。rerank 不进入向量索引指纹，切换策略不重建索引。在新建独立 `phase5-rerank-dev-v1`（32 题，machine_reviewed，未评测过任何 reranker；phase2 dev 只作次级复现）上预登记对比的结论是**默认禁用**：Cross-Encoder 相对无重排 hybrid 的 nDCG@3 0.8814→0.9276、Hit@3 持平 23/24，但关键词 nDCG@3 0.9539 未达到 BM25 1.0000−0.02 的预登记保护线，且逐题纯重排约 4.1s（加载 2.26s、RSS 差约 1383MiB），质量不优于 35ms 的 lexical（24/24、0.9484）；详见 `eval/PHASE5_RERANK_REPORT.md`。
 - **测试与 CI**：pytest 覆盖核心检索/图流程、API 正常与异常、配置校验、超时重试边界、空库/无结果/证据不足、索引配置变化；GitHub Actions 执行编译检查、pytest 与离线评测复现检查。
@@ -40,7 +42,7 @@ LLM Compass 是一个基于个人学习笔记的检索增强生成（RAG）问�
 # 然后打开 http://127.0.0.1:8000
 ```
 
-前端现在直接使用 `POST /ask` 返回的结构化 `sources`、`route`、`code` 与 `request_id`；请求失败时显示错误码、说明、提示和 `request_id`，与 CLI/API 保持一致。
+前端现在消费 `POST /ask/stream` 的 SSE 事件：token 增量先行渲染，最终以 `final` 事件的结构化 `result`（与 `POST /ask` 同构的 `sources`、`route`、`code` 与 `request_id`）为准替换；请求失败时显示错误码、说明、提示和 `request_id`，与 CLI/API 保持一致。运行中可点“停止生成”取消。
 
 ## 技术栈
 
@@ -141,6 +143,11 @@ flowchart TD
 │   ├── run_phase5_final_load_check.py # 第五阶段 D fake 链路 20 并发小压测（不碰真实模型）
 │   ├── PHASE5_FINAL_INTEGRATION_REPORT.md # 第五阶段 D 最终联调验收报告（含 owner 本机配置步骤与边界）
 │   ├── PHASE5_FINAL_REAL_EVAL_SMOKE.md # 第五阶段 D judge/token 直连批次报告（机器评审）
+│   ├── questions_phase6_dev.json # 第六阶段独立 dev（phase6-dev-v1，18 题 machine_reviewed；非人工验收）
+│   ├── build_phase6_dev.py       # 生成 phase6 dev 并做 gold/单 chunk/absence/隔离校验
+│   ├── run_phase6_real_eval.py   # 第六阶段真实评测（探针+新集+流式冒烟+phase5 回归观察；预算守卫，可 --fake-provider-url 离线验证）
+│   ├── demo_phase6_incremental.py # 第六阶段增量索引临时目录演示（计数嵌入对比，输出 JSON）
+│   ├── PHASE6_REPORT.md          # 第六阶段报告：流式协议/增量实证/真实评测分母与预算/限制（结果数字以此为准）
 │   ├── run_eval.py            # 可复现检索对照评测入口
 │   ├── REPORT.md              # 离线复现评测报告与旧材料口径核对
 │   ├── FROZEN_ACCEPTANCE.md   # frozen 一次性最终验收报告
@@ -225,6 +232,7 @@ cp .env.example .env
 | `EMBEDDING_MAX_RETRIES` | 嵌入模型重试次数（0~5，不含首次） | `1` |
 | `RETRY_BACKOFF_SECONDS` | 重试退避基准（0~10） | `0.5` |
 | `INDEX_REBUILD_ON_CONFIG_CHANGE` | 索引配置变化时是否自动安全重建（默认拒绝并提示） | `0` / `1` |
+| `INDEX_INCREMENTAL_ENABLED` | 第六阶段增量索引开关：笔记变化时只更新变化 chunk（旧随机 ID 索引自动回退全量重建；配置指纹变化仍 fail-closed） | `1`（默认） |
 | `NOTES_DIR` | 可选，笔记目录（相对仓库根目录） | `notes` |
 | `CHROMA_DIR` | 可选，Chroma 目录（相对仓库根目录） | `chroma_db` |
 | `LOG_LEVEL` | 可选日志级别 | `INFO` |
@@ -410,6 +418,18 @@ python eval/run_governance_eval.py --quiet
 ```
 
 `request_id` 可通过请求头 `X-Request-ID` 传入（合法字符 `[A-Za-z0-9._-]{1,128}`），否则服务端生成；响应头 `X-Request-ID` 与响应体一致。CLI `--json` 的错误字段与 API 完全一致。
+
+### 流式接口 `POST /ask/stream`（第六阶段，SSE）
+
+请求体与 `/ask` 相同。响应为 `text/event-stream`，每帧 `event: <类型>` + `data: <JSON>`。事件顺序：`meta`（request_id 与协议版本）→ 若干 `stage`（`router`/`retrieve`/`grade`/`generation` 的 started/finished，finished 带该阶段 `duration_ms`）→ 若干 `token`（答案增量，`stream_mode` 区分 `live`/`fallback_single_chunk`/`verified_buffered`/`buffered_final`，`index` 从 1 递增）→ 终结事件：成功为 `final`（`result` 与 `/ask` 响应同构，另有 `timing`、`usage`、`llm_attempts`/`llm_retries`、`stream_mode`），失败为 `error`（`error` 字段与同步错误体完全相同）。
+
+```bash
+curl -N -X POST http://127.0.0.1:8000/ask/stream -H 'Content-Type: application/json' \
+  -d '{"question": "BM25 的 b 参数默认值是多少？"}'
+# event: meta / stage / token / final（final 的 result.answer 为权威全文）
+```
+
+边界：流开始前的认证（401）、限流（429）、参数校验（400）与启动错误（503）拒绝仍是普通 JSON（与 `/ask` 一致），不会发出半截 SSE；进入流后的业务/模型错误以 SSE `error` 终结。客户端断开连接即取消本次生成（下一 chunk/阶段边界生效）；流式请求与 `/ask` 共用问答限额与并发槽位。partial 回答不会实时流出未校验文本——先完成输出校验（及可能的修复/模板降级）再分发已校验全文。
 
 ### 错误码表
 

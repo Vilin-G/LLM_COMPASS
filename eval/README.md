@@ -35,6 +35,11 @@
 | `eval/build_phase5_rerank_dev.py` / `eval/audit/PHASE5_RERANK_DEV_REVIEW.md` | 生成 rerank dev 与 owner 抽检对照（逐题文件:行号） |
 | `eval/experiments/phase5_rerank_search_space.json` | **运行前登记**的有限候选（6 配置，融合参数不搜索）与选择守门 |
 | `eval/run_phase5_rerank_eval.py` / `eval/PHASE5_RERANK_REPORT.md` / `eval/results/phase5_rerank_dev_results.json` | 第五阶段 C 真实 Cross-Encoder 对照评测、完整报告与机器可读结果（逐题证据/归因/延迟与内存粗测） |
+| `eval/questions_phase6_dev.json` | 第六阶段独立 dev（`phase6-dev-v1`，18 题 = answerable 7 / partial 5 / unanswerable 6，`machine_reviewed`，owner 尚未确认；不进入治理题集 sha） |
+| `eval/build_phase6_dev.py` | 生成 phase6 dev 并校验 gold 唯一命中/单 chunk/absence_terms 不在语料/与治理题集及 phase5-dev 隔离 |
+| `eval/run_phase6_real_eval.py` | 第六阶段真实评测：探针 → phase6 新集同步+judge → 流式冒烟（s01/s08/s13）→ phase5 回归观察子集；整场预算守卫 160 attempts / 220k known tokens；支持 `--fake-provider-url` 离线管道验证 |
+| `eval/demo_phase6_incremental.py` | 第六阶段增量索引临时目录演示（复制 notes 到临时目录，计数嵌入对比；正式 notes 不改动） |
+| `eval/PHASE6_REPORT.md` | 第六阶段完整报告：流式协议、增量索引实证、真实评测各集分母/行为/token/延迟、复现命令与限制 |
 | `llm_compass/experiments.py` / `eval/retrieval_harness.py` | @3 指标、归因、选择规则、逐题检索 harness |
 | `eval/run_phase2_experiments.py` / `eval/run_frozen_acceptance.py` | dev 实验入口（拒绝 frozen）与 frozen 一次性验收入口（重复运行被拒绝） |
 
