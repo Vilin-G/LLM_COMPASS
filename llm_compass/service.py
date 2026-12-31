@@ -92,6 +92,12 @@ class AskResult:
     # template_fallback；非 partial 路由为 None。模板降级是诚实的 fail-closed，
     # 不得冒充自由生成成功（评测行为分类据此区别计数）。
     partial_generation: dict[str, Any] | None = None
+    # 第七阶段附加诊断（向后兼容）：放行/拒答原因与必要性覆盖，非 notes 路由为空。
+    gate_version: str | None = None
+    decision_reason: str | None = None
+    core_coverage: float | None = None
+    supporting_coverage: float | None = None
+    necessity_counts: dict[str, int] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -1473,6 +1479,23 @@ class RAGService:
                 dict(state.get("partial_generation") or {})
                 if route == "notes" and state.get("partial_generation")
                 else None
+            ),
+            gate_version=(
+                assessment.get("gate_version") if route == "notes" else None
+            ),
+            decision_reason=(
+                assessment.get("decision_reason") if route == "notes" else None
+            ),
+            core_coverage=(
+                assessment.get("core_coverage") if route == "notes" else None
+            ),
+            supporting_coverage=(
+                assessment.get("supporting_coverage") if route == "notes" else None
+            ),
+            necessity_counts=(
+                dict(assessment.get("necessity_counts") or {})
+                if route == "notes"
+                else {}
             ),
         )
         logger.info(

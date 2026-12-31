@@ -844,6 +844,11 @@ def run_real_evaluation(
             gate_gaps: list[str] = []
             gate_facts: list[Any] = []
             gate_partial_generation: dict[str, Any] | None = None
+            gate_version: Any = None
+            gate_decision_reason: Any = None
+            gate_core_coverage: Any = None
+            gate_supporting_coverage: Any = None
+            gate_necessity_counts: Any = {}
             if result_payload is not None:
                 answer = str(result_payload.get("answer", ""))
                 outcome = str(result_payload.get("outcome", ""))
@@ -865,6 +870,11 @@ def run_real_evaluation(
                 gate_partial_generation = (
                     dict(partial_gen_value) if isinstance(partial_gen_value, Mapping) else None
                 )
+                gate_version = result_payload.get("gate_version")
+                gate_decision_reason = result_payload.get("decision_reason")
+                gate_core_coverage = result_payload.get("core_coverage")
+                gate_supporting_coverage = result_payload.get("supporting_coverage")
+                gate_necessity_counts = result_payload.get("necessity_counts") or {}
             answer = str(redact_secrets(answer, secrets) or "")
 
             classification_row: dict[str, Any] = {
@@ -968,6 +978,12 @@ def run_real_evaluation(
                         "evidence_gaps": gate_gaps,
                         "fact_judgments": gate_facts,
                         "partial_generation": gate_partial_generation,
+                        # 第七阶段附加诊断（无则为 None/空，历史口径不变）。
+                        "gate_version": gate_version,
+                        "decision_reason": gate_decision_reason,
+                        "core_coverage": gate_core_coverage,
+                        "supporting_coverage": gate_supporting_coverage,
+                        "necessity_counts": gate_necessity_counts,
                     },
                     "outcome": outcome or None,
                     "code": code or None,
