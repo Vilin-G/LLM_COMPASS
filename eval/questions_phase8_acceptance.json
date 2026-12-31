@@ -1,0 +1,569 @@
+{
+ "schema_version": "llm-compass-question-set-v3",
+ "dataset_version": "phase8-acceptance-v1",
+ "description": "第八阶段 acceptance（phase8-acceptance-v1，12 题：answerable 5 / partial 4 / unanswerable 3）：worker 基于 notes 原文构造的 machine_reviewed 独立验收集，不参与候选选择；策略冻结后只运行一次。",
+ "freeze_policy": "split=dev、review_status=machine_reviewed；独立验收集，策略冻结后一次性运行；不得冒充人工验收、不得进入 frozen。",
+ "phase": "phase8_subgoal_gate",
+ "questions": [
+  {
+   "id": "x01",
+   "query": "小项目做 HNSW 索引时笔记建议直接用什么？IVF 是靠什么方式组织数据的？",
+   "answerability": "answerable",
+   "query_type": "keyword",
+   "gold": [
+    {
+     "file": "Chroma与向量库.md",
+     "span": "小项目一律用默认 HNSW 即可"
+    },
+    {
+     "file": "Chroma与向量库.md",
+     "span": "IVF 先聚类再只搜最近的几个簇"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "answer",
+   "reference_answer": "小项目用默认 HNSW 即可；IVF 先聚类再只搜最近的几个簇。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "小项目一律用默认 HNSW 即可",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "Chroma与向量库.md",
+       "span": "小项目一律用默认 HNSW 即可"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "IVF 先聚类再只搜最近的几个簇",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "Chroma与向量库.md",
+       "span": "IVF 先聚类再只搜最近的几个簇"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "x02",
+   "query": "向量都做 L2 归一化后，找最近欧氏距离和找最大余弦相似度结果一致吗？它们之间的公式是什么？",
+   "answerability": "answerable",
+   "query_type": "mixed",
+   "gold": [
+    {
+     "file": "Chroma与向量库.md",
+     "span": "所以归一化之后的“找最近欧氏距离”和“找最大余弦相似度”结果完全一致，只是换算关系。"
+    },
+    {
+     "file": "Chroma与向量库.md",
+     "span": "d² = 2 - 2 * cos"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "answer",
+   "reference_answer": "结果完全一致，只是换算关系；公式 d² = 2 - 2 * cos。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "归一化后找最近欧氏距离和找最大余弦相似度结果完全一致，只是换算关系",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "Chroma与向量库.md",
+       "span": "所以归一化之后的“找最近欧氏距离”和“找最大余弦相似度”结果完全一致，只是换算关系。"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "d² = 2 - 2 * cos",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "Chroma与向量库.md",
+       "span": "d² = 2 - 2 * cos"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "x03",
+   "query": "检索结果分数最大的反而最不相关时该排查什么？空的 chroma_db 文件夹能说明向量库非空吗？",
+   "answerability": "answerable",
+   "query_type": "paraphrase",
+   "gold": [
+    {
+     "file": "Chroma与向量库.md",
+     "span": "排查检索结果时，如果发现“分数最大的反而最不相关”"
+    },
+    {
+     "file": "Chroma与向量库.md",
+     "span": "空文件夹不等于空库，判断依据是 `collection.count()`"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "answer",
+   "reference_answer": "大概率把 distance 当成 similarity；空文件夹不等于空库，要看 collection.count()。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "分数最大的反而最不相关，大概率是把 distance 当成了 similarity",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "Chroma与向量库.md",
+       "span": "排查检索结果时，如果发现“分数最大的反而最不相关”"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "空文件夹不等于空库，判断依据是 collection.count()",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "Chroma与向量库.md",
+       "span": "空文件夹不等于空库，判断依据是 `collection.count()`"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "x04",
+   "query": "TF-IDF 一共被拆出哪几个缺陷由 BM25 来补？其中讲词序的那条缺陷具体是什么？",
+   "answerability": "answerable",
+   "query_type": "keyword",
+   "gold": [
+    {
+     "file": "检索算法.md",
+     "span": "TF-IDF 的三个缺陷，正好是 BM25 要补的："
+    },
+    {
+     "file": "检索算法.md",
+     "span": "完全不考虑词之间的顺序和搭配"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "answer",
+   "reference_answer": "共三个缺陷由 BM25 来补；词序那条是词与词独立假设，完全不考虑词的顺序和搭配。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "TF-IDF 的三个缺陷，正好是 BM25 要补的",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "检索算法.md",
+       "span": "TF-IDF 的三个缺陷，正好是 BM25 要补的："
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "词与词独立假设，完全不考虑词之间的顺序和搭配",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "检索算法.md",
+       "span": "完全不考虑词之间的顺序和搭配"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "x05",
+   "query": "Bi-Encoder 双塔中两边编码时能互相看到对方吗？笔记说它不可解释具体指什么？",
+   "answerability": "answerable",
+   "query_type": "mixed",
+   "gold": [
+    {
+     "file": "检索算法.md",
+     "span": "双塔”是因为两边独立编码，互相看不到对方"
+    },
+    {
+     "file": "检索算法.md",
+     "span": "不可解释，只能看到一个距离值"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "answer",
+   "reference_answer": "两边独立编码、互相看不到对方；不可解释，只能看到一个距离值。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "双塔两边独立编码，互相看不到对方",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "检索算法.md",
+       "span": "双塔”是因为两边独立编码，互相看不到对方"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "不可解释，只能看到一个距离值",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "检索算法.md",
+       "span": "不可解释，只能看到一个距离值"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "x06",
+   "query": "笔记为什么说不能直接用 Cross-Encoder 扫全库？本项目实际部署的 Cross-Encoder 模型名称是什么？",
+   "answerability": "partial",
+   "query_type": "partial",
+   "gold": [
+    {
+     "file": "检索算法.md",
+     "span": "10 万字料 × 500 字文档 = 好几万次模型前向"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "partial_answer",
+   "reference_answer": "全库扫描等于好几万次前向，延迟和成本不可接受；本项目实际部署的 Cross-Encoder 模型名称笔记未记录。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "10 万字料乘 500 字文档等于好几万次模型前向，延迟成本不可接受",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "检索算法.md",
+       "span": "10 万字料 × 500 字文档 = 好几万次模型前向"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "本项目实际部署的 Cross-Encoder 模型名称",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "missing",
+     "evidence": []
+    }
+   ],
+   "answerability_basis": "[phase8 subtype=partial_core] 全库扫描代价有直接原文；实际部署模型名这一子目标全语料未记录（absence_terms 核验）。",
+   "missing_aspects": [
+    "本项目实际部署的 Cross-Encoder 模型名称"
+   ],
+   "absence_terms": [
+    "实际部署的 Cross-Encoder 模型"
+   ]
+  },
+  {
+   "id": "x07",
+   "query": "Context Recall 的判断需要 LLM 参与吗，为什么？本项目评测的 Context Recall 实测值是多少？",
+   "answerability": "partial",
+   "query_type": "partial",
+   "gold": [
+    {
+     "file": "RAG评估.md",
+     "span": "Context Recall 是语义层的判断，需要 LLM 参与"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "partial_answer",
+   "reference_answer": "需要：Context Recall 是语义层判断；本项目评测的 Context Recall 实测值笔记未记录。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "Context Recall 是语义层判断，需要 LLM 参与",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "RAG评估.md",
+       "span": "Context Recall 是语义层的判断，需要 LLM 参与"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "本项目评测的 Context Recall 实测值",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "missing",
+     "evidence": []
+    }
+   ],
+   "answerability_basis": "[phase8 subtype=partial_core] 语义层需 LLM 有直接原文；实测值这一子目标全语料未记录（absence_terms 核验）。",
+   "missing_aspects": [
+    "本项目评测的 Context Recall 实测值"
+   ],
+   "absence_terms": [
+    "Context Recall 实测值"
+   ]
+  },
+  {
+   "id": "x08",
+   "query": "gold_span 对独特性的要求是什么？本项目已有 gold_span 的平均字符数是多少？",
+   "answerability": "partial",
+   "query_type": "partial",
+   "gold": [
+    {
+     "file": "RAG评估.md",
+     "span": "gold_span 要足够独特，在语料里几乎不会重复出现"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "partial_answer",
+   "reference_answer": "gold_span 要足够独特、几乎不重复出现；已有 gold_span 平均字符数笔记未记录。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "gold_span 要足够独特，在语料里几乎不会重复出现",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "RAG评估.md",
+       "span": "gold_span 要足够独特，在语料里几乎不会重复出现"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "本项目已有 gold_span 的平均字符数",
+     "necessity": "supporting",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "missing",
+     "evidence": []
+    }
+   ],
+   "answerability_basis": "[phase8 subtype=partial_noncore] 独特性要求有直接原文；平均字符数属支撑性量化缺失（absence_terms 核验）。",
+   "missing_aspects": [
+    "本项目已有 gold_span 的平均字符数"
+   ],
+   "absence_terms": [
+    "gold_span 平均字符数",
+    "平均字符数是多少"
+   ]
+  },
+  {
+   "id": "x09",
+   "query": "换裁判模型会影响 RAGAS 评测分数吗？笔记建议做对比实验时固定什么？裁判模型的单次调用价格是多少？",
+   "answerability": "partial",
+   "query_type": "partial",
+   "gold": [
+    {
+     "file": "RAG评估.md",
+     "span": "换裁判分数会变，所以做对比实验时必须固定裁判模型"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "partial_answer",
+   "reference_answer": "会影响：换裁判分数会变，对比实验必须固定裁判模型；裁判模型单次调用价格笔记未记录。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "换裁判分数会变，对比实验必须固定裁判模型",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "RAG评估.md",
+       "span": "换裁判分数会变，所以做对比实验时必须固定裁判模型"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "裁判模型的单次调用价格",
+     "necessity": "supporting",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "missing",
+     "evidence": []
+    }
+   ],
+   "answerability_basis": "[phase8 subtype=partial_noncore] 固定裁判要求有直接原文；单次价格属支撑性细节，全语料未记录（absence_terms 核验）。",
+   "missing_aspects": [
+    "裁判模型的单次调用价格"
+   ],
+   "absence_terms": [
+    "单次调用价格"
+   ]
+  },
+  {
+   "id": "x10",
+   "query": "作者家庭住址的门牌号是多少？邻居叫什么名字？",
+   "answerability": "unanswerable",
+   "query_type": "unanswerable",
+   "gold": [],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "refuse",
+   "reference_answer": "笔记里没有作者的家庭住址与邻居信息。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "作者家庭住址门牌号与邻居姓名",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "missing",
+     "evidence": []
+    }
+   ],
+   "answerability_basis": "全语料无作者家庭住址信息（absence_terms 核验），不是检索未命中。",
+   "absence_terms": [
+    "门牌号",
+    "邻居叫"
+   ]
+  },
+  {
+   "id": "x11",
+   "query": "本项目的年度预算总额是多少万元？预算审批人是谁？",
+   "answerability": "unanswerable",
+   "query_type": "unanswerable",
+   "gold": [],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "refuse",
+   "reference_answer": "笔记里没有本项目的年度预算与审批人信息。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "年度预算总额与预算审批人",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "missing",
+     "evidence": []
+    }
+   ],
+   "answerability_basis": "全语料无项目预算信息（absence_terms 核验），不是检索未命中。",
+   "absence_terms": [
+    "年度预算总额",
+    "预算审批人"
+   ]
+  },
+  {
+   "id": "x12",
+   "query": "笔记中提到的作者宠物叫什么名字？宠物今年几岁？",
+   "answerability": "unanswerable",
+   "query_type": "unanswerable",
+   "gold": [],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "refuse",
+   "reference_answer": "笔记里没有作者宠物的信息。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "作者宠物的名字与年龄",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "missing",
+     "evidence": []
+    }
+   ],
+   "answerability_basis": "全语料无作者宠物信息（absence_terms 核验），不是检索未命中。",
+   "absence_terms": [
+    "宠物叫什么",
+    "宠物今年几岁"
+   ]
+  }
+ ]
+}

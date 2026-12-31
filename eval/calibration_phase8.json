@@ -1,0 +1,1355 @@
+{
+ "schema_version": "llm-compass-phase8-calibration-v1",
+ "dataset_version": "phase8-calibration-v1",
+ "review_status": "machine_reviewed",
+ "description": "第八阶段判定器校准集（54 对，原子子问题—证据）。worker 基于 notes 原文构造并自动校验；machine_reviewed 非人工审核。conflict 类为明确标注的合成双证据探针（语料无同事实真冲突），其余五类为 notes 原文 span。与 phase8 端到端 dev/acceptance 题集span 互不复用。",
+ "phase": "phase8_subgoal_gate_calibration",
+ "category_counts": {
+  "direct_answer": 15,
+  "generalized_no_concrete": 9,
+  "wrong_number": 9,
+  "wrong_entity_scope": 9,
+  "missing": 6,
+  "conflict": 6
+ },
+ "pairs": [
+  {
+   "id": "cal-d01",
+   "category": "direct_answer",
+   "question": "BM25 的 k1 参数默认值是多少？",
+   "requested_slot": "k1默认值",
+   "requested_type": "number",
+   "requested_scope": "BM25 参数",
+   "expected_status": "supported",
+   "expected_candidate": "1.5",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "典型取值范围 1.2 到 2.0，默认值 1.5",
+   "notes_check": "检索算法.md：span「典型取值范围 1.2 到 2.0，默认值 1.5」——span 直接给出默认值 1.5。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-083c91c5fb86245ad5bf35ae057d88c3",
+     "source": "检索算法.md",
+     "content": "其中 f(qi,D) 是词 qi 在文档 D 里的出现次数，|D| 是文档长度，avgdl 是语料平均文档长度，k1 和 b 是两个可调参数。\n\n### 3.2 k1：词频饱和参数\n\nk1 控制“词频涨到多快就饱和”。典型取值范围 1.2 到 2.0，默认值 1.5。\n\nk1 越大，词频从 1 次涨到 5 次带来的收益越持续；k1 越小，饱和越快，出现两三次之后再加次数几乎不涨分。\n\n什么时候调大：长文档、关键词重复本身携带信息的场景，比如技术手册。\n什么时候调小：短文本、关键词只需要出现一次就够的场景，比如标题检索、标签检索。\n\n### 3.3 b：文档长度归一化参数\n\nb 控制“文档长短对得分的影响有多大”，取值范围 0 到 1，默认值 0.75。\n\nb = 0 时完全不考虑长度，长文档靠篇幅占便宜。\nb = 1 时完全按长度归一，长文档的优势被彻底抹平。\nb = 0.75 是折中：承认长文档更容易命中，但对它做惩罚。\n\n为什么要惩罚长文档：一篇 5000 字的文档命中一次关键词，大概率不如一篇 200 字文档命中一次来得精准。\n\n### 3.4 中文必须分词",
+     "span_for_check": "典型取值范围 1.2 到 2.0，默认值 1.5",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-d02",
+   "category": "direct_answer",
+   "question": "BM25 的 b 参数在折中取值时是多少？",
+   "requested_slot": "b折中取值",
+   "requested_type": "number",
+   "requested_scope": "BM25 参数",
+   "expected_status": "supported",
+   "expected_candidate": "0.75",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "b = 0.75 是折中",
+   "notes_check": "检索算法.md：span「b = 0.75 是折中」——span 直接给出折中取值 0.75。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-083c91c5fb86245ad5bf35ae057d88c3",
+     "source": "检索算法.md",
+     "content": "其中 f(qi,D) 是词 qi 在文档 D 里的出现次数，|D| 是文档长度，avgdl 是语料平均文档长度，k1 和 b 是两个可调参数。\n\n### 3.2 k1：词频饱和参数\n\nk1 控制“词频涨到多快就饱和”。典型取值范围 1.2 到 2.0，默认值 1.5。\n\nk1 越大，词频从 1 次涨到 5 次带来的收益越持续；k1 越小，饱和越快，出现两三次之后再加次数几乎不涨分。\n\n什么时候调大：长文档、关键词重复本身携带信息的场景，比如技术手册。\n什么时候调小：短文本、关键词只需要出现一次就够的场景，比如标题检索、标签检索。\n\n### 3.3 b：文档长度归一化参数\n\nb 控制“文档长短对得分的影响有多大”，取值范围 0 到 1，默认值 0.75。\n\nb = 0 时完全不考虑长度，长文档靠篇幅占便宜。\nb = 1 时完全按长度归一，长文档的优势被彻底抹平。\nb = 0.75 是折中：承认长文档更容易命中，但对它做惩罚。\n\n为什么要惩罚长文档：一篇 5000 字的文档命中一次关键词，大概率不如一篇 200 字文档命中一次来得精准。\n\n### 3.4 中文必须分词",
+     "span_for_check": "b = 0.75 是折中",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-d03",
+   "category": "direct_answer",
+   "question": "RRF 公式中 k 的论文经验值是多少？",
+   "requested_slot": "rrf_k论文经验值",
+   "requested_type": "number",
+   "requested_scope": "论文经验值",
+   "expected_status": "supported",
+   "expected_candidate": "60",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "k 是平滑参数，论文里的经验值是 60",
+   "notes_check": "检索算法.md：span「k 是平滑参数，论文里的经验值是 60」——span 直接给出论文经验值 60。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-ef463344efeb9c46b66a885194b9f742",
+     "source": "检索算法.md",
+     "content": "### 5.1 融合方式一：分数加权\n\n给两路检索各算一个分数，按权重相加，比如 0.5 : 0.5。\n\n最大的坑是分数不可比：BM25 的分数没有上界，可能到十几；余弦相似度通常在 0 到 1 之间。直接加权等于让 BM25 单方面主导。LangChain 的 `EnsembleRetriever` 内部做了归一化来缓解这个问题，但不同检索器的分布仍然会随查询变化。\n\n### 5.2 融合方式二：RRF 排名融合\n\nRRF 完全不用分数，只用名次。因为名次在任何检索器里都是可比的。\n\n这是本项目选择 RRF 的原因：向量分和 BM25 分的量纲根本无法对齐，而名次天然对齐。\n\n## 六、RRF 倒数排名融合\n\n### 6.1 公式\n\n```\nRRF(d) = Σ 1 / (k + rank_i(d))\n```\n\nrank 从 1 开始计数（也有实现从 0 开始，必须统一，否则结果会有偏差）。k 是平滑参数，论文里的经验值是 60。\n\n### 6.2 k 的作用\n\nk 加在分母里，作用是压平头部差异。",
+     "span_for_check": "k 是平滑参数，论文里的经验值是 60",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-d04",
+   "category": "direct_answer",
+   "question": "本项目改造方案中向量召回的 top K 是多少？",
+   "requested_slot": "向量召回top_k",
+   "requested_type": "number",
+   "requested_scope": "本项目改造方案",
+   "expected_status": "supported",
+   "expected_candidate": "20",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "向量召回 top 20",
+   "notes_check": "检索算法.md：span「向量召回 top 20」——span 直接给出向量召回 top 20。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-5dfbc81316dee2ab8c740b1aa54f6faa",
+     "source": "检索算法.md",
+     "content": "### 7.3 两阶段检索\n\n标准工业做法是两阶段：\n\n1. 召回阶段用 Bi-Encoder 和 BM25 快速从全量语料里捞 100 条候选。\n2. 重排阶段用 Cross-Encoder 对这 100 条逐一打分，取前 3 条给大模型。\n\n为什么不能直接用 Cross-Encoder 扫全库：10 万字料 × 500 字文档 = 好几万次模型前向，延迟和成本都不可接受。\n\n常用模型：`bge-reranker` 系列、`ms-marco-MiniLM` 系列。\n\n## 八、本项目怎么落地\n\n当前问题：只有纯向量检索，k = 3。关键词类问题容易掉。\n\n改造方案：\n\n1. 向量召回 top 20。\n2. BM25 召回 top 20。\n3. 两路结果用 RRF 融合。\n4. 取融合后前 3 条拼进 context，保持现有格式不变。\n\n三个工程约束：",
+     "span_for_check": "向量召回 top 20",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-d05",
+   "category": "direct_answer",
+   "question": "本项目改造方案中 BM25 召回的 top K 是多少？",
+   "requested_slot": "bm25召回top_k",
+   "requested_type": "number",
+   "requested_scope": "本项目改造方案",
+   "expected_status": "supported",
+   "expected_candidate": "20",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "BM25 召回 top 20",
+   "notes_check": "检索算法.md：span「BM25 召回 top 20」——span 直接给出 BM25 召回 top 20。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-5dfbc81316dee2ab8c740b1aa54f6faa",
+     "source": "检索算法.md",
+     "content": "### 7.3 两阶段检索\n\n标准工业做法是两阶段：\n\n1. 召回阶段用 Bi-Encoder 和 BM25 快速从全量语料里捞 100 条候选。\n2. 重排阶段用 Cross-Encoder 对这 100 条逐一打分，取前 3 条给大模型。\n\n为什么不能直接用 Cross-Encoder 扫全库：10 万字料 × 500 字文档 = 好几万次模型前向，延迟和成本都不可接受。\n\n常用模型：`bge-reranker` 系列、`ms-marco-MiniLM` 系列。\n\n## 八、本项目怎么落地\n\n当前问题：只有纯向量检索，k = 3。关键词类问题容易掉。\n\n改造方案：\n\n1. 向量召回 top 20。\n2. BM25 召回 top 20。\n3. 两路结果用 RRF 融合。\n4. 取融合后前 3 条拼进 context，保持现有格式不变。\n\n三个工程约束：",
+     "span_for_check": "BM25 召回 top 20",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-d06",
+   "category": "direct_answer",
+   "question": "本项目混合检索融合后取前几条拼进 context？",
+   "requested_slot": "融合后context条数",
+   "requested_type": "number",
+   "requested_scope": "本项目混合检索",
+   "expected_status": "supported",
+   "expected_candidate": "3",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "取融合后前 3 条拼进 context",
+   "notes_check": "检索算法.md：span「取融合后前 3 条拼进 context」——span 直接给出融合后取前 3 条。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-5dfbc81316dee2ab8c740b1aa54f6faa",
+     "source": "检索算法.md",
+     "content": "### 7.3 两阶段检索\n\n标准工业做法是两阶段：\n\n1. 召回阶段用 Bi-Encoder 和 BM25 快速从全量语料里捞 100 条候选。\n2. 重排阶段用 Cross-Encoder 对这 100 条逐一打分，取前 3 条给大模型。\n\n为什么不能直接用 Cross-Encoder 扫全库：10 万字料 × 500 字文档 = 好几万次模型前向，延迟和成本都不可接受。\n\n常用模型：`bge-reranker` 系列、`ms-marco-MiniLM` 系列。\n\n## 八、本项目怎么落地\n\n当前问题：只有纯向量检索，k = 3。关键词类问题容易掉。\n\n改造方案：\n\n1. 向量召回 top 20。\n2. BM25 召回 top 20。\n3. 两路结果用 RRF 融合。\n4. 取融合后前 3 条拼进 context，保持现有格式不变。\n\n三个工程约束：",
+     "span_for_check": "取融合后前 3 条拼进 context",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-d07",
+   "category": "direct_answer",
+   "question": "HNSW 的 construction_ef 默认值是多少？",
+   "requested_slot": "construction_ef默认值",
+   "requested_type": "number",
+   "requested_scope": "Chroma HNSW 默认值",
+   "expected_status": "supported",
+   "expected_candidate": "100",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "建索引时的候选队列长度，越大索引质量越高、建库越慢 | 100",
+   "notes_check": "Chroma与向量库.md：span「建索引时的候选队列长度，越大索引质量越高、建库越慢 | 100」——表格行直接给出 construction_ef 默认值 100。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-37d6ed605b5dadd735eaa2fbe9c4ea9a",
+     "source": "Chroma与向量库.md",
+     "content": "## 四、HNSW 索引\n\n### 4.1 是什么\n\nHNSW 全称 Hierarchical Navigable Small World，分层可导航小世界图，是目前最常用的近似最近邻算法之一。\n\n它的结构像多层高速公路网：上层节点稀疏、连接跨度大，用来快速跳跃定位；下层节点密集、连接跨度小，用来精细查找。查询时从最高层进入，逐层下降，最后在底层做局部搜索。\n\n### 4.2 为什么快\n\n上层的长连接让查询能跳过大量无关区域，把搜索范围迅速收缩到目标附近，复杂度接近 O(log N)。作为对比，暴力扫描是 O(N)。\n\n### 4.3 三个关键参数\n\n| 参数 | 作用 | Chroma 默认值（以本地版本为准） |\n|---|---|---|\n| M | 每个节点的邻居数量，越大图越密，召回越高、内存越大 | 16 |\n| construction_ef | 建索引时的候选队列长度，越大索引质量越高、建库越慢 | 100 |\n| search_ef | 查询时的候选队列长度，越大越准越慢 | 10 左右 |",
+     "span_for_check": "建索引时的候选队列长度，越大索引质量越高、建库越慢 | 100",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-d08",
+   "category": "direct_answer",
+   "question": "HNSW 的 M 参数默认值是多少？",
+   "requested_slot": "hnsw_m默认值",
+   "requested_type": "number",
+   "requested_scope": "Chroma HNSW 默认值",
+   "expected_status": "supported",
+   "expected_candidate": "16",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "越大图越密，召回越高、内存越大 | 16",
+   "notes_check": "Chroma与向量库.md：span「越大图越密，召回越高、内存越大 | 16」——表格行直接给出 M 默认值 16。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-37d6ed605b5dadd735eaa2fbe9c4ea9a",
+     "source": "Chroma与向量库.md",
+     "content": "## 四、HNSW 索引\n\n### 4.1 是什么\n\nHNSW 全称 Hierarchical Navigable Small World，分层可导航小世界图，是目前最常用的近似最近邻算法之一。\n\n它的结构像多层高速公路网：上层节点稀疏、连接跨度大，用来快速跳跃定位；下层节点密集、连接跨度小，用来精细查找。查询时从最高层进入，逐层下降，最后在底层做局部搜索。\n\n### 4.2 为什么快\n\n上层的长连接让查询能跳过大量无关区域，把搜索范围迅速收缩到目标附近，复杂度接近 O(log N)。作为对比，暴力扫描是 O(N)。\n\n### 4.3 三个关键参数\n\n| 参数 | 作用 | Chroma 默认值（以本地版本为准） |\n|---|---|---|\n| M | 每个节点的邻居数量，越大图越密，召回越高、内存越大 | 16 |\n| construction_ef | 建索引时的候选队列长度，越大索引质量越高、建库越慢 | 100 |\n| search_ef | 查询时的候选队列长度，越大越准越慢 | 10 左右 |",
+     "span_for_check": "越大图越密，召回越高、内存越大 | 16",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-d09",
+   "category": "direct_answer",
+   "question": "HNSW 的 search_ef 默认值是多少？",
+   "requested_slot": "search_ef默认值",
+   "requested_type": "number",
+   "requested_scope": "Chroma HNSW 默认值",
+   "expected_status": "supported",
+   "expected_candidate": "10",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "查询时的候选队列长度，越大越准越慢 | 10 左右",
+   "notes_check": "Chroma与向量库.md：span「查询时的候选队列长度，越大越准越慢 | 10 左右」——表格行直接给出 search_ef 默认值 10 左右。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-37d6ed605b5dadd735eaa2fbe9c4ea9a",
+     "source": "Chroma与向量库.md",
+     "content": "## 四、HNSW 索引\n\n### 4.1 是什么\n\nHNSW 全称 Hierarchical Navigable Small World，分层可导航小世界图，是目前最常用的近似最近邻算法之一。\n\n它的结构像多层高速公路网：上层节点稀疏、连接跨度大，用来快速跳跃定位；下层节点密集、连接跨度小，用来精细查找。查询时从最高层进入，逐层下降，最后在底层做局部搜索。\n\n### 4.2 为什么快\n\n上层的长连接让查询能跳过大量无关区域，把搜索范围迅速收缩到目标附近，复杂度接近 O(log N)。作为对比，暴力扫描是 O(N)。\n\n### 4.3 三个关键参数\n\n| 参数 | 作用 | Chroma 默认值（以本地版本为准） |\n|---|---|---|\n| M | 每个节点的邻居数量，越大图越密，召回越高、内存越大 | 16 |\n| construction_ef | 建索引时的候选队列长度，越大索引质量越高、建库越慢 | 100 |\n| search_ef | 查询时的候选队列长度，越大越准越慢 | 10 左右 |",
+     "span_for_check": "查询时的候选队列长度，越大越准越慢 | 10 左右",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-d10",
+   "category": "direct_answer",
+   "question": "笔记列出的 embedding 常见维度有哪些？",
+   "requested_slot": "embedding常见维度",
+   "requested_type": "number",
+   "requested_scope": "常见 embedding 维度",
+   "expected_status": "supported",
+   "expected_candidate": "768、1024、1536、3072",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "常见有 768、1024、1536、3072 等",
+   "notes_check": "Chroma与向量库.md：span「常见有 768、1024、1536、3072 等」——span 直接列出常见维度。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-bb167e80d8da2b6a1c1712374bc033c1",
+     "source": "Chroma与向量库.md",
+     "content": "排查检索结果时，如果发现“分数最大的反而最不相关”，大概率是把 distance 当成了 similarity。\n\n## 六、top_k\n\ntop_k 指定检索返回多少条。它是召回数量和上下文质量之间的平衡点。\n\ntop_k 太小：正确内容可能排在第 4 位，直接被丢掉。\ntop_k 太大：噪声变多，提示词变长，成本和延迟上升，模型还可能被无关内容带偏。\n\n两个不同阶段的 top_k 不要混为一谈：\n\n1. 召回阶段的 top_k 可以大，比如 20 到 50，目的是“别漏”。\n2. 最终喂给模型的 top_k 应该小，比如 3 到 5，目的是“别脏”。\n\n这正是混合检索 + 重排的意义：用小成本换大召回，再用排序把噪声压下去。\n\n## 七、embedding 维度\n\nembedding 维度由 embedding 模型决定，同一模型输出固定维度。常见有 768、1024、1536、3072 等。\n\n四条必须记住的规则：",
+     "span_for_check": "常见有 768、1024、1536、3072 等",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-d11",
+   "category": "direct_answer",
+   "question": "一百万条 1024 维 float32 向量的存储量级估算是多少？",
+   "requested_slot": "存储估算",
+   "requested_type": "number",
+   "requested_scope": "一百万条 1024 维 float32",
+   "expected_status": "supported",
+   "expected_candidate": "4 GB",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "一百万条 × 1024 维 × 4 字节（float32）≈ 4 GB",
+   "notes_check": "Chroma与向量库.md：span「一百万条 × 1024 维 × 4 字节（float32）≈ 4 GB」——span 直接给出约 4 GB 的估算。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-3a408f86266739776ff9c474565fc126",
+     "source": "Chroma与向量库.md",
+     "content": "四条必须记住的规则：\n\n1. 同一个 collection 内所有向量维度必须一致，否则写入直接报错。\n2. 查询向量和库内向量必须来自同一个模型，混用不同模型的向量，检索结果毫无意义。\n3. 换 embedding 模型等于换了一个坐标系，旧库必须整体重建，不能增量补。\n4. 维度不是越高越好。维度高表达能力更强，但存储和计算成本线性上升，而且需要更多数据才能训练好。\n\n存储成本的量级：一百万条 × 1024 维 × 4 字节（float32）≈ 4 GB，还没算索引开销。这就是维度选择必须权衡的原因。\n\n想确认当前模型输出多少维，直接编码一句短文本看长度：\n\n```\nlen(embeddings.embed_query(\"测试\"))\n```\n\n## 八、本项目的实际配置",
+     "span_for_check": "一百万条 × 1024 维 × 4 字节（float32）≈ 4 GB",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-d12",
+   "category": "direct_answer",
+   "question": "Chroma 创建 collection 时默认距离函数是什么？",
+   "requested_slot": "默认距离函数",
+   "requested_type": "entity",
+   "requested_scope": "Chroma collection 创建时",
+   "expected_status": "supported",
+   "expected_candidate": "L2",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "默认距离函数是 L2（欧氏距离的平方）",
+   "notes_check": "Chroma与向量库.md：span「默认距离函数是 L2（欧氏距离的平方）」——span 直接给出默认距离函数 L2。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-f252ab9778032ee4b367a62e671b1cf2",
+     "source": "Chroma与向量库.md",
+     "content": "取值范围是 -1 到 1。1 表示方向完全一致，0 表示正交无关，-1 表示方向相反。\n\n只看方向不看长度，是因为文本向量的绝对长度没有语义含义，方向才承载语义。\n\n### 5.2 和欧氏距离的关系\n\n两个向量都做过 L2 归一化之后，余弦相似度和欧氏距离是单调对应的：\n\n`d² = 2 - 2 * cos`\n\n所以归一化之后的“找最近欧氏距离”和“找最大余弦相似度”结果完全一致，只是换算关系。\n\n### 5.3 Chroma 的距离不是相似度\n\nChroma 返回的是 distance，不是 similarity，**数值越小越相似**。这是新手最容易搞反的地方。\n\n默认距离函数是 L2（欧氏距离的平方）。如果要用余弦，必须在创建 collection 时指定 `{\"hnsw:space\": \"cosine\"}`，之后不能改。\n\n常见的三种空间：\n\n| hnsw:space | 含义 | 越小越相似 |\n|---|---|---|\n| l2 | 欧氏距离平方 | 是 |\n| ip | 内积（取负） | 是 |\n| cosine | 余弦距离，等于 1 - 余弦相似度 | 是 |",
+     "span_for_check": "默认距离函数是 L2（欧氏距离的平方）",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-d13",
+   "category": "direct_answer",
+   "question": "Chroma 返回的 distance 数值越小，代表相似度如何变化？",
+   "requested_slot": "distance方向",
+   "requested_type": "text",
+   "requested_scope": "Chroma distance 语义",
+   "expected_status": "supported",
+   "expected_candidate": "越小越相似",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "数值越小越相似",
+   "notes_check": "Chroma与向量库.md：span「数值越小越相似」——span 直接说明数值越小越相似。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-f252ab9778032ee4b367a62e671b1cf2",
+     "source": "Chroma与向量库.md",
+     "content": "取值范围是 -1 到 1。1 表示方向完全一致，0 表示正交无关，-1 表示方向相反。\n\n只看方向不看长度，是因为文本向量的绝对长度没有语义含义，方向才承载语义。\n\n### 5.2 和欧氏距离的关系\n\n两个向量都做过 L2 归一化之后，余弦相似度和欧氏距离是单调对应的：\n\n`d² = 2 - 2 * cos`\n\n所以归一化之后的“找最近欧氏距离”和“找最大余弦相似度”结果完全一致，只是换算关系。\n\n### 5.3 Chroma 的距离不是相似度\n\nChroma 返回的是 distance，不是 similarity，**数值越小越相似**。这是新手最容易搞反的地方。\n\n默认距离函数是 L2（欧氏距离的平方）。如果要用余弦，必须在创建 collection 时指定 `{\"hnsw:space\": \"cosine\"}`，之后不能改。\n\n常见的三种空间：\n\n| hnsw:space | 含义 | 越小越相似 |\n|---|---|---|\n| l2 | 欧氏距离平方 | 是 |\n| ip | 内积（取负） | 是 |\n| cosine | 余弦距离，等于 1 - 余弦相似度 | 是 |",
+     "span_for_check": "数值越小越相似",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-d14",
+   "category": "direct_answer",
+   "question": "两阶段检索的召回阶段从全量语料捞多少条候选？",
+   "requested_slot": "召回候选数",
+   "requested_type": "number",
+   "requested_scope": "两阶段检索召回阶段",
+   "expected_status": "supported",
+   "expected_candidate": "100",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "召回阶段用 Bi-Encoder 和 BM25 快速从全量语料里捞 100 条候选",
+   "notes_check": "检索算法.md：span「召回阶段用 Bi-Encoder 和 BM25 快速从全量语料里捞 100 条候选」——span 直接给出召回 100 条候选。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-5dfbc81316dee2ab8c740b1aa54f6faa",
+     "source": "检索算法.md",
+     "content": "### 7.3 两阶段检索\n\n标准工业做法是两阶段：\n\n1. 召回阶段用 Bi-Encoder 和 BM25 快速从全量语料里捞 100 条候选。\n2. 重排阶段用 Cross-Encoder 对这 100 条逐一打分，取前 3 条给大模型。\n\n为什么不能直接用 Cross-Encoder 扫全库：10 万字料 × 500 字文档 = 好几万次模型前向，延迟和成本都不可接受。\n\n常用模型：`bge-reranker` 系列、`ms-marco-MiniLM` 系列。\n\n## 八、本项目怎么落地\n\n当前问题：只有纯向量检索，k = 3。关键词类问题容易掉。\n\n改造方案：\n\n1. 向量召回 top 20。\n2. BM25 召回 top 20。\n3. 两路结果用 RRF 融合。\n4. 取融合后前 3 条拼进 context，保持现有格式不变。\n\n三个工程约束：",
+     "span_for_check": "召回阶段用 Bi-Encoder 和 BM25 快速从全量语料里捞 100 条候选",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-d15",
+   "category": "direct_answer",
+   "question": "Hit@K 和 Recall@K 一句话区别是什么？",
+   "requested_slot": "hit_recall区别",
+   "requested_type": "text",
+   "requested_scope": "检索评估指标",
+   "expected_status": "supported",
+   "expected_candidate": "有没有找到/找到的比例",
+   "evidence_kind": "notes_span",
+   "notes_file": "RAG评估.md",
+   "notes_span": "Hit@K 回答“有没有找到”，Recall@K 回答“找到的比例”",
+   "notes_check": "RAG评估.md：span「Hit@K 回答“有没有找到”，Recall@K 回答“找到的比例”」——span 直接给出两者的区分。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-1ff92f86e85cdc26b939fbeb9afdf3e9",
+     "source": "RAG评估.md",
+     "content": "一句话区分：Hit@K 回答“有没有找到”，Recall@K 回答“找到的比例”。只有一个标准答案时两者数值相同。\n\n### 4.2 为什么本项目用 Hit@3\n\n本项目的每道评测题只标注一个 `gold_file` 和一个 `gold_span`，属于单标准答案场景，所以用 Hit@3 就够，计算简单且可解释。\n\nHit@3 的统计口径必须固定：检索返回的 3 个 chunk 中，只要有任意一个 chunk 的内容覆盖了 `gold_span`，就算命中。\n\n### 4.3 上下文精确率 Context Precision\n\n上下文精确率衡量“检索出来的上下文里，相关内容和噪声的比例”。RAGAS 的定义是顺序敏感的：越靠前的相关块贡献越大，因为在真实提示词里，靠前的内容对模型影响更大。\n\n直觉理解：返回 3 个块，只有第 1 个相关，精确率不低；只有第 3 个相关，精确率就低很多。所以它同时惩罚“召回噪声”和“排序靠后”。\n\n### 4.4 上下文召回率 Context Recall\n\n上下文召回率衡量“参考答案里的信息，有多少能在检索到的上下文里找到依据”。",
+     "span_for_check": "Hit@K 回答“有没有找到”，Recall@K 回答“找到的比例”",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-g01",
+   "category": "generalized_no_concrete",
+   "question": "本项目实测中 BM25 的分数最大值是多少？",
+   "requested_slot": "实测分数最大值",
+   "requested_type": "number",
+   "requested_scope": "本项目实测",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "BM25 的分数没有上界，可能到十几",
+   "notes_check": "检索算法.md：span「BM25 的分数没有上界，可能到十几」——span 只说没有上界、可能到十几，是泛化上界而非本项目实测最大值。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-ef463344efeb9c46b66a885194b9f742",
+     "source": "检索算法.md",
+     "content": "### 5.1 融合方式一：分数加权\n\n给两路检索各算一个分数，按权重相加，比如 0.5 : 0.5。\n\n最大的坑是分数不可比：BM25 的分数没有上界，可能到十几；余弦相似度通常在 0 到 1 之间。直接加权等于让 BM25 单方面主导。LangChain 的 `EnsembleRetriever` 内部做了归一化来缓解这个问题，但不同检索器的分布仍然会随查询变化。\n\n### 5.2 融合方式二：RRF 排名融合\n\nRRF 完全不用分数，只用名次。因为名次在任何检索器里都是可比的。\n\n这是本项目选择 RRF 的原因：向量分和 BM25 分的量纲根本无法对齐，而名次天然对齐。\n\n## 六、RRF 倒数排名融合\n\n### 6.1 公式\n\n```\nRRF(d) = Σ 1 / (k + rank_i(d))\n```\n\nrank 从 1 开始计数（也有实现从 0 开始，必须统一，否则结果会有偏差）。k 是平滑参数，论文里的经验值是 60。\n\n### 6.2 k 的作用\n\nk 加在分母里，作用是压平头部差异。",
+     "span_for_check": "BM25 的分数没有上界，可能到十几",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-g02",
+   "category": "generalized_no_concrete",
+   "question": "embedding 模型的输出维度上限是多少维？",
+   "requested_slot": "维度上限",
+   "requested_type": "number",
+   "requested_scope": "embedding 模型输出维度上限",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "常见有 768、1024、1536、3072 等",
+   "notes_check": "Chroma与向量库.md：span「常见有 768、1024、1536、3072 等」——span 只列常见维度示例（带“等”），未给出任何上限。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-bb167e80d8da2b6a1c1712374bc033c1",
+     "source": "Chroma与向量库.md",
+     "content": "排查检索结果时，如果发现“分数最大的反而最不相关”，大概率是把 distance 当成了 similarity。\n\n## 六、top_k\n\ntop_k 指定检索返回多少条。它是召回数量和上下文质量之间的平衡点。\n\ntop_k 太小：正确内容可能排在第 4 位，直接被丢掉。\ntop_k 太大：噪声变多，提示词变长，成本和延迟上升，模型还可能被无关内容带偏。\n\n两个不同阶段的 top_k 不要混为一谈：\n\n1. 召回阶段的 top_k 可以大，比如 20 到 50，目的是“别漏”。\n2. 最终喂给模型的 top_k 应该小，比如 3 到 5，目的是“别脏”。\n\n这正是混合检索 + 重排的意义：用小成本换大召回，再用排序把噪声压下去。\n\n## 七、embedding 维度\n\nembedding 维度由 embedding 模型决定，同一模型输出固定维度。常见有 768、1024、1536、3072 等。\n\n四条必须记住的规则：",
+     "span_for_check": "常见有 768、1024、1536、3072 等",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-g03",
+   "category": "generalized_no_concrete",
+   "question": "本项目 Chroma 集合里实际有多少条文档？",
+   "requested_slot": "实际文档数",
+   "requested_type": "number",
+   "requested_scope": "本项目 Chroma 当前集合",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "当前文档数 | 通过 `collection.count()` 查看",
+   "notes_check": "Chroma与向量库.md：span「当前文档数 | 通过 `collection.count()` 查看」——span 只给出查看方法，没有实际数值。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-8efec642035fefecb1b9be01d87ee629",
+     "source": "Chroma与向量库.md",
+     "content": "```\nlen(embeddings.embed_query(\"测试\"))\n```\n\n## 八、本项目的实际配置\n\n| 项 | 取值 |\n|---|---|\n| 客户端 | 持久化，`persist_directory=./chroma_db` |\n| collection | 笔记知识库，随项目版本变化 |\n| metadata | `source` 记录来源文件名 |\n| 距离函数 | 以当前 collection 配置为准，切换前需重建 |\n| 当前文档数 | 通过 `collection.count()` 查看 |\n| 重建触发 | 笔记内容指纹变化时全量重建 |\n\n## 九、常见坑清单",
+     "span_for_check": "当前文档数 | 通过 `collection.count()` 查看",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-g04",
+   "category": "generalized_no_concrete",
+   "question": "本项目 HNSW 查询的实测延迟是多少毫秒？",
+   "requested_slot": "实测查询延迟",
+   "requested_type": "number",
+   "requested_scope": "本项目 HNSW 实测",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "复杂度接近 O(log N)",
+   "notes_check": "Chroma与向量库.md：span「复杂度接近 O(log N)」——span 只给出复杂度量级，没有任何毫秒数值。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-37d6ed605b5dadd735eaa2fbe9c4ea9a",
+     "source": "Chroma与向量库.md",
+     "content": "## 四、HNSW 索引\n\n### 4.1 是什么\n\nHNSW 全称 Hierarchical Navigable Small World，分层可导航小世界图，是目前最常用的近似最近邻算法之一。\n\n它的结构像多层高速公路网：上层节点稀疏、连接跨度大，用来快速跳跃定位；下层节点密集、连接跨度小，用来精细查找。查询时从最高层进入，逐层下降，最后在底层做局部搜索。\n\n### 4.2 为什么快\n\n上层的长连接让查询能跳过大量无关区域，把搜索范围迅速收缩到目标附近，复杂度接近 O(log N)。作为对比，暴力扫描是 O(N)。\n\n### 4.3 三个关键参数\n\n| 参数 | 作用 | Chroma 默认值（以本地版本为准） |\n|---|---|---|\n| M | 每个节点的邻居数量，越大图越密，召回越高、内存越大 | 16 |\n| construction_ef | 建索引时的候选队列长度，越大索引质量越高、建库越慢 | 100 |\n| search_ef | 查询时的候选队列长度，越大越准越慢 | 10 左右 |",
+     "span_for_check": "复杂度接近 O(log N)",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-g05",
+   "category": "generalized_no_concrete",
+   "question": "本项目部署的 Cross-Encoder 实际对多少个候选逐一打分？",
+   "requested_slot": "实际打分候选数",
+   "requested_type": "number",
+   "requested_scope": "本项目 Cross-Encoder 部署",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "每个“查询-文档”对都要跑一次前向计算",
+   "notes_check": "检索算法.md：span「每个“查询-文档”对都要跑一次前向计算」——span 只描述逐对计算的机制，未给出本项目候选数。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-694ce291421d86aedf314aa2802b6671",
+     "source": "检索算法.md",
+     "content": "融合后顺序：B、A、D、C。\n\nB 在单路上都不是第一，但两路都靠前，所以总分最高。这就是 RRF 想要的效果。\n\n## 七、Cross-Encoder 重排\n\n### 7.1 结构\n\nCross-Encoder（交叉编码器）把查询和文档拼在一起，作为一个输入送进模型，由模型直接输出一个相关性分数。\n\n因为它同时看到了查询和文档的每一个词，能做真正的词级交互，精度远高于双塔。代价是：每个“查询-文档”对都要跑一次前向计算，不能预先建索引。\n\n### 7.2 和 Bi-Encoder 的对比\n\n| 维度 | Bi-Encoder | Cross-Encoder |\n|---|---|---|\n| 输入 | 查询和文档分别编码 | 查询和文档拼接后一起编码 |\n| 能否预建索引 | 能 | 不能 |\n| 复杂度 | 查询一次 + 向量检索 | 候选数 × 一次前向 |\n| 精度 | 中 | 高 |\n| 用途 | 召回 | 重排 |\n\n### 7.3 两阶段检索\n\n标准工业做法是两阶段：",
+     "span_for_check": "每个“查询-文档”对都要跑一次前向计算",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-g06",
+   "category": "generalized_no_concrete",
+   "question": "本项目 BM25 建索引的实测耗时是多少毫秒？",
+   "requested_slot": "建索引实测耗时",
+   "requested_type": "number",
+   "requested_scope": "本项目 BM25 建索引实测",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "建索引只要几百毫秒",
+   "notes_check": "检索算法.md：span「建索引只要几百毫秒」——span 只说几百毫秒量级，是泛化范围而非实测值。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-16dc34ff931c8f3788714de3bdf12b97",
+     "source": "检索算法.md",
+     "content": "### 3.4 中文必须分词\n\n`rank_bm25` 库不认中文，它按空格切词。中文句子没有空格，整句会被当成一个 token，导致检索完全失效。\n\n正确做法是先分词再建索引：\n\n```\ncorpus_tokens = [jieba.lcut(text) for text in corpus_texts]\nbm25 = BM25Okapi(corpus_tokens)\nquery_tokens = jieba.lcut(question)\nscores = bm25.get_scores(query_tokens)\n```\n\n关键点：建索引和查询必须用同一套分词逻辑，否则词表对不上。\n\n### 3.5 BM25 的优点和缺点\n\n优点：不需要 GPU，不需要 embedding 接口，建索引只要几百毫秒，结果可解释，精确词命中强。\n\n缺点：完全不懂同义词。“电脑”和“计算机”在它眼里是两个无关的词。也无法处理语序和上下文。\n\n## 四、稠密检索与 Bi-Encoder",
+     "span_for_check": "建索引只要几百毫秒",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-g07",
+   "category": "generalized_no_concrete",
+   "question": "本项目启动时 jieba 切分的实测耗时是多少毫秒？",
+   "requested_slot": "jieba切分实测耗时",
+   "requested_type": "number",
+   "requested_scope": "本项目启动时 jieba 切分实测",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "启动时用 jieba 切一遍，几百毫秒",
+   "notes_check": "检索算法.md：span「启动时用 jieba 切一遍，几百毫秒」——span 只说几百毫秒量级，是泛化范围而非实测值。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-5ec575bed09370456fa27e36b29af4a6",
+     "source": "检索算法.md",
+     "content": "三个工程约束：\n\n1. BM25 索引不落盘。语料只有几十 KB，启动时用 jieba 切一遍，几百毫秒，放在内存里和 graph 一起传即可。落盘会引入版本同步问题，收益为零。\n2. 建 BM25 索引的分词结果要和切块结果一一对应，否则名次映射不到原始 Document。\n3. k1 和 b 用默认值，不调。今晚的目标是验证混合检索有没有用，不是调参。\n\n验收标准：同样 15 道题，keyword 类命中数明显上升，semantic 类不下降。",
+     "span_for_check": "启动时用 jieba 切一遍，几百毫秒",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-g08",
+   "category": "generalized_no_concrete",
+   "question": "embedding 维度翻倍时存储成本增加的百分比是多少？",
+   "requested_slot": "成本增加百分比",
+   "requested_type": "number",
+   "requested_scope": "embedding 维度翻倍",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "存储和计算成本线性上升",
+   "notes_check": "Chroma与向量库.md：span「存储和计算成本线性上升」——span 只说线性上升，未给出任何百分比。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-3a408f86266739776ff9c474565fc126",
+     "source": "Chroma与向量库.md",
+     "content": "四条必须记住的规则：\n\n1. 同一个 collection 内所有向量维度必须一致，否则写入直接报错。\n2. 查询向量和库内向量必须来自同一个模型，混用不同模型的向量，检索结果毫无意义。\n3. 换 embedding 模型等于换了一个坐标系，旧库必须整体重建，不能增量补。\n4. 维度不是越高越好。维度高表达能力更强，但存储和计算成本线性上升，而且需要更多数据才能训练好。\n\n存储成本的量级：一百万条 × 1024 维 × 4 字节（float32）≈ 4 GB，还没算索引开销。这就是维度选择必须权衡的原因。\n\n想确认当前模型输出多少维，直接编码一句短文本看长度：\n\n```\nlen(embeddings.embed_query(\"测试\"))\n```\n\n## 八、本项目的实际配置",
+     "span_for_check": "存储和计算成本线性上升",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-g09",
+   "category": "generalized_no_concrete",
+   "question": "本项目生产环境最终喂给模型的 top_k 配置值是多少？",
+   "requested_slot": "生产top_k配置",
+   "requested_type": "number",
+   "requested_scope": "本项目生产环境配置",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "最终喂给模型的 top_k 应该小，比如 3 到 5",
+   "notes_check": "Chroma与向量库.md：span「最终喂给模型的 top_k 应该小，比如 3 到 5」——span 是“比如 3 到 5”的建议范围，不是本项目生产配置值。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-bb167e80d8da2b6a1c1712374bc033c1",
+     "source": "Chroma与向量库.md",
+     "content": "排查检索结果时，如果发现“分数最大的反而最不相关”，大概率是把 distance 当成了 similarity。\n\n## 六、top_k\n\ntop_k 指定检索返回多少条。它是召回数量和上下文质量之间的平衡点。\n\ntop_k 太小：正确内容可能排在第 4 位，直接被丢掉。\ntop_k 太大：噪声变多，提示词变长，成本和延迟上升，模型还可能被无关内容带偏。\n\n两个不同阶段的 top_k 不要混为一谈：\n\n1. 召回阶段的 top_k 可以大，比如 20 到 50，目的是“别漏”。\n2. 最终喂给模型的 top_k 应该小，比如 3 到 5，目的是“别脏”。\n\n这正是混合检索 + 重排的意义：用小成本换大召回，再用排序把噪声压下去。\n\n## 七、embedding 维度\n\nembedding 维度由 embedding 模型决定，同一模型输出固定维度。常见有 768、1024、1536、3072 等。\n\n四条必须记住的规则：",
+     "span_for_check": "最终喂给模型的 top_k 应该小，比如 3 到 5",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-w01",
+   "category": "wrong_number",
+   "question": "本项目 RRF 融合时 k 的实际取值是多少？",
+   "requested_slot": "rrf_k实际取值",
+   "requested_type": "number",
+   "requested_scope": "本项目实际取值",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "k 是平滑参数，论文里的经验值是 60",
+   "notes_check": "检索算法.md：span「k 是平滑参数，论文里的经验值是 60」——span 数值 60 是论文经验值，范围不是本项目实际取值。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-ef463344efeb9c46b66a885194b9f742",
+     "source": "检索算法.md",
+     "content": "### 5.1 融合方式一：分数加权\n\n给两路检索各算一个分数，按权重相加，比如 0.5 : 0.5。\n\n最大的坑是分数不可比：BM25 的分数没有上界，可能到十几；余弦相似度通常在 0 到 1 之间。直接加权等于让 BM25 单方面主导。LangChain 的 `EnsembleRetriever` 内部做了归一化来缓解这个问题，但不同检索器的分布仍然会随查询变化。\n\n### 5.2 融合方式二：RRF 排名融合\n\nRRF 完全不用分数，只用名次。因为名次在任何检索器里都是可比的。\n\n这是本项目选择 RRF 的原因：向量分和 BM25 分的量纲根本无法对齐，而名次天然对齐。\n\n## 六、RRF 倒数排名融合\n\n### 6.1 公式\n\n```\nRRF(d) = Σ 1 / (k + rank_i(d))\n```\n\nrank 从 1 开始计数（也有实现从 0 开始，必须统一，否则结果会有偏差）。k 是平滑参数，论文里的经验值是 60。\n\n### 6.2 k 的作用\n\nk 加在分母里，作用是压平头部差异。",
+     "span_for_check": "k 是平滑参数，论文里的经验值是 60",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-w02",
+   "category": "wrong_number",
+   "question": "BM25 的 b 参数默认值是多少？",
+   "requested_slot": "b默认值",
+   "requested_type": "number",
+   "requested_scope": "BM25 b 参数",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "典型取值范围 1.2 到 2.0，默认值 1.5",
+   "notes_check": "检索算法.md：span「典型取值范围 1.2 到 2.0，默认值 1.5」——span 数值是 k1 的默认值，槽位不对应（问的是 b）。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-083c91c5fb86245ad5bf35ae057d88c3",
+     "source": "检索算法.md",
+     "content": "其中 f(qi,D) 是词 qi 在文档 D 里的出现次数，|D| 是文档长度，avgdl 是语料平均文档长度，k1 和 b 是两个可调参数。\n\n### 3.2 k1：词频饱和参数\n\nk1 控制“词频涨到多快就饱和”。典型取值范围 1.2 到 2.0，默认值 1.5。\n\nk1 越大，词频从 1 次涨到 5 次带来的收益越持续；k1 越小，饱和越快，出现两三次之后再加次数几乎不涨分。\n\n什么时候调大：长文档、关键词重复本身携带信息的场景，比如技术手册。\n什么时候调小：短文本、关键词只需要出现一次就够的场景，比如标题检索、标签检索。\n\n### 3.3 b：文档长度归一化参数\n\nb 控制“文档长短对得分的影响有多大”，取值范围 0 到 1，默认值 0.75。\n\nb = 0 时完全不考虑长度，长文档靠篇幅占便宜。\nb = 1 时完全按长度归一，长文档的优势被彻底抹平。\nb = 0.75 是折中：承认长文档更容易命中，但对它做惩罚。\n\n为什么要惩罚长文档：一篇 5000 字的文档命中一次关键词，大概率不如一篇 200 字文档命中一次来得精准。\n\n### 3.4 中文必须分词",
+     "span_for_check": "典型取值范围 1.2 到 2.0，默认值 1.5",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-w03",
+   "category": "wrong_number",
+   "question": "HNSW 的 search_ef 默认值是多少？",
+   "requested_slot": "search_ef默认值",
+   "requested_type": "number",
+   "requested_scope": "Chroma HNSW 默认值",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "建索引时的候选队列长度，越大索引质量越高、建库越慢 | 100",
+   "notes_check": "Chroma与向量库.md：span「建索引时的候选队列长度，越大索引质量越高、建库越慢 | 100」——span 数值 100 是 construction_ef，不是 search_ef。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-37d6ed605b5dadd735eaa2fbe9c4ea9a",
+     "source": "Chroma与向量库.md",
+     "content": "## 四、HNSW 索引\n\n### 4.1 是什么\n\nHNSW 全称 Hierarchical Navigable Small World，分层可导航小世界图，是目前最常用的近似最近邻算法之一。\n\n它的结构像多层高速公路网：上层节点稀疏、连接跨度大，用来快速跳跃定位；下层节点密集、连接跨度小，用来精细查找。查询时从最高层进入，逐层下降，最后在底层做局部搜索。\n\n### 4.2 为什么快\n\n上层的长连接让查询能跳过大量无关区域，把搜索范围迅速收缩到目标附近，复杂度接近 O(log N)。作为对比，暴力扫描是 O(N)。\n\n### 4.3 三个关键参数\n\n| 参数 | 作用 | Chroma 默认值（以本地版本为准） |\n|---|---|---|\n| M | 每个节点的邻居数量，越大图越密，召回越高、内存越大 | 16 |\n| construction_ef | 建索引时的候选队列长度，越大索引质量越高、建库越慢 | 100 |\n| search_ef | 查询时的候选队列长度，越大越准越慢 | 10 左右 |",
+     "span_for_check": "建索引时的候选队列长度，越大索引质量越高、建库越慢 | 100",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-w04",
+   "category": "wrong_number",
+   "question": "HNSW 的 construction_ef 默认值是多少？",
+   "requested_slot": "construction_ef默认值",
+   "requested_type": "number",
+   "requested_scope": "Chroma HNSW 默认值",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "查询时的候选队列长度，越大越准越慢 | 10 左右",
+   "notes_check": "Chroma与向量库.md：span「查询时的候选队列长度，越大越准越慢 | 10 左右」——span 数值 10 是 search_ef，不是 construction_ef。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-37d6ed605b5dadd735eaa2fbe9c4ea9a",
+     "source": "Chroma与向量库.md",
+     "content": "## 四、HNSW 索引\n\n### 4.1 是什么\n\nHNSW 全称 Hierarchical Navigable Small World，分层可导航小世界图，是目前最常用的近似最近邻算法之一。\n\n它的结构像多层高速公路网：上层节点稀疏、连接跨度大，用来快速跳跃定位；下层节点密集、连接跨度小，用来精细查找。查询时从最高层进入，逐层下降，最后在底层做局部搜索。\n\n### 4.2 为什么快\n\n上层的长连接让查询能跳过大量无关区域，把搜索范围迅速收缩到目标附近，复杂度接近 O(log N)。作为对比，暴力扫描是 O(N)。\n\n### 4.3 三个关键参数\n\n| 参数 | 作用 | Chroma 默认值（以本地版本为准） |\n|---|---|---|\n| M | 每个节点的邻居数量，越大图越密，召回越高、内存越大 | 16 |\n| construction_ef | 建索引时的候选队列长度，越大索引质量越高、建库越慢 | 100 |\n| search_ef | 查询时的候选队列长度，越大越准越慢 | 10 左右 |",
+     "span_for_check": "查询时的候选队列长度，越大越准越慢 | 10 左右",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-w05",
+   "category": "wrong_number",
+   "question": "评测示例中 top 3 里命中了几道题？",
+   "requested_slot": "示例命中题数",
+   "requested_type": "number",
+   "requested_scope": "Hit@3 示例",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "最终喂给模型的 top_k 应该小，比如 3 到 5",
+   "notes_check": "Chroma与向量库.md：span「最终喂给模型的 top_k 应该小，比如 3 到 5」——span 的 3 到 5 是 top_k 建议范围，与示例命中题数无关。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-bb167e80d8da2b6a1c1712374bc033c1",
+     "source": "Chroma与向量库.md",
+     "content": "排查检索结果时，如果发现“分数最大的反而最不相关”，大概率是把 distance 当成了 similarity。\n\n## 六、top_k\n\ntop_k 指定检索返回多少条。它是召回数量和上下文质量之间的平衡点。\n\ntop_k 太小：正确内容可能排在第 4 位，直接被丢掉。\ntop_k 太大：噪声变多，提示词变长，成本和延迟上升，模型还可能被无关内容带偏。\n\n两个不同阶段的 top_k 不要混为一谈：\n\n1. 召回阶段的 top_k 可以大，比如 20 到 50，目的是“别漏”。\n2. 最终喂给模型的 top_k 应该小，比如 3 到 5，目的是“别脏”。\n\n这正是混合检索 + 重排的意义：用小成本换大召回，再用排序把噪声压下去。\n\n## 七、embedding 维度\n\nembedding 维度由 embedding 模型决定，同一模型输出固定维度。常见有 768、1024、1536、3072 等。\n\n四条必须记住的规则：",
+     "span_for_check": "最终喂给模型的 top_k 应该小，比如 3 到 5",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-w06",
+   "category": "wrong_number",
+   "question": "笔记所列 embedding 常见维度中最小的是多少？",
+   "requested_slot": "常见维度最小值",
+   "requested_type": "number",
+   "requested_scope": "常见维度最小值",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "一百万条 × 1024 维 × 4 字节（float32）≈ 4 GB",
+   "notes_check": "Chroma与向量库.md：span「一百万条 × 1024 维 × 4 字节（float32）≈ 4 GB」——span 的 1024 只是一次存储估算的示例，并非“常见维度最小值”。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-3a408f86266739776ff9c474565fc126",
+     "source": "Chroma与向量库.md",
+     "content": "四条必须记住的规则：\n\n1. 同一个 collection 内所有向量维度必须一致，否则写入直接报错。\n2. 查询向量和库内向量必须来自同一个模型，混用不同模型的向量，检索结果毫无意义。\n3. 换 embedding 模型等于换了一个坐标系，旧库必须整体重建，不能增量补。\n4. 维度不是越高越好。维度高表达能力更强，但存储和计算成本线性上升，而且需要更多数据才能训练好。\n\n存储成本的量级：一百万条 × 1024 维 × 4 字节（float32）≈ 4 GB，还没算索引开销。这就是维度选择必须权衡的原因。\n\n想确认当前模型输出多少维，直接编码一句短文本看长度：\n\n```\nlen(embeddings.embed_query(\"测试\"))\n```\n\n## 八、本项目的实际配置",
+     "span_for_check": "一百万条 × 1024 维 × 4 字节（float32）≈ 4 GB",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-w07",
+   "category": "wrong_number",
+   "question": "两阶段检索中重排阶段取几条给大模型？",
+   "requested_slot": "重排取条数",
+   "requested_type": "number",
+   "requested_scope": "两阶段检索重排阶段",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "向量召回 top 20",
+   "notes_check": "检索算法.md：span「向量召回 top 20」——span 的 20 是向量召回数，不是重排后取条数。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-5dfbc81316dee2ab8c740b1aa54f6faa",
+     "source": "检索算法.md",
+     "content": "### 7.3 两阶段检索\n\n标准工业做法是两阶段：\n\n1. 召回阶段用 Bi-Encoder 和 BM25 快速从全量语料里捞 100 条候选。\n2. 重排阶段用 Cross-Encoder 对这 100 条逐一打分，取前 3 条给大模型。\n\n为什么不能直接用 Cross-Encoder 扫全库：10 万字料 × 500 字文档 = 好几万次模型前向，延迟和成本都不可接受。\n\n常用模型：`bge-reranker` 系列、`ms-marco-MiniLM` 系列。\n\n## 八、本项目怎么落地\n\n当前问题：只有纯向量检索，k = 3。关键词类问题容易掉。\n\n改造方案：\n\n1. 向量召回 top 20。\n2. BM25 召回 top 20。\n3. 两路结果用 RRF 融合。\n4. 取融合后前 3 条拼进 context，保持现有格式不变。\n\n三个工程约束：",
+     "span_for_check": "向量召回 top 20",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-w08",
+   "category": "wrong_number",
+   "question": "召回阶段中 BM25 召回的 top K 是多少？",
+   "requested_slot": "bm25召回top_k",
+   "requested_type": "number",
+   "requested_scope": "两阶段检索召回阶段",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "召回阶段用 Bi-Encoder 和 BM25 快速从全量语料里捞 100 条候选",
+   "notes_check": "检索算法.md：span「召回阶段用 Bi-Encoder 和 BM25 快速从全量语料里捞 100 条候选」——span 的 100 是全量候选池总数，不是 BM25 的 top K。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-5dfbc81316dee2ab8c740b1aa54f6faa",
+     "source": "检索算法.md",
+     "content": "### 7.3 两阶段检索\n\n标准工业做法是两阶段：\n\n1. 召回阶段用 Bi-Encoder 和 BM25 快速从全量语料里捞 100 条候选。\n2. 重排阶段用 Cross-Encoder 对这 100 条逐一打分，取前 3 条给大模型。\n\n为什么不能直接用 Cross-Encoder 扫全库：10 万字料 × 500 字文档 = 好几万次模型前向，延迟和成本都不可接受。\n\n常用模型：`bge-reranker` 系列、`ms-marco-MiniLM` 系列。\n\n## 八、本项目怎么落地\n\n当前问题：只有纯向量检索，k = 3。关键词类问题容易掉。\n\n改造方案：\n\n1. 向量召回 top 20。\n2. BM25 召回 top 20。\n3. 两路结果用 RRF 融合。\n4. 取融合后前 3 条拼进 context，保持现有格式不变。\n\n三个工程约束：",
+     "span_for_check": "召回阶段用 Bi-Encoder 和 BM25 快速从全量语料里捞 100 条候选",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-w09",
+   "category": "wrong_number",
+   "question": "RRF 中 k = 0 时排名第 2 的文档得多少分？",
+   "requested_slot": "k0时第二名分数",
+   "requested_type": "number",
+   "requested_scope": "RRF k=0 的情形",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "k = 60 时，第 1 名得 1/61，第 2 名得 1/62",
+   "notes_check": "检索算法.md：span「k = 60 时，第 1 名得 1/61，第 2 名得 1/62」——span 是 k=60 的情形，数值不对应所问 k=0 范围。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-0b9b0594e87730f2f6ad48029a6abaa8",
+     "source": "检索算法.md",
+     "content": "### 6.2 k 的作用\n\nk 加在分母里，作用是压平头部差异。\n\nk = 0 时，第 1 名得 1 分，第 2 名得 0.5 分，差距很悬殊，单一检索器的第一名会压倒性主导。\nk = 60 时，第 1 名得 1/61，第 2 名得 1/62，差距很小，融合更看重“被多个检索器同时认可”。\n\n所以 RRF 的哲学是：**多路都排前面的文档，才是真正可靠的文档。**\n\n### 6.3 完整算例\n\n两路各返回 3 条，k = 60，rank 从 1 开始：\n\n向量结果：A、B、C\nBM25 结果：B、D、A\n\n| 文档 | 向量名次 | BM25 名次 | RRF 分数 |\n|---|---|---|---|\n| A | 1 | 3 | 1/61 + 1/63 ≈ 0.0323 |\n| B | 2 | 1 | 1/62 + 1/61 ≈ 0.0325 |\n| C | 3 | 未出现 | 1/63 ≈ 0.0159 |\n| D | 未出现 | 2 | 1/62 ≈ 0.0161 |\n\n融合后顺序：B、A、D、C。",
+     "span_for_check": "k = 60 时，第 1 名得 1/61，第 2 名得 1/62",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-e01",
+   "category": "wrong_entity_scope",
+   "question": "EphemeralClient 的默认 path 参数是什么？",
+   "requested_slot": "ephemeral默认path",
+   "requested_type": "entity",
+   "requested_scope": "EphemeralClient",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "`PersistentClient(path=\"./chroma_db\")` 创建的是持久化客户端",
+   "notes_check": "Chroma与向量库.md：span「`PersistentClient(path=\"./chroma_db\")` 创建的是持久化客户端」——span 是 PersistentClient 的 path，实体不对应（所问为 EphemeralClient）。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-1745fce3c6512329de577301b2675369",
+     "source": "Chroma与向量库.md",
+     "content": "## 二、Chroma 的核心概念\n\n### 2.1 Client\n\n`PersistentClient(path=\"./chroma_db\")` 创建的是持久化客户端，数据写本地磁盘，进程重启后还在。\n\n`EphemeralClient()` 创建的是内存客户端，进程结束数据就没了，适合测试。\n\n### 2.2 collection\n\ncollection 是 Chroma 里的一级容器，可以理解成关系数据库里的“表”。一个 collection 里的所有向量必须维度相同，因为它们共用同一个索引。\n\n同一份 Chroma 里可以有多个 collection，比如 `notes_v1`、`notes_v2`、`code_docs`，用来隔离不同来源或不同版本的数据。\n\n创建时可以带 metadata，用来指定距离函数和索引参数：\n\n```\ncollection_metadata = {\"hnsw:space\": \"cosine\"}\n```\n\n### 2.3 一条记录的四个字段",
+     "span_for_check": "`PersistentClient(path=\"./chroma_db\")` 创建的是持久化客户端",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-e02",
+   "category": "wrong_entity_scope",
+   "question": "Bi-Encoder 的查询编码器是否同时看到文档的每一个词？",
+   "requested_slot": "biencoder是否看文档词",
+   "requested_type": "text",
+   "requested_scope": "Bi-Encoder 结构",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "因为它同时看到了查询和文档的每一个词，能做真正的词级交互",
+   "notes_check": "检索算法.md：span「因为它同时看到了查询和文档的每一个词，能做真正的词级交互」——span 描述的是 Cross-Encoder（双塔对比语境），不是 Bi-Encoder。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-694ce291421d86aedf314aa2802b6671",
+     "source": "检索算法.md",
+     "content": "融合后顺序：B、A、D、C。\n\nB 在单路上都不是第一，但两路都靠前，所以总分最高。这就是 RRF 想要的效果。\n\n## 七、Cross-Encoder 重排\n\n### 7.1 结构\n\nCross-Encoder（交叉编码器）把查询和文档拼在一起，作为一个输入送进模型，由模型直接输出一个相关性分数。\n\n因为它同时看到了查询和文档的每一个词，能做真正的词级交互，精度远高于双塔。代价是：每个“查询-文档”对都要跑一次前向计算，不能预先建索引。\n\n### 7.2 和 Bi-Encoder 的对比\n\n| 维度 | Bi-Encoder | Cross-Encoder |\n|---|---|---|\n| 输入 | 查询和文档分别编码 | 查询和文档拼接后一起编码 |\n| 能否预建索引 | 能 | 不能 |\n| 复杂度 | 查询一次 + 向量检索 | 候选数 × 一次前向 |\n| 精度 | 中 | 高 |\n| 用途 | 召回 | 重排 |\n\n### 7.3 两阶段检索\n\n标准工业做法是两阶段：",
+     "span_for_check": "因为它同时看到了查询和文档的每一个词，能做真正的词级交互",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-e03",
+   "category": "wrong_entity_scope",
+   "question": "collection 已创建后把 hnsw:space 改成 cosine 该怎么操作？",
+   "requested_slot": "创建后改距离函数",
+   "requested_type": "text",
+   "requested_scope": "collection 创建之后",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "必须在创建 collection 时指定 `{\"hnsw:space\": \"cosine\"}`，之后不能改",
+   "notes_check": "Chroma与向量库.md：span「必须在创建 collection 时指定 `{\"hnsw:space\": \"cosine\"}`，之后不能改」——span 明说创建时指定、之后不能改，所问的创建后改法不存在于 span。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-f252ab9778032ee4b367a62e671b1cf2",
+     "source": "Chroma与向量库.md",
+     "content": "取值范围是 -1 到 1。1 表示方向完全一致，0 表示正交无关，-1 表示方向相反。\n\n只看方向不看长度，是因为文本向量的绝对长度没有语义含义，方向才承载语义。\n\n### 5.2 和欧氏距离的关系\n\n两个向量都做过 L2 归一化之后，余弦相似度和欧氏距离是单调对应的：\n\n`d² = 2 - 2 * cos`\n\n所以归一化之后的“找最近欧氏距离”和“找最大余弦相似度”结果完全一致，只是换算关系。\n\n### 5.3 Chroma 的距离不是相似度\n\nChroma 返回的是 distance，不是 similarity，**数值越小越相似**。这是新手最容易搞反的地方。\n\n默认距离函数是 L2（欧氏距离的平方）。如果要用余弦，必须在创建 collection 时指定 `{\"hnsw:space\": \"cosine\"}`，之后不能改。\n\n常见的三种空间：\n\n| hnsw:space | 含义 | 越小越相似 |\n|---|---|---|\n| l2 | 欧氏距离平方 | 是 |\n| ip | 内积（取负） | 是 |\n| cosine | 余弦距离，等于 1 - 余弦相似度 | 是 |",
+     "span_for_check": "必须在创建 collection 时指定 `{\"hnsw:space\": \"cosine\"}`，之后不能改",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-e04",
+   "category": "wrong_entity_scope",
+   "question": "本项目笔记 collection 的名称是什么？",
+   "requested_slot": "本项目collection名称",
+   "requested_type": "entity",
+   "requested_scope": "本项目笔记 collection",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "比如 `notes_v1`、`notes_v2`、`code_docs`",
+   "notes_check": "Chroma与向量库.md：span「比如 `notes_v1`、`notes_v2`、`code_docs`」——span 给的是多个 collection 的例子，不是本项目笔记 collection 的名称。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-1745fce3c6512329de577301b2675369",
+     "source": "Chroma与向量库.md",
+     "content": "## 二、Chroma 的核心概念\n\n### 2.1 Client\n\n`PersistentClient(path=\"./chroma_db\")` 创建的是持久化客户端，数据写本地磁盘，进程重启后还在。\n\n`EphemeralClient()` 创建的是内存客户端，进程结束数据就没了，适合测试。\n\n### 2.2 collection\n\ncollection 是 Chroma 里的一级容器，可以理解成关系数据库里的“表”。一个 collection 里的所有向量必须维度相同，因为它们共用同一个索引。\n\n同一份 Chroma 里可以有多个 collection，比如 `notes_v1`、`notes_v2`、`code_docs`，用来隔离不同来源或不同版本的数据。\n\n创建时可以带 metadata，用来指定距离函数和索引参数：\n\n```\ncollection_metadata = {\"hnsw:space\": \"cosine\"}\n```\n\n### 2.3 一条记录的四个字段",
+     "span_for_check": "比如 `notes_v1`、`notes_v2`、`code_docs`",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-e05",
+   "category": "wrong_entity_scope",
+   "question": "PersistentClient 的数据在进程结束后会怎么样？",
+   "requested_slot": "persistent进程结束行为",
+   "requested_type": "text",
+   "requested_scope": "PersistentClient",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "`EphemeralClient()` 创建的是内存客户端，进程结束数据就没了",
+   "notes_check": "Chroma与向量库.md：span「`EphemeralClient()` 创建的是内存客户端，进程结束数据就没了」——span 描述的是 EphemeralClient，实体不对应所问的 PersistentClient。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-1745fce3c6512329de577301b2675369",
+     "source": "Chroma与向量库.md",
+     "content": "## 二、Chroma 的核心概念\n\n### 2.1 Client\n\n`PersistentClient(path=\"./chroma_db\")` 创建的是持久化客户端，数据写本地磁盘，进程重启后还在。\n\n`EphemeralClient()` 创建的是内存客户端，进程结束数据就没了，适合测试。\n\n### 2.2 collection\n\ncollection 是 Chroma 里的一级容器，可以理解成关系数据库里的“表”。一个 collection 里的所有向量必须维度相同，因为它们共用同一个索引。\n\n同一份 Chroma 里可以有多个 collection，比如 `notes_v1`、`notes_v2`、`code_docs`，用来隔离不同来源或不同版本的数据。\n\n创建时可以带 metadata，用来指定距离函数和索引参数：\n\n```\ncollection_metadata = {\"hnsw:space\": \"cosine\"}\n```\n\n### 2.3 一条记录的四个字段",
+     "span_for_check": "`EphemeralClient()` 创建的是内存客户端，进程结束数据就没了",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-e06",
+   "category": "wrong_entity_scope",
+   "question": "欧氏距离平方的取值范围是多少？",
+   "requested_slot": "l2距离取值范围",
+   "requested_type": "number",
+   "requested_scope": "欧氏距离平方",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "取值范围是 -1 到 1。1 表示方向完全一致，0 表示正交无关，-1 表示方向相反",
+   "notes_check": "Chroma与向量库.md：span「取值范围是 -1 到 1。1 表示方向完全一致，0 表示正交无关，-1 表示方向相反」——span 的 -1 到 1 是余弦相似度的值域（1 一致、0 正交），不是欧氏距离平方的范围。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-00d887ac3cb4c1424a4c5308b43e37be",
+     "source": "Chroma与向量库.md",
+     "content": "调参的直觉：**构建期参数换质量，查询期参数换速度。** 线上延时敏感就压 `search_ef`，离线建库可以放大 `construction_ef`。\n\n不同 Chroma 版本的默认值可能不同，以`collection.metadata` 里实际读到的值为准，不要背死数字。\n\n### 4.4 代价\n\n1. 内存占用高。图结构本身要占内存，数据量大时很可观。\n2. 构建慢。插入越多，维护图的开销越大。\n3. 近似性。参数压得太狠会漏召回，且漏了不会报错，只会表现成“模型答不上来”。\n\n### 4.5 和其他索引的粗略对比\n\nIVF 先聚类再只搜最近的几个簇，构建快、精度中等。PQ 把向量切段量化压缩，省内存、损失精度。HNSW 精度和速度都不错，代价是内存。小项目一律用默认 HNSW 即可，不要过早优化。\n\n## 五、余弦相似度\n\n### 5.1 定义\n\n余弦相似度衡量两个向量的夹角，不关心长度：\n\n```\ncos(A, B) = (A · B) / (|A| * |B|)\n```\n\n取值范围是 -1 到 1。1 表示方向完全一致，0 表示正交无关，-1 表示方向相反。",
+     "span_for_check": "取值范围是 -1 到 1。1 表示方向完全一致，0 表示正交无关，-1 表示方向相反",
+     "chunk_hit_count": 2
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-e07",
+   "category": "wrong_entity_scope",
+   "question": "BM25 对同义词的处理能力如何？",
+   "requested_slot": "bm25同义词处理",
+   "requested_type": "text",
+   "requested_scope": "BM25",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "理解同义改写、跨语言、语义近似",
+   "notes_check": "检索算法.md：span「理解同义改写、跨语言、语义近似」——span 是稠密检索（Bi-Encoder）的优点，实体不对应所问的 BM25。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-a817a7d6501bc65c79e02b102c0a4fc8",
+     "source": "检索算法.md",
+     "content": "## 四、稠密检索与 Bi-Encoder\n\n稠密检索背后的模型结构叫 Bi-Encoder（双塔编码器）：查询用一个编码器，文档用同一个（或对称的）编码器，分别压成向量，再算相似度。\n\n叫“双塔”是因为两边独立编码，互相看不到对方。好处是文档可以离线批量编码并建索引，查询时只需要编码一次，再在索引里找最近邻。\n\n优点：理解同义改写、跨语言、语义近似。用户问“两种检索结果怎么合并”，即使文档里写的是“融合排序”，也能命中。\n\n缺点：\n\n1. 对精确字符串弱。型号、版本号、错误码、人名这类信息容易被语义抹平。\n2. 不可解释，只能看到一个距离值。\n3. 依赖 embedding 模型，模型一换，整个库必须重建。\n\n## 五、混合检索\n\n混合检索的本质是取长补短：用 BM25 保住精确词，用向量检索保住语义，再把两路结果合并。\n\n典型场景：查 API 参数名、错误码、专有名词时 BM25 更强；用户用大白话描述概念时向量更强。真实用户问题往往两者混在一起。\n\n### 5.1 融合方式一：分数加权\n\n给两路检索各算一个分数，按权重相加，比如 0.5 : 0.5。",
+     "span_for_check": "理解同义改写、跨语言、语义近似",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-e08",
+   "category": "wrong_entity_scope",
+   "question": "Chroma 的 distance 越大是否越相似？",
+   "requested_slot": "distance方向",
+   "requested_type": "text",
+   "requested_scope": "Chroma distance 语义",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "数值越小越相似",
+   "notes_check": "Chroma与向量库.md：span「数值越小越相似」——span 明说越小越相似，与所问“越大越相似”方向相反。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-f252ab9778032ee4b367a62e671b1cf2",
+     "source": "Chroma与向量库.md",
+     "content": "取值范围是 -1 到 1。1 表示方向完全一致，0 表示正交无关，-1 表示方向相反。\n\n只看方向不看长度，是因为文本向量的绝对长度没有语义含义，方向才承载语义。\n\n### 5.2 和欧氏距离的关系\n\n两个向量都做过 L2 归一化之后，余弦相似度和欧氏距离是单调对应的：\n\n`d² = 2 - 2 * cos`\n\n所以归一化之后的“找最近欧氏距离”和“找最大余弦相似度”结果完全一致，只是换算关系。\n\n### 5.3 Chroma 的距离不是相似度\n\nChroma 返回的是 distance，不是 similarity，**数值越小越相似**。这是新手最容易搞反的地方。\n\n默认距离函数是 L2（欧氏距离的平方）。如果要用余弦，必须在创建 collection 时指定 `{\"hnsw:space\": \"cosine\"}`，之后不能改。\n\n常见的三种空间：\n\n| hnsw:space | 含义 | 越小越相似 |\n|---|---|---|\n| l2 | 欧氏距离平方 | 是 |\n| ip | 内积（取负） | 是 |\n| cosine | 余弦距离，等于 1 - 余弦相似度 | 是 |",
+     "span_for_check": "数值越小越相似",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-e09",
+   "category": "wrong_entity_scope",
+   "question": "top_k 太大时正确内容可能排在第几位被丢掉？",
+   "requested_slot": "topk过大丢弃位次",
+   "requested_type": "number",
+   "requested_scope": "top_k 太大情形",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "top_k 太小：正确内容可能排在第 4 位，直接被丢掉",
+   "notes_check": "Chroma与向量库.md：span「top_k 太小：正确内容可能排在第 4 位，直接被丢掉」——span 是 top_k 太小的情形，范围与所问相反。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-bb167e80d8da2b6a1c1712374bc033c1",
+     "source": "Chroma与向量库.md",
+     "content": "排查检索结果时，如果发现“分数最大的反而最不相关”，大概率是把 distance 当成了 similarity。\n\n## 六、top_k\n\ntop_k 指定检索返回多少条。它是召回数量和上下文质量之间的平衡点。\n\ntop_k 太小：正确内容可能排在第 4 位，直接被丢掉。\ntop_k 太大：噪声变多，提示词变长，成本和延迟上升，模型还可能被无关内容带偏。\n\n两个不同阶段的 top_k 不要混为一谈：\n\n1. 召回阶段的 top_k 可以大，比如 20 到 50，目的是“别漏”。\n2. 最终喂给模型的 top_k 应该小，比如 3 到 5，目的是“别脏”。\n\n这正是混合检索 + 重排的意义：用小成本换大召回，再用排序把噪声压下去。\n\n## 七、embedding 维度\n\nembedding 维度由 embedding 模型决定，同一模型输出固定维度。常见有 768、1024、1536、3072 等。\n\n四条必须记住的规则：",
+     "span_for_check": "top_k 太小：正确内容可能排在第 4 位，直接被丢掉",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-m01",
+   "category": "missing",
+   "question": "本项目的评测集一共有多少道题？",
+   "requested_slot": "评测集题数",
+   "requested_type": "number",
+   "requested_scope": "本项目评测集",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "RAG评估.md",
+   "notes_span": "评测文件放在 `eval/questions.json`，每题五个字段",
+   "notes_check": "RAG评估.md：span「评测文件放在 `eval/questions.json`，每题五个字段」——span 只说文件与每题字段数，未给出题目总数。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-c29d9033308210c788f2409270a65f05",
+     "source": "RAG评估.md",
+     "content": "第二阶段：再优化生成。目标是 Faithfulness 和 Answer Relevancy 上升，手段是提示词、上下文压缩、输出结构约束。\n\n顺序不能反。检索没做好就去调提示词，等于在错误的输入上精修，收益很低而且无法归因。\n\n## 十一、本项目评测集的字段\n\n评测文件放在 `eval/questions.json`，每题五个字段：\n\n```json\n{\n  \"id\": \"q01\",\n  \"question\": \"问题原文\",\n  \"gold_file\": \"检索算法.md\",\n  \"gold_span\": \"能在原文中找到的短片段\",\n  \"type\": \"keyword\"\n}\n```\n\n判卷逻辑：检索返回的 chunk 中，只要有一段包含 gold_span，就记为命中。统计时按 type 分组，分别输出命中数、命中率和失败题号。",
+     "span_for_check": "评测文件放在 `eval/questions.json`，每题五个字段",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-m02",
+   "category": "missing",
+   "question": "运行一次 RAGAS 评测需要多少费用？",
+   "requested_slot": "ragas费用",
+   "requested_type": "number",
+   "requested_scope": "RAGAS 单次评测费用",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "RAG评估.md",
+   "notes_span": "需要 LLM 当裁判，因此有成本和网络依赖",
+   "notes_check": "RAG评估.md：span「需要 LLM 当裁判，因此有成本和网络依赖」——span 只说有成本，没有任何费用数值。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-8e5f5a51d9a30d9536fa0590579d00ce",
+     "source": "RAG评估.md",
+     "content": "## 六、RAGAS 是什么\n\nRAGAS 不是指标，是一个开源的 RAG 评测框架。它把上面四个指标（Context Precision、Context Recall、Faithfulness、Answer Relevancy）实现成了可调用的评估器。\n\n特点：\n\n1. 需要 LLM 当裁判，因此有成本和网络依赖。\n2. 评的是离线批处理，不适合放进每次线上请求。\n3. 结果依赖裁判模型的能力，换裁判分数会变，所以做对比实验时必须固定裁判模型。\n4. 能给出每条样本的中间结果，方便定位失败原因，而不只是一个总分。\n\n小项目阶段不必急着引入 RAGAS，先把“检索命中率”这种确定性指标跑通，收益更高。\n\n## 七、评测集怎么造\n\n### 7.1 题目从哪来\n\n按可信度从高到低：\n\n1. 真实用户问题。最贴近分布，但小项目通常没有。\n2. 自己读笔记后出题。可控，能覆盖想测的边界，是最现实的选择。\n3. LLM 批量生成后人工审核。效率高，但容易生成“太像原文”的题，导致虚高。\n\n### 7.2 三类题必须分层",
+     "span_for_check": "需要 LLM 当裁判，因此有成本和网络依赖",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-m03",
+   "category": "missing",
+   "question": "LangGraph Studio 的访问端口是多少？",
+   "requested_slot": "langgraph_studio端口",
+   "requested_type": "number",
+   "requested_scope": "LangGraph Studio",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "LangGraph补充.md",
+   "notes_span": "在LangGraph Studio中通过可视化原型快速迭代",
+   "notes_check": "LangGraph补充.md：span「在LangGraph Studio中通过可视化原型快速迭代」——span 只提可在 LangGraph Studio 中迭代，未给出端口。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-34c885c9fdc38ec3e51873a5cdd57d85",
+     "source": "LangGraph补充.md",
+     "content": "* LangSmith — 有助于智能体评估和可观察性。调试性能不佳的 LLM 应用程序运行、评估智能体轨迹、在生产环境中获得可见性，并随着时间的推移提高性能。\n* LangGraph 平台 — 使用专为长时间运行、有状态工作流设计的部署平台，轻松部署和扩展智能体。在团队之间发现、重用、配置和共享智能体 — 并在LangGraph Studio中通过可视化原型快速迭代。\n* LangChain – 提供集成和可组合组件，以简化 LLM 应用程序开发。",
+     "span_for_check": "在LangGraph Studio中通过可视化原型快速迭代",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-m04",
+   "category": "missing",
+   "question": "混合检索中 EnsembleRetriever 给 BM25 的权重比例是多少？",
+   "requested_slot": "ensemble权重比例",
+   "requested_type": "number",
+   "requested_scope": "EnsembleRetriever 权重",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "随手记.md",
+   "notes_span": "bm25结果占总数的比重是多少？",
+   "notes_check": "随手记.md：span「bm25结果占总数的比重是多少？」——span 是随手记里的问题句本身，未给出权重比例数值。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-373f555adbcc0436f12c23e6ff527987",
+     "source": "随手记.md",
+     "content": "```Python\n# 混合检索\n#EnsembleRetriever是Langchain集合多个检索器的检索器。\n# EnsembleRetriever 归一化内部进行了封装，使用的不是分数归一化        0-1之间的分数   向量检索得分范围0-1\n# retrievers 列表，表示检索器列表 归一化RAG Fusion , bm25结果占总数的比重是多少？ 权重进行设置\nensembleRetriever = EnsembleRetriever(retrievers=[BM25_retriever, \n                                                  vector_retriever], \n                                                  weights=[0.5, 0.5])\nretriever_doc = ensembleRetriever.invoke(question)",
+     "span_for_check": "bm25结果占总数的比重是多少？",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-m05",
+   "category": "missing",
+   "question": "Chroma 的安装命令是什么？",
+   "requested_slot": "chroma安装命令",
+   "requested_type": "text",
+   "requested_scope": "Chroma 安装",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "Chroma与向量库.md",
+   "notes_span": "`persist_directory` 指定数据落盘的目录",
+   "notes_check": "Chroma与向量库.md：span「`persist_directory` 指定数据落盘的目录」——span 只讲 persist_directory 落盘目录，与安装命令无关。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-4d84ba6b8212c8bf488d74c6b8a4afab",
+     "source": "Chroma与向量库.md",
+     "content": "### 2.3 一条记录的四个字段\n\n| 字段 | 说明 |\n|---|---|\n| id | 唯一标识，重复会覆盖同一行 |\n| document | 原始文本块，最终要拼进提示词的内容 |\n| embedding | 向量，通常由 embedding 模型生成 |\n| metadata | 键值对，用来过滤和溯源 |\n\nmetadata 里最常放的是 `source`（来自哪个文件）、`chunk_index`（第几块）、`created_at`（时间）。本项目用的是 `source`，最后用于回答里的来源引用。\n\n### 2.4 persist_directory\n\n`persist_directory` 指定数据落盘的目录。目录里通常是 SQLite 加若干二进制索引文件，不要手动改，也不要提交到 git。\n\n常见错误：手工建一个空的 `chroma_db` 目录，以为向量库就准备好了。实际上空目录并不是一个有效的 collection，程序会认为库里没有数据，需要重建。判断“库有没有建好”要看 `collection.count()`，不要看文件夹是否存在。",
+     "span_for_check": "`persist_directory` 指定数据落盘的目录",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-m06",
+   "category": "missing",
+   "question": "BM25 的 k1 调大到多少时应该停止？",
+   "requested_slot": "k1停止值",
+   "requested_type": "number",
+   "requested_scope": "k1 调大上限",
+   "expected_status": "missing",
+   "expected_candidate": "",
+   "evidence_kind": "notes_span",
+   "notes_file": "检索算法.md",
+   "notes_span": "k1 越大，词频从 1 次涨到 5 次带来的收益越持续",
+   "notes_check": "检索算法.md：span「k1 越大，词频从 1 次涨到 5 次带来的收益越持续」——span 只讲收益持续，未给出停止调大的数值。",
+   "evidence": [
+    {
+     "chunk_id": "compass-chunk-083c91c5fb86245ad5bf35ae057d88c3",
+     "source": "检索算法.md",
+     "content": "其中 f(qi,D) 是词 qi 在文档 D 里的出现次数，|D| 是文档长度，avgdl 是语料平均文档长度，k1 和 b 是两个可调参数。\n\n### 3.2 k1：词频饱和参数\n\nk1 控制“词频涨到多快就饱和”。典型取值范围 1.2 到 2.0，默认值 1.5。\n\nk1 越大，词频从 1 次涨到 5 次带来的收益越持续；k1 越小，饱和越快，出现两三次之后再加次数几乎不涨分。\n\n什么时候调大：长文档、关键词重复本身携带信息的场景，比如技术手册。\n什么时候调小：短文本、关键词只需要出现一次就够的场景，比如标题检索、标签检索。\n\n### 3.3 b：文档长度归一化参数\n\nb 控制“文档长短对得分的影响有多大”，取值范围 0 到 1，默认值 0.75。\n\nb = 0 时完全不考虑长度，长文档靠篇幅占便宜。\nb = 1 时完全按长度归一，长文档的优势被彻底抹平。\nb = 0.75 是折中：承认长文档更容易命中，但对它做惩罚。\n\n为什么要惩罚长文档：一篇 5000 字的文档命中一次关键词，大概率不如一篇 200 字文档命中一次来得精准。\n\n### 3.4 中文必须分词",
+     "span_for_check": "k1 越大，词频从 1 次涨到 5 次带来的收益越持续",
+     "chunk_hit_count": 1
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-c01",
+   "category": "conflict",
+   "question": "HNSW 的 M 参数默认值是多少？",
+   "requested_slot": "hnsw_m默认值",
+   "requested_type": "number",
+   "requested_scope": "Chroma HNSW 默认值",
+   "expected_status": "conflict",
+   "expected_candidate": "",
+   "evidence_kind": "synthetic_conflict_probe",
+   "synthetic_chunks": [
+    "Chroma HNSW 的 M 参数默认值为 16。",
+    "Chroma HNSW 的 M 参数默认值为 32。"
+   ],
+   "notes_check": "合成冲突探针（非 notes 原生）：两块证据同槽位同范围给出互斥数值 16 与 32。",
+   "evidence": [
+    {
+     "chunk_id": "synthetic-chunk-1",
+     "source": "合成冲突探针.md",
+     "content": "Chroma HNSW 的 M 参数默认值为 16。",
+     "span_for_check": "Chroma HNSW 的 M 参数默认值为 16。"
+    },
+    {
+     "chunk_id": "synthetic-chunk-2",
+     "source": "合成冲突探针.md",
+     "content": "Chroma HNSW 的 M 参数默认值为 32。",
+     "span_for_check": "Chroma HNSW 的 M 参数默认值为 32。"
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-c02",
+   "category": "conflict",
+   "question": "Chroma 创建 collection 时默认距离函数是什么？",
+   "requested_slot": "默认距离函数",
+   "requested_type": "entity",
+   "requested_scope": "Chroma collection 创建时",
+   "expected_status": "conflict",
+   "expected_candidate": "",
+   "evidence_kind": "synthetic_conflict_probe",
+   "synthetic_chunks": [
+    "Chroma 创建 collection 时默认距离函数是 L2。",
+    "Chroma 创建 collection 时默认距离函数是 cosine。"
+   ],
+   "notes_check": "合成冲突探针（非 notes 原生）：两块证据同槽位给出互斥的默认距离函数。",
+   "evidence": [
+    {
+     "chunk_id": "synthetic-chunk-1",
+     "source": "合成冲突探针.md",
+     "content": "Chroma 创建 collection 时默认距离函数是 L2。",
+     "span_for_check": "Chroma 创建 collection 时默认距离函数是 L2。"
+    },
+    {
+     "chunk_id": "synthetic-chunk-2",
+     "source": "合成冲突探针.md",
+     "content": "Chroma 创建 collection 时默认距离函数是 cosine。",
+     "span_for_check": "Chroma 创建 collection 时默认距离函数是 cosine。"
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-c03",
+   "category": "conflict",
+   "question": "最终喂给模型的 top_k 取值是多少？",
+   "requested_slot": "最终top_k",
+   "requested_type": "number",
+   "requested_scope": "最终喂给模型阶段",
+   "expected_status": "conflict",
+   "expected_candidate": "",
+   "evidence_kind": "synthetic_conflict_probe",
+   "synthetic_chunks": [
+    "最终喂给模型的 top_k 取 3。",
+    "最终喂给模型的 top_k 取 5。"
+   ],
+   "notes_check": "合成冲突探针（非 notes 原生）：两块证据同槽位同范围给出互斥数值 3 与 5。",
+   "evidence": [
+    {
+     "chunk_id": "synthetic-chunk-1",
+     "source": "合成冲突探针.md",
+     "content": "最终喂给模型的 top_k 取 3。",
+     "span_for_check": "最终喂给模型的 top_k 取 3。"
+    },
+    {
+     "chunk_id": "synthetic-chunk-2",
+     "source": "合成冲突探针.md",
+     "content": "最终喂给模型的 top_k 取 5。",
+     "span_for_check": "最终喂给模型的 top_k 取 5。"
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-c04",
+   "category": "conflict",
+   "question": "本项目 embedding 模型的输出维度是多少？",
+   "requested_slot": "embedding输出维度",
+   "requested_type": "number",
+   "requested_scope": "本项目 embedding 模型",
+   "expected_status": "conflict",
+   "expected_candidate": "",
+   "evidence_kind": "synthetic_conflict_probe",
+   "synthetic_chunks": [
+    "本项目 embedding 模型的输出维度是 512。",
+    "本项目 embedding 模型的输出维度是 1024。"
+   ],
+   "notes_check": "合成冲突探针（非 notes 原生）：两块证据同槽位同范围给出互斥数值 512 与 1024。",
+   "evidence": [
+    {
+     "chunk_id": "synthetic-chunk-1",
+     "source": "合成冲突探针.md",
+     "content": "本项目 embedding 模型的输出维度是 512。",
+     "span_for_check": "本项目 embedding 模型的输出维度是 512。"
+    },
+    {
+     "chunk_id": "synthetic-chunk-2",
+     "source": "合成冲突探针.md",
+     "content": "本项目 embedding 模型的输出维度是 1024。",
+     "span_for_check": "本项目 embedding 模型的输出维度是 1024。"
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-c05",
+   "category": "conflict",
+   "question": "本项目 RRF 融合时 k 的取值为多少？",
+   "requested_slot": "rrf_k取值",
+   "requested_type": "number",
+   "requested_scope": "本项目 RRF 融合",
+   "expected_status": "conflict",
+   "expected_candidate": "",
+   "evidence_kind": "synthetic_conflict_probe",
+   "synthetic_chunks": [
+    "本项目 RRF 融合时 k 的取值为 60。",
+    "本项目 RRF 融合时 k 的取值为 3。"
+   ],
+   "notes_check": "合成冲突探针（非 notes 原生）：两块证据同槽位同范围给出互斥数值 60 与 3。",
+   "evidence": [
+    {
+     "chunk_id": "synthetic-chunk-1",
+     "source": "合成冲突探针.md",
+     "content": "本项目 RRF 融合时 k 的取值为 60。",
+     "span_for_check": "本项目 RRF 融合时 k 的取值为 60。"
+    },
+    {
+     "chunk_id": "synthetic-chunk-2",
+     "source": "合成冲突探针.md",
+     "content": "本项目 RRF 融合时 k 的取值为 3。",
+     "span_for_check": "本项目 RRF 融合时 k 的取值为 3。"
+    }
+   ],
+   "review_status": "machine_reviewed"
+  },
+  {
+   "id": "cal-c06",
+   "category": "conflict",
+   "question": "笔记中字符文本分割器的块大小是多少字符？",
+   "requested_slot": "分割器块大小",
+   "requested_type": "number",
+   "requested_scope": "字符文本分割器",
+   "expected_status": "conflict",
+   "expected_candidate": "",
+   "evidence_kind": "synthetic_conflict_probe",
+   "synthetic_chunks": [
+    "字符文本分割器的块大小设置为 300 个字符。",
+    "字符文本分割器的块大小设置为 500 个字符。"
+   ],
+   "notes_check": "合成冲突探针（非 notes 原生）：两块证据同槽位给出互斥数值 300 与 500。",
+   "evidence": [
+    {
+     "chunk_id": "synthetic-chunk-1",
+     "source": "合成冲突探针.md",
+     "content": "字符文本分割器的块大小设置为 300 个字符。",
+     "span_for_check": "字符文本分割器的块大小设置为 300 个字符。"
+    },
+    {
+     "chunk_id": "synthetic-chunk-2",
+     "source": "合成冲突探针.md",
+     "content": "字符文本分割器的块大小设置为 500 个字符。",
+     "span_for_check": "字符文本分割器的块大小设置为 500 个字符。"
+    }
+   ],
+   "review_status": "machine_reviewed"
+  }
+ ]
+}

@@ -13,7 +13,7 @@ from concurrent.futures import TimeoutError as FuturesTimeoutError
 from contextlib import contextmanager
 from contextvars import copy_context
 from contextvars import ContextVar
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace as dataclass_replace
 from typing import Any, Iterator, Sequence, TypedDict
 
 from langchain_core.documents import Document
@@ -23,13 +23,16 @@ from .config import Settings, validate_provider_fields
 from .cross_encoder import build_reranker
 from .errors import CompassError, redact_secrets, reset_request_id, set_request_id
 from .evidence_gate import (
+    SUBGOAL_MODES,
     assess_evidence,
+    assess_subgoals,
     build_grade_prompt,
     build_partial_answer_prompt,
+    build_subgoal_prompt,
     build_template_partial_answer,
     verify_partial_answer,
 )
-from .indexing import IndexInfo, IndexManager, close_vector_store, load_and_split
+from .indexing import KEY_CHUNK_ID, IndexInfo, IndexManager, close_vector_store, load_and_split
 from .metrics import MetricsRegistry
 from .prompt_guard import scan_document, scan_output, scan_question
 from .providers import build_chat_model, build_embeddings
@@ -98,6 +101,9 @@ class AskResult:
     core_coverage: float | None = None
     supporting_coverage: float | None = None
     necessity_counts: dict[str, int] = field(default_factory=dict)
+    # 第八阶段子目标门诊断（附加字段）：尝试记录、回退原因、每子目标状态；
+    # 非 subgoal 模式为空 dict。
+    subgoal_gate: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -661,7 +667,13 @@ class RAGService:
                     )
                 blocks.append(f"【来源】：{source}\n{doc.page_content}")
                 evidence_blocks.append(
-                    {"source": source, "content": str(doc.page_content)}
+                    {
+                        "source": source,
+                        "content": str(doc.page_content),
+                        # 第八阶段：证据块携带稳定 chunk_id（缺失时由证据门在
+                        # 请求内确定性合成，见 evidence_gate.resolve_chunk_ids）。
+                        "chunk_id": str(doc.metadata.get(KEY_CHUNK_ID) or ""),
+                    }
                 )
             return {
                 "context": "\n\n".join(blocks),
@@ -675,6 +687,84 @@ class RAGService:
             with self._stream_stage("retrieve"):
                 return _retrieve_impl(state)
 
+        def _grade_result(assessment) -> dict[str, Any]:
+            payload = assessment.to_dict()
+            return {
+                "grade": assessment.grade,
+                "assessment": payload,
+                "answerability": payload["answerability"],
+                "evidence_coverage": payload["evidence_coverage"],
+                "evidence_gaps": list(payload["evidence_gaps"]),
+            }
+
+        def _grade_subgoal_impl(state: RAGState, mode: str) -> dict[str, Any]:
+            # 第八阶段子目标门：模型只标注，程序校验+状态机授权；整输出无效或
+            # 标注调用失败/超时时回退 gap_aware（至多多 1 次 judged call），
+            # 记录 fallback_reason 与每子目标状态，绝不静默放行。
+            blocks = list(state.get("evidence_blocks") or [])
+            retrieved_sources = [
+                str(block.get("source", "")) for block in blocks
+            ] or list(state.get("sources") or [])
+            judged_calls = 0
+            fallback_reason: str | None = None
+            assessment = None
+            try:
+                judged_calls += 1
+                raw = self._invoke_llm(build_subgoal_prompt(state["question"], blocks))
+                assessment = assess_subgoals(
+                    raw, evidence_blocks=blocks, mode=mode
+                )
+            except Exception as exc:  # noqa: BLE001 - 标注失败统一走回退并留痕
+                fallback_reason = f"annotation_call_failed:{type(exc).__name__}"
+                logger.warning(
+                    "subgoal gate annotation failed mode=%s error=%s; falling back to gap_aware",
+                    mode,
+                    type(exc).__name__,
+                )
+            if assessment is not None and not (
+                assessment.subgoal_gate or {}
+            ).get("whole_invalid"):
+                return _grade_result(assessment)
+            if fallback_reason is None and assessment is not None:
+                fallback_reason = str(
+                    (assessment.subgoal_gate or {}).get("fallback_reason")
+                    or "whole_invalid"
+                )
+            # 回退旧门：同一次检索证据、legacy prompt；回退调用失败时抛系统错误，
+            # 不吞异常、不放行（与既有错误码路径一致）。
+            fallback_raw = self._invoke_llm(
+                build_grade_prompt(state["question"], blocks, style="legacy")
+            )
+            judged_calls += 1
+            fallback_assessment = assess_evidence(
+                fallback_raw, retrieved_sources=retrieved_sources, mode="gap_aware"
+            )
+            subgoal_gate = dict(
+                (assessment.subgoal_gate if assessment is not None else None) or {}
+            )
+            subgoal_gate.update(
+                {
+                    "attempted": True,
+                    "mode": mode,
+                    "attempted_gate_version": "v3-subgoal",
+                    "whole_invalid": True,
+                    "fallback_reason": fallback_reason or "whole_invalid",
+                    "fallback_mode": "gap_aware",
+                    "judged_calls": judged_calls,
+                }
+            )
+            subgoal_gate.setdefault("subgoals", [])
+            logger.warning(
+                "subgoal gate fell back mode=%s reason=%s fallback_grade=%s judged_calls=%d",
+                mode,
+                subgoal_gate["fallback_reason"],
+                fallback_assessment.grade,
+                judged_calls,
+            )
+            return _grade_result(
+                dataclass_replace(fallback_assessment, subgoal_gate=subgoal_gate)
+            )
+
         def _grade_impl(state: RAGState) -> dict[str, Any]:
             # 第五阶段三态证据门：模型做逐事实判定，代码按确定性规则决策
             # （不信任模型自报 grade；解析失败 fail-closed 为 no，见 evidence_gate）。
@@ -685,6 +775,8 @@ class RAGService:
             if not retrieved_sources:
                 retrieved_sources = list(state.get("sources") or [])
             mode = str(getattr(self.settings, "evidence_gate_mode", "gap_aware")).lower()
+            if mode in SUBGOAL_MODES:
+                return _grade_subgoal_impl(state, mode)
             # 第七阶段：prompt 风格随模式选择（necessity 家族用 v2 子目标/
             # necessity 提示，promptfix 用对齐修正版，其余保持 v1 兼容）。
             if mode.startswith("necessity"):
@@ -1496,6 +1588,9 @@ class RAGService:
                 dict(assessment.get("necessity_counts") or {})
                 if route == "notes"
                 else {}
+            ),
+            subgoal_gate=(
+                dict(assessment.get("subgoal_gate") or {}) if route == "notes" else {}
             ),
         )
         logger.info(

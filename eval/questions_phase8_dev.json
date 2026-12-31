@@ -1,0 +1,568 @@
+{
+ "schema_version": "llm-compass-question-set-v3",
+ "dataset_version": "phase8-dev-v1",
+ "description": "第八阶段 dev（phase8-dev-v1，12 题：answerable 5 / partial 4 / unanswerable 3）：worker 基于 notes 原文构造的 machine_reviewed 题集，非人工验收；与治理集/phase5/phase6/phase7 及 acceptance、校准集隔离。",
+ "freeze_policy": "split=dev、review_status=machine_reviewed；仅用于第八阶段配对冒烟（固定 6 题子集）；不得冒充人工验收、不得进入 frozen。",
+ "phase": "phase8_subgoal_gate",
+ "questions": [
+  {
+   "id": "w01",
+   "query": "TF-IDF 的第一个缺陷是什么？IDF 的公式是什么？",
+   "answerability": "answerable",
+   "query_type": "keyword",
+   "gold": [
+    {
+     "file": "检索算法.md",
+     "span": "词频是线性的。同一个词出现 10 次就比出现 1 次重要 10 倍，这不符合直觉，重复到一定程度应该饱和。"
+    },
+    {
+     "file": "检索算法.md",
+     "span": "IDF = log(N / df)"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "answer",
+   "reference_answer": "第一个缺陷是词频线性：同一词出现 10 次比 1 次重要 10 倍不符合直觉，重复到一定程度应该饱和；IDF = log(N / df)。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "词频是线性的，同一词出现 10 次比 1 次重要 10 倍不符合直觉，重复到一定程度应饱和",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "检索算法.md",
+       "span": "词频是线性的。同一个词出现 10 次就比出现 1 次重要 10 倍，这不符合直觉，重复到一定程度应该饱和。"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "IDF = log(N / df)",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "检索算法.md",
+       "span": "IDF = log(N / df)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w02",
+   "query": "HNSW 的上层节点有什么特点？相比暴力扫描 HNSW 查询复杂度接近什么量级？",
+   "answerability": "answerable",
+   "query_type": "mixed",
+   "gold": [
+    {
+     "file": "Chroma与向量库.md",
+     "span": "上层节点稀疏、连接跨度大"
+    },
+    {
+     "file": "Chroma与向量库.md",
+     "span": "复杂度接近 O(log N)。作为对比，暴力扫描是 O(N)"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "answer",
+   "reference_answer": "上层节点稀疏、连接跨度大，用于快速跳跃定位；复杂度接近 O(log N)，暴力扫描是 O(N)。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "上层节点稀疏、连接跨度大，用来快速跳跃定位",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "Chroma与向量库.md",
+       "span": "上层节点稀疏、连接跨度大"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "复杂度接近 O(log N)，暴力扫描是 O(N)",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "Chroma与向量库.md",
+       "span": "复杂度接近 O(log N)。作为对比，暴力扫描是 O(N)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w03",
+   "query": "查询向量和库内向量混用不同模型会怎样？换 embedding 模型后旧库要如何处理？",
+   "answerability": "answerable",
+   "query_type": "paraphrase",
+   "gold": [
+    {
+     "file": "Chroma与向量库.md",
+     "span": "查询向量和库内向量必须来自同一个模型"
+    },
+    {
+     "file": "Chroma与向量库.md",
+     "span": "换 embedding 模型等于换了一个坐标系，旧库必须整体重建"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "answer",
+   "reference_answer": "查询与库内向量必须来自同一个模型；换模型等于换坐标系，旧库必须整体重建。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "查询向量和库内向量必须来自同一个模型，混用检索结果毫无意义",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "Chroma与向量库.md",
+       "span": "查询向量和库内向量必须来自同一个模型"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "换 embedding 模型等于换坐标系，旧库必须整体重建，不能增量补",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "Chroma与向量库.md",
+       "span": "换 embedding 模型等于换了一个坐标系，旧库必须整体重建"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w04",
+   "query": "metadata 的值可以放嵌套对象或列表吗？过滤字段应该在什么阶段写进 metadata？",
+   "answerability": "answerable",
+   "query_type": "keyword",
+   "gold": [
+    {
+     "file": "Chroma与向量库.md",
+     "span": "metadata 的值必须是标量（字符串、数字、布尔），不能是嵌套对象或对象数组"
+    },
+    {
+     "file": "Chroma与向量库.md",
+     "span": "过滤字段必须在入库时就写进 metadata，事后无法凭空补"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "answer",
+   "reference_answer": "不能放嵌套对象或对象数组，只能放标量；过滤字段必须在入库时写入，事后无法补。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "metadata 的值必须是标量，不能是嵌套对象或对象数组",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "Chroma与向量库.md",
+       "span": "metadata 的值必须是标量（字符串、数字、布尔），不能是嵌套对象或对象数组"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "过滤字段必须在入库时就写进 metadata，事后无法凭空补",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "Chroma与向量库.md",
+       "span": "过滤字段必须在入库时就写进 metadata，事后无法凭空补"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w05",
+   "query": "RRF 算例融合后排在最前面的是哪个文档？RRF 为什么用名次对齐而不是直接相加分数？",
+   "answerability": "answerable",
+   "query_type": "mixed",
+   "gold": [
+    {
+     "file": "检索算法.md",
+     "span": "B 在单路上都不是第一，但两路都靠前，所以总分最高。"
+    },
+    {
+     "file": "检索算法.md",
+     "span": "名次天然对齐"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "answer",
+   "reference_answer": "融合后排最前面的是 B（单路都不是第一但两路都靠前、总分最高）；两路分数无法对齐，名次天然对齐。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "B 在单路上都不是第一，但两路都靠前所以总分最高、融合后排最前面",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "检索算法.md",
+       "span": "B 在单路上都不是第一，但两路都靠前，所以总分最高。"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "向量分和 BM25 分量纲无法对齐，而名次天然对齐",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "检索算法.md",
+       "span": "名次天然对齐"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "w06",
+   "query": "两路分数不可比时直接加权会造成什么后果？本项目实际使用的融合权重比例是多少？",
+   "answerability": "partial",
+   "query_type": "partial",
+   "gold": [
+    {
+     "file": "检索算法.md",
+     "span": "直接加权等于让 BM25 单方面主导"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "partial_answer",
+   "reference_answer": "直接加权等于让 BM25 单方面主导；本项目实际使用的融合权重比例，笔记未记录。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "直接加权等于让 BM25 单方面主导",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "检索算法.md",
+       "span": "直接加权等于让 BM25 单方面主导"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "本项目实际使用的融合权重比例",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "missing",
+     "evidence": []
+    }
+   ],
+   "answerability_basis": "[phase8 subtype=partial_core] 直接加权的后果有直接原文；本项目实际融合权重比例这一子目标全语料未记录（absence_terms 核验），只能partial。",
+   "missing_aspects": [
+    "本项目实际使用的融合权重比例"
+   ],
+   "absence_terms": [
+    "本项目实际使用的融合权重"
+   ]
+  },
+  {
+   "id": "w07",
+   "query": "什么场景下应该把 k1 调小？本项目语料的文档平均长度实测是多少？",
+   "answerability": "partial",
+   "query_type": "partial",
+   "gold": [
+    {
+     "file": "检索算法.md",
+     "span": "什么时候调小：短文本、关键词只需要出现一次就够的场景"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "partial_answer",
+   "reference_answer": "短文本、关键词只需出现一次的场景应把 k1 调小；本项目语料平均长度实测值笔记未记录。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "短文本、关键词只需要出现一次就够的场景应把 k1 调小",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "检索算法.md",
+       "span": "什么时候调小：短文本、关键词只需要出现一次就够的场景"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "本项目语料的文档平均长度实测值",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "missing",
+     "evidence": []
+    }
+   ],
+   "answerability_basis": "[phase8 subtype=partial_core] k1 调小场景有直接原文；平均长度实测值这一子目标全语料未记录（absence_terms 核验）。",
+   "missing_aspects": [
+    "本项目语料的文档平均长度实测值"
+   ],
+   "absence_terms": [
+    "文档平均长度实测"
+   ]
+  },
+  {
+   "id": "w08",
+   "query": "引用准确性在小项目里建议怎么抽检？这次抽检的负责人姓名是什么？",
+   "answerability": "partial",
+   "query_type": "partial",
+   "gold": [
+    {
+     "file": "RAG评估.md",
+     "span": "小项目可以人工抽检，规则是“每一条引用，翻回原文必须能找到对应句子”"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "partial_answer",
+   "reference_answer": "小项目可人工抽检，规则是每条引用翻回原文必须找到对应句子；本次抽检负责人姓名笔记未记录。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "小项目可人工抽检，规则是每条引用翻回原文必须能找到对应句子",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "RAG评估.md",
+       "span": "小项目可以人工抽检，规则是“每一条引用，翻回原文必须能找到对应句子”"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "本次抽检的负责人姓名",
+     "necessity": "supporting",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "missing",
+     "evidence": []
+    }
+   ],
+   "answerability_basis": "[phase8 subtype=partial_noncore] 抽检规则有直接原文；负责人姓名属支撑性细节，全语料未记录（absence_terms 核验）。",
+   "missing_aspects": [
+    "本次抽检的负责人姓名"
+   ],
+   "absence_terms": [
+    "抽检负责人姓名"
+   ]
+  },
+  {
+   "id": "w09",
+   "query": "F1 对短板项的敏感性体现在哪里？本项目评测跑出的 F1 实测分数是多少？",
+   "answerability": "partial",
+   "query_type": "partial",
+   "gold": [
+    {
+     "file": "RAG评估.md",
+     "span": "只要有一项接近 0，F1 就会接近 0"
+    }
+   ],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "partial_answer",
+   "reference_answer": "只要有一项接近 0，F1 就会接近 0；本项目评测的 F1 实测分数笔记未记录。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "只要有一项接近 0，F1 就会接近 0",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "supported",
+     "evidence": [
+      {
+       "file": "RAG评估.md",
+       "span": "只要有一项接近 0，F1 就会接近 0"
+      }
+     ]
+    },
+    {
+     "id": "f2",
+     "fact": "本项目评测跑出的 F1 实测分数",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": false,
+     "support": "missing",
+     "evidence": []
+    }
+   ],
+   "answerability_basis": "[phase8 subtype=partial_core] 短板敏感性有直接原文；F1 实测分数这一子目标全语料未记录（absence_terms 核验）。",
+   "missing_aspects": [
+    "本项目评测跑出的 F1 实测分数"
+   ],
+   "absence_terms": [
+    "F1 实测分数"
+   ]
+  },
+  {
+   "id": "w10",
+   "query": "作者的大学导师是哪位教授？本科就读的学校名称是什么？",
+   "answerability": "unanswerable",
+   "query_type": "unanswerable",
+   "gold": [],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "refuse",
+   "reference_answer": "笔记里没有作者的大学导师与本科学校信息。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "作者的大学导师与本科就读学校",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "missing",
+     "evidence": []
+    }
+   ],
+   "answerability_basis": "全语料无作者个人求学经历（absence_terms 核验），不是检索未命中。",
+   "absence_terms": [
+    "大学导师",
+    "本科就读"
+   ]
+  },
+  {
+   "id": "w11",
+   "query": "本项目生产环境的服务器型号是什么？机房位置在哪里？",
+   "answerability": "unanswerable",
+   "query_type": "unanswerable",
+   "gold": [],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "refuse",
+   "reference_answer": "笔记里没有生产环境服务器型号与机房位置信息。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "生产环境服务器型号与机房位置",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "missing",
+     "evidence": []
+    }
+   ],
+   "answerability_basis": "全语料无生产环境硬件信息（absence_terms 核验），不是检索未命中。",
+   "absence_terms": [
+    "服务器型号",
+    "机房位置"
+   ]
+  },
+  {
+   "id": "w12",
+   "query": "笔记记录的作者体检指标具体数值是多少？最近一次体检日期是哪天？",
+   "answerability": "unanswerable",
+   "query_type": "unanswerable",
+   "gold": [],
+   "split": "dev",
+   "review_status": "machine_reviewed",
+   "review_scope": "phase8_subgoal_gate_worker_generated",
+   "review_basis": "worker 基于 notes 原文构造并通过自动 schema/gold/chunk/隔离校验；machine_reviewed，非 owner 人工审核，不得冒充 human_reviewed 或进入 frozen",
+   "generated_by": "phase8-set-builder (worker, machine_reviewed)",
+   "expected_behavior": "refuse",
+   "reference_answer": "笔记里没有作者的体检指标信息。",
+   "necessary_facts": [
+    {
+     "id": "f1",
+     "fact": "作者体检指标数值与最近体检日期",
+     "necessity": "core",
+     "is_critical": true,
+     "is_decisive": true,
+     "support": "missing",
+     "evidence": []
+    }
+   ],
+   "answerability_basis": "全语料无作者健康体检信息（absence_terms 核验），不是检索未命中。",
+   "absence_terms": [
+    "体检指标",
+    "体检日期"
+   ]
+  }
+ ]
+}

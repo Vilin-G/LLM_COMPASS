@@ -70,6 +70,10 @@ GATE_MODE_VALUES = (
     "necessity_v1_bg_gap",
     "necessity_v1_all_core",
     "gap_aware_promptfix",
+    # 第八阶段子目标级证据门（gate_version=v3-subgoal；默认仍为 gap_aware，
+    # 只有预登记门槛全过才允许切换，见 eval/PHASE8_GATE_PLAN.md）
+    "subgoal_v1",
+    "subgoal_v1_strict",
 )
 
 _PLACEHOLDER_VALUES = {
