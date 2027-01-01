@@ -5,6 +5,7 @@ import 'dayjs/locale/zh-cn'
 import 'ant-design-vue/dist/reset.css'
 import './styles/main.css'
 import './styles/login.css'
+import './styles/roles.css'
 import App from './App.vue'
 
 dayjs.locale('zh-cn')

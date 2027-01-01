@@ -26,6 +26,7 @@ import {
   asString,
   asStringArray,
   normalizeCitations,
+  normalizeFactJudgments,
   pickBoolean,
   pickNumber,
   pickRecord,
@@ -86,6 +87,10 @@ export interface SseFinalEvent {
   answerability: string | null
   evidenceCoverage: number | null
   evidenceGaps: string[]
+  /** final.result.decision_reason（非 notes / 旧响应为 null）。 */
+  decisionReason: string | null
+  /** final.result.fact_judgments（防御性归一化为对象数组，缺失为空数组）。 */
+  factJudgments: UnknownRecord[]
   retrievedCount: number | null
   timing: UnknownRecord | null
   usage: UnknownRecord | null
@@ -348,6 +353,10 @@ function normalizeFinal(record: UnknownRecord, raw: unknown): SseFinalEvent {
     evidenceCoverage: pickNumber(layers, ['evidence_coverage', 'evidenceCoverage']),
     evidenceGaps: asStringArray(
       pickFirstValue(layers, ['evidence_gaps', 'evidenceGaps']),
+    ),
+    decisionReason: pickString(layers, ['decision_reason', 'decisionReason']),
+    factJudgments: normalizeFactJudgments(
+      pickFirstValue(layers, ['fact_judgments', 'factJudgments']),
     ),
     retrievedCount: pickNumber(layers, ['retrieved_count', 'retrievedCount']),
     timing: pickRecord(layers, ['timing']),

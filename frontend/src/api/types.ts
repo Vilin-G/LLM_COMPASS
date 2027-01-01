@@ -54,11 +54,16 @@ export interface HealthInfo {
   retrievalMode?: string | null
 }
 
+export type AuthRole = 'admin' | 'guest'
+
 /** GET /auth/status 最小认证状态（公开，不占问答限流额度）。 */
 export interface AuthStatus {
   authRequired: boolean
   authenticated: boolean
   username: string | null
+  role: AuthRole | null
+  subjectId: string | null
+  guestAccessEnabled: boolean
 }
 
 /** GET /sources/preview 只读来源片段预览（仅内存已索引 chunks 的真实片段）。 */
@@ -75,4 +80,134 @@ export interface SourcePreview {
   returned_chunks: number
   max_chunks: number
   max_chars: number
+}
+
+/* ------------------------------ 双角色 / 反馈 / 资料库 / 管理端 ------------------------------ */
+
+export type FeedbackRating = 'up' | 'down'
+
+export type FeedbackReason =
+  | 'off_topic'
+  | 'wrong_refusal'
+  | 'wrong_citation'
+  | 'incomplete'
+  | 'other'
+
+export interface FeedbackEntry {
+  messageId: string
+  rating: FeedbackRating
+  reason: string | null
+  comment: string | null
+}
+
+export interface KnowledgeSource {
+  source: string
+  title: string
+  chunk_count: number
+  preview: string
+}
+
+export interface KnowledgeSources {
+  chunkCount: number
+  notesFingerprint: string
+  sources: KnowledgeSource[]
+}
+
+export interface MetricsSnapshot {
+  uptimeSeconds: number | null
+  requestsTotal: number | null
+  errorsTotal: number | null
+  inFlight: number | null
+  peakInFlight: number | null
+  byCode: Record<string, number>
+  byHttpStatus: Record<string, number>
+  latencyCount: number | null
+  latencyAvgMs: number | null
+  latencyMaxMs: number | null
+}
+
+export interface AdminLimits {
+  askRateLimit: number | null
+  askRateWindowSeconds: number | null
+  guestAskRateLimit: number | null
+  guestAskRateWindowSeconds: number | null
+  guestAccessEnabled: boolean | null
+}
+
+export interface AdminHealthSummary {
+  raw: Record<string, unknown>
+  indexChunkCount: number | null
+  indexNotesFingerprint: string
+  retrieval: Record<string, unknown>
+  config: Record<string, unknown>
+  concurrency: Record<string, unknown>
+}
+
+export interface AdminOverview {
+  health: AdminHealthSummary
+  diskNotesFingerprint: string
+  indexDirty: boolean
+  metrics: MetricsSnapshot
+  limits: AdminLimits
+}
+
+export interface IndexRefreshResult {
+  chunkCount: number | null
+  notesFingerprint: string
+  rebuilt: boolean
+  incremental: boolean
+  chunksAdded: number
+  chunksUpdated: number
+  chunksDeleted: number
+  chunksUnchanged: number
+  durationMs: number | null
+  rebuildReason: string | null
+}
+
+export interface AdminNoteResult {
+  filename: string
+  bytes: number | null
+  action: string
+  syncNow: boolean
+  refresh: IndexRefreshResult | null
+}
+
+export interface AdminSessionItem {
+  sessionId: string
+  username: string
+  subjectId: string
+  role: AuthRole | string
+  /** 归一化为 Unix 毫秒时间戳（兼容秒浮点数与 ISO 字符串）。 */
+  createdAt: number | null
+  lastSeenAt: number | null
+  idleExpiresAt: number | null
+  absoluteExpiresAt: number | null
+  current: boolean
+}
+
+export interface AdminFeedbackItem {
+  id: string
+  owner: string
+  messageId: string
+  conversationId: string
+  outcome: string
+  rating: FeedbackRating | string
+  reason: string | null
+  comment: string | null
+  questionSnapshot: string
+  createdAt: string
+}
+
+export interface AdminFeedbackList {
+  total: number
+  items: AdminFeedbackItem[]
+}
+
+export interface AdminAuditRecord {
+  ts: string | number | null
+  event: string
+  result: string
+  ip: string
+  subjectFp: string
+  raw: Record<string, unknown>
 }

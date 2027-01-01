@@ -1,15 +1,19 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { ConfigProvider } from 'ant-design-vue'
+import { ConfigProvider, message } from 'ant-design-vue'
 import zhCN from 'ant-design-vue/es/locale/zh_CN'
 import { XProvider, zh_CN as xZhCN } from 'ant-design-x-vue'
+import AdminConsolePanel from '@/components/AdminConsolePanel.vue'
 import AppHeader from '@/components/AppHeader.vue'
 import ChatPanel from '@/components/ChatPanel.vue'
 import ConversationSidebar from '@/components/ConversationSidebar.vue'
+import LibraryPanel from '@/components/LibraryPanel.vue'
 import LoginView from '@/components/LoginView.vue'
+import { useHashRoute } from '@/composables/useHashRoute'
 import { useConversationsStore } from '@/stores/conversations'
 
 const store = useConversationsStore()
+const { route, navigate } = useHashRoute()
 const sidebarOpen = ref(false)
 const sidebarCollapsed = ref(false)
 
@@ -70,6 +74,29 @@ const showLogin = computed(
 )
 const showShell = computed(() => store.authStatusLoaded && !showLogin.value)
 const showBoot = computed(() => !store.authStatusLoaded && store.booting)
+const canAccessAdmin = computed(
+  () => store.role === 'admin' || (!store.authEnforced && !store.authRequired),
+)
+const showAdmin = computed(
+  () => route.value === 'admin' && canAccessAdmin.value,
+)
+
+// 角色路由守卫：guest（或非本机免登录模式的无角色用户）访问 #/admin 时温和弹回 #/chat。
+watch(
+  [route, showShell, canAccessAdmin],
+  () => {
+    if (!showShell.value) return
+    if (route.value !== 'admin') return
+    if (canAccessAdmin.value) return
+    navigate('chat', { replace: true })
+    message.info('运行与治理仅管理员可见')
+  },
+  { immediate: true },
+)
+
+watch(route, () => {
+  sidebarOpen.value = false
+})
 
 let healthTimer: ReturnType<typeof setInterval> | null = null
 
@@ -140,7 +167,10 @@ onBeforeUnmount(() => {
           ></div>
           <div class="main-column">
             <AppHeader @toggle-sidebar="sidebarOpen = !sidebarOpen" />
-            <ChatPanel />
+            <ChatPanel v-if="route === 'chat'" />
+            <LibraryPanel v-else-if="route === 'library'" />
+            <AdminConsolePanel v-else-if="showAdmin" />
+            <ChatPanel v-else />
           </div>
         </div>
 

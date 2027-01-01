@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { Button } from 'ant-design-vue'
 import {
+  BookOutlined,
   CheckOutlined,
   CopyOutlined,
   ExclamationCircleOutlined,
@@ -22,8 +23,11 @@ import {
 import { isCompatEligibleError } from '@/utils/errors'
 import { formatDurationMs } from '@/utils/format'
 import { renderMarkdown } from '@/utils/markdown'
+import { hasEvidenceDetails } from '@/utils/evidence'
 import CitationSources from './CitationSources.vue'
+import EvidenceDetailPanel from './EvidenceDetailPanel.vue'
 import EvidenceStepper from './EvidenceStepper.vue'
+import MessageFeedback from './MessageFeedback.vue'
 
 const props = defineProps<{
   message: UiMessage
@@ -140,6 +144,26 @@ const canReask = computed(
   () => !isStreaming.value && Boolean(props.message.question?.trim()),
 )
 
+/* ------------------------------ 证据详情 + 反馈 ------------------------------ */
+const evidenceOpen = ref(false)
+const hasEvidence = computed(() => hasEvidenceDetails(props.message))
+const evidencePanelId = computed(() => `evidence-panel-${props.message.id}`)
+
+const canFeedback = computed(
+  () =>
+    props.message.role === 'assistant' &&
+    props.message.status === 'done' &&
+    !props.message.legacy &&
+    typeof props.message.serverId === 'string' &&
+    props.message.serverId.length > 0,
+)
+const showLegacyFeedbackNote = computed(
+  () =>
+    props.message.role === 'assistant' &&
+    props.message.status === 'done' &&
+    Boolean(props.message.legacy),
+)
+
 /* ------------------------------ 复制回答 ------------------------------ */
 const copied = ref(false)
 let copyTimer: ReturnType<typeof setTimeout> | null = null
@@ -226,6 +250,19 @@ onBeforeUnmount(() => {
           <CheckOutlined v-if="copied" />
           <CopyOutlined v-else />
           <span>{{ copied ? '已复制' : '复制' }}</span>
+        </button>
+        <button
+          v-if="hasEvidence"
+          type="button"
+          class="tool-btn evidence-toggle-btn"
+          :class="{ 'is-open': evidenceOpen }"
+          :aria-expanded="evidenceOpen"
+          :aria-controls="evidencePanelId"
+          aria-label="证据详情"
+          @click="evidenceOpen = !evidenceOpen"
+        >
+          <BookOutlined />
+          <span>{{ evidenceOpen ? '收起证据' : '证据详情' }}</span>
         </button>
         <button
           v-if="canReask"
@@ -395,6 +432,22 @@ onBeforeUnmount(() => {
       :citations="message.citations"
       @select="(payload) => emit('select-citation', payload)"
     />
+
+    <!-- 证据详情：仅展示后端真实留存的覆盖率/缺口/门控/输出方式/逐事实判定 -->
+    <EvidenceDetailPanel
+      v-if="evidenceOpen && hasEvidence"
+      :id="evidencePanelId"
+      :message="message"
+    />
+
+    <!-- 帮助性反馈：仅落库且有真实 assistant_message_id 的回答可反馈 -->
+    <div
+      v-if="canFeedback || showLegacyFeedbackNote"
+      class="reading-feedback-row"
+    >
+      <MessageFeedback v-if="canFeedback && message.serverId" :message-id="message.serverId" />
+      <span v-else class="feedback-unavailable">兼容模式不落库，暂不支持反馈</span>
+    </div>
 
     <!-- 元信息 -->
     <footer

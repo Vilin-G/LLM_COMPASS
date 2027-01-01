@@ -281,7 +281,8 @@ function invalidJsonShape(message: string, raw: unknown): ApiError {
 
 /**
  * GET /auth/status —— 公开的最小认证状态。
- * 返回 `{auth_required, authenticated, username}`；不占问答限流额度。
+ * 返回 `{auth_required, authenticated, username, role, subject_id, guest_access_enabled}`；
+ * 不占问答限流额度。缺失新字段时保持向后兼容（role/subjectId=null，guestAccessEnabled=false）。
  */
 export async function getAuthStatus(): Promise<import('./types').AuthStatus> {
   const body = await requestJson<unknown>('/auth/status', { method: 'GET' })
@@ -291,10 +292,20 @@ export async function getAuthStatus(): Promise<import('./types').AuthStatus> {
       : null
   if (!record) throw invalidJsonShape('认证状态响应格式异常', body)
   const username = record.username
+  const rawRole = record.role
+  const role = rawRole === 'admin' || rawRole === 'guest' ? rawRole : null
+  const rawSubject = record.subject_id ?? record.subjectId
+  const subjectId =
+    typeof rawSubject === 'string' && rawSubject.trim() !== '' ? rawSubject : null
+  const guestAccessEnabled =
+    record.guest_access_enabled === true || record.guestAccessEnabled === true
   return {
     authRequired: record.auth_required === true || record.authRequired === true,
     authenticated: record.authenticated === true,
     username: typeof username === 'string' && username ? username : null,
+    role,
+    subjectId,
+    guestAccessEnabled,
   }
 }
 

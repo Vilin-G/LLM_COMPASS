@@ -128,6 +128,8 @@ function finalEvent(overrides: Partial<SseFinalEvent> = {}): SseFinalEvent {
     answerability: null,
     evidenceCoverage: null,
     evidenceGaps: [],
+    decisionReason: null,
+    factJudgments: [],
     retrievedCount: 1,
     timing: null,
     usage: null,

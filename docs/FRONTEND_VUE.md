@@ -6,6 +6,146 @@
 > **当前版本（本工作树）已升级为“Evidence Notebook / 知识证据书房”**：独立全屏登录页、暖纸设计体系、
 > 阅读卡 / 证据链步骤胶囊 / 出处阅读抽屉与两个最小只读后端接口组成的新交互体系，详见 §0。
 > §1–§11 保留为历史联调记录与仍有效的 SSE/兼容语义说明；与当前实现的差异以 §0 为准。
+>
+> **最新升级（双角色三页工作台）**：在 Evidence Notebook 基础上新增“书房问答 / 知识资料库 / 运行与治理”三页、
+> 管理员与访客双角色（登录页访客入口、顶栏真实角色徽章、路由守卫）、阅读卡证据详情与 👍/👎 反馈闭环；
+> 架构、页面、接口与开发方式详见本文件开头的“双角色三页工作台（本轮升级）”章节。
+
+## 双角色三页工作台（本轮升级 · 当前实现）
+
+### A. 角色、路由与登录体验
+
+- **角色**：`GET /auth/status` 返回 `role`（`"admin" | "guest" | null`）、`subject_id`、`guest_access_enabled`；
+  前端 `http.ts::getAuthStatus` 兼容旧响应（缺失新字段时 `role/subjectId=null`、`guestAccessEnabled=false`）。
+  `POST /login` 响应补充 `role/subject_id` 并写入 store；`POST /auth/guest` 返回访客独立主体（如 `guest-3fa9c21b`）。
+- **轻量 hash 路由**：`src/composables/useHashRoute.ts`（约 100 行，零依赖，不引入 `vue-router`）：
+  `#/chat`（默认）、`#/library`、`#/admin`；未知/空 hash 规范化为 `#/chat`；监听 `hashchange` 并防御性监听 `popstate`。
+- **角色守卫**：`App.vue` 监听路由与角色；当工作区已显示（已登录或本机免登录模式）且非
+  `role === 'admin'` / `!authEnforced` 的用户访问 `#/admin` 时，`navigate('chat', { replace: true })`
+  并调用 `ant-design-vue` 的 `message.info('运行与治理仅管理员可见')`。未登录时 hash 可保持；访客登录成功后自动被守卫弹回 `#/chat`。
+- **登录页访客入口**：`LoginView.vue` 在管理员表单下方新增“其他方式进入”分隔线与“以访客身份体验”纸卡按钮
+  （副文案“免密进入独立空间 · 会话与配额互相隔离”），仅当 `guestAccessEnabled=true` 时渲染；`false` 时页面与原有
+  70 项测试中的管理员登录页完全一致。点击调用 `store.loginAsGuest()`（`POST /auth/guest`，body `{}`），loading 防重复；
+  成功设置 `role='guest'`、`subjectId`、`username='guest'`、`authenticated=true`、`authRequired=false`、
+  `authStatusLoaded=true`，清空 `authMessage`，`resetWorkspace()` + `initialize()` 并把路由切到 `#/chat`；
+  403 内联提示“访客体验暂未开放，请使用管理员账号登录或联系管理员”；429 复用 `Retry-After` 倒计时并提示
+  “当前进入体验较频繁，请 X 秒后再试”。
+- **顶栏角色徽章**：`AppHeader.vue` 根据真实 `store.role` 渲染：admin 松青“管理员”，guest 暖琥珀“访客”
+  （头像“客”，title “访客身份（会话独立隔离）”），本机免登录模式仍为“本机模式”。退出登录沿用 `store.logout()`，
+  同时清空 `role` / `subjectId` / `feedbackMap`。
+- **store 扩展**（继续使用单一 `conversations` store，不新建全局大 store）：新增 `role`、`subjectId`、
+  `guestAccessEnabled`、`feedbackMap` 状态，`loginAsGuest()`、`submitFeedback()`、`loadMyFeedback()` 方法；
+  `bootstrap()` / `login()` / `logout()` / `markAuthLost()` / `applyErrorEffects()` 同步维护角色与反馈缓存。
+
+### B. 三页结构与文件清单
+
+| 路由 | 页面/组件 | 可见角色 | 说明 |
+| --- | --- | --- | --- |
+| `#/chat` | `ChatPanel.vue` + `MessageItem.vue` + `EvidenceDetailPanel.vue` + `MessageFeedback.vue` | admin / guest | 保留原书房问答；阅读卡新增“证据详情”折叠面板与 👍/👎 反馈闭环 |
+| `#/library` | `LibraryPanel.vue` | admin / guest | 调 `GET /knowledge/sources` 渲染纸感索引卡片网格；点击调 `GET /sources/preview` 在右侧抽屉展示真实片段（复用 `source-drawer` 视觉类） |
+| `#/admin` | `AdminConsolePanel.vue` + `admin/AdminKnowledgePanel.vue` / `AdminMetricsPanel.vue` / `AdminSecurityPanel.vue` + `admin/IndexRefreshCard.vue` | 仅 admin（或本机免登录） | 同一页三个 Tab：① 知识库与索引 ② 指标与运行 ③ 用户与安全；切 Tab 留在 `#/admin`，每个 Tab 独立组件内拉取数据 + 手动刷新，无全局轮询 |
+
+- **侧栏导航**：`ConversationSidebar.vue` 顶部新增“书房导航”（书房问答 / 知识资料库 / 运行与治理），
+  admin 或 `!authEnforced && !authRequired` 时渲染第三项，guest 完全不渲染；激活态为松青淡底 + 左侧色条；
+  折叠态退化为图标轨；`route !== 'chat'` 时隐藏会话列表并显示“当前身份”纸卡（角色徽章、用途说明、访客配额隔离说明）。
+- **问答证据详情**（`EvidenceDetailPanel.vue` + `utils/evidence.ts`）：字段全缺失（旧历史消息）时不显示入口；
+  展示真实 `evidenceCoverage`（如 75%）、`evidenceGaps`（`outcome=partial_answer` 但列表为空时仅显示通用说明，不编造缺口）、
+  `decisionReason`（常见门控码中文映射 + 原始码）、`streamMode`（复用 `outcome.ts::streamModeInfo`）与 `partialMode`
+  （`llm_verified` → 经输出校验、`llm_repaired` → 修复后通过校验、`template_fallback` → 已降级为模板回答）、
+  `factJudgments`（真实键 `fact`/`verdict` 优先，防御性兼容 `statement/claim/subgoal/text/description` 与
+  `verdict/status/grade/supported/label`；不可读项跳过、单条截断 160 字、最多 12 条，绝不渲染 `[object Object]`）。
+- **反馈闭环**（`MessageFeedback.vue`）：仅对 `role=assistant`、`status=done`、非 `legacy`、且有真实
+  `serverId`（SSE `final` 顶层 `assistant_message_id`，或历史消息 `id`）的消息显示；无 `serverId` 不显示也不发请求，
+  兼容模式明确提示“兼容模式不落库，暂不支持反馈”。👍 直接提交 `{message_id, rating:'up'}`；👎 展开内联纸卡
+  选择五个原因（`off_topic` / `wrong_refusal` / `wrong_citation` / `incomplete` / `other`，默认 `other`）+
+  最多 500 字备注（`x/500` 统计）+ 提交/取消，loading 防重复。进入会话详情加载完成后调用一次
+  `GET /feedback/mine` 缓存到 `feedbackMap`（重复调用走缓存；提交成功立即更新本地映射）。404
+  `FEEDBACK_TARGET_NOT_FOUND` 提示“该回答尚未持久化或已被删除，无法提交反馈”；401 走 `markAuthLost` 回登录；
+  429/网络错误温和提示可重试，不触发全局限流倒计时、不把问答阅读卡标成失败。
+- **知识资料库**：卡片展示 `title`、`source` 等宽徽标、`chunk_count`、`preview`（3 行截断）；抽屉展示
+  `total_chunks` / `returned_chunks` / 真实 `chunks` 文本，`truncated=true` 标注“片段预览已截断”，固定说明
+  “此处仅展示索引内前 N 段样本（只读预览保护），非全文导出。”；空库 admin 可跳转 `#/admin`，guest 提示联系管理员。
+- **运行与治理 · 知识库与索引**：`GET /admin/overview` 展示 `chunk_count`、fingerprint 前 12 位、
+  `health.config` 的 `chat_model` / `embedding_backend` / `embedding_model`；`index_dirty=true` 暖琥珀提示
+  “磁盘上的笔记文件与当前内存索引不一致（可能有外部修改尚未同步）”并给“立即增量同步”；`false` 松青“索引与磁盘笔记一致”。
+  `POST /admin/index/refresh` 展示真实 `chunks_added/updated/deleted/unchanged/chunk_count/duration_ms`；全 0 显示
+  “本次无内容变化，未产生额外嵌入计算”；`rebuilt=true || incremental=false` 如实标注“本次执行了全量重建”及 `rebuild_reason`；
+  完成后刷新 overview 与 `store.refreshHealth()`。笔记表单实时校验 `.md` / 路径分隔符 / `..` / `.` 开头 / 8000 字与
+  28000 UTF-8 字节上限；“选择本地 .md 文件”使用 `File.text()` 纯本地读取（超 8000 字只提示不静默截断）；
+  `sync_now` 默认 true；`POST /admin/notes` 遇 409 `NOTE_EXISTS` 用 `Modal.confirm` 确认后才带 `overwrite:true`
+  与相同 `sync_now` 重发；400/413 内联后端 message；成功显示“已新建/已覆盖《xxx》”并复用 `IndexRefreshCard` 展示真实同步数字。
+- **运行与治理 · 指标与运行**：只读 `GET /admin/overview` 的 `metrics` / `health.concurrency` / `limits`；
+  展示运行时长（`uptime_seconds`）、累计请求/错误、在途/峰值在途、平均/最大延迟（`latency_ms.avg/max`，ms 四舍五入）与
+  固定脚注“进程内内存统计，服务重启归零；仅含均值与最大值，不含 P95”（**不展示也不编造任何 P95 数值**）、
+  状态码与业务码分布条、管理员/访客问答限流与 `guest_access_enabled`、访客配额隔离说明；提供“刷新指标”与最近刷新时间。
+- **运行与治理 · 用户与安全**：三个纵向纸面卡片：
+  ① 在线会话：`GET /admin/sessions`，Unix 秒浮点数（并兼容 ISO 字符串）由 `parseTimestampToMs` 归一化为毫秒再展示；
+     展示角色、主体（管理员显示用户名）、`session_id` 短码、最后活跃 `HH:mm:ss`、剩余有效期（`idle_expires_at` 与
+     `absolute_expires_at` 取更早值）、当前会话标签；单会话吊销 `DELETE /admin/sessions/{id}`，吊销当前会话调用
+     `store.markAuthLost('当前会话已被吊销')`；非自身主体行提供 `POST /admin/subjects/revoke` 批量吊销并展示
+     `revoked_count`，自身主体行禁用批量按钮并显示“防自锁：不能批量吊销自身主体”。
+  ② 反馈收件箱：`GET /admin/feedback`，Segmented 筛选 全部/只看差评/只看好评（对应 `rating` query，全部不传），
+     展示 `total`、rating 标签、原因中文映射、服务端问题快照 `question_snapshot`（标签“对应问题（服务端快照）”）、
+     `outcome` 中文、`comment`（有才显示）、`owner`；空状态“暂无用户反馈，书房静候读者批注”。
+  ③ 脱敏审计流：`GET /admin/audit?limit=50`，时间线展示时间、`event` 英文码 + 中文简述映射（未知原样显示）、
+     `result` 着色标签（ok/denied/blocked）、`ip`、`subject_fp` 短码与固定脱敏说明。
+
+### C. API / 解析层变更
+
+- `src/api/types.ts`：新增 `AuthRole`、`AuthStatus.role/subjectId/guestAccessEnabled`、`FeedbackEntry`、
+  `KnowledgeSource(s)`、`AdminOverview`、`MetricsSnapshot`、`AdminLimits`、`IndexRefreshResult`、
+  `AdminNoteResult`、`AdminSessionItem`、`AdminFeedbackItem/List`、`AdminAuditRecord` 等类型。
+- `src/api/roles.ts`（新文件，集中本轮新增接口调用，保持 `http.ts` 干净）：
+  `loginAsGuest`、`submitFeedback`、`getMyFeedback`、`getKnowledgeSources`、`getAdminOverview`、`refreshAdminIndex`、
+  `createAdminNote`、`listAdminSessions`、`revokeAdminSession`、`revokeAdminSubject`、`listAdminFeedback`、
+  `listAdminAudit`、`parseTimestampToMs`、`parseIndexRefresh`。错误统一用 `http.ts::parseErrorResponse`（优先 HTTP
+  `err.status`，`err.code` 辅助文案）。
+- `src/api/conversations.ts`：`LoginResult` 增加 `role`、`subjectId`。
+- `src/api/sse.ts`：`SseFinalEvent` 新增 `decisionReason`（`final.result.decision_reason`）与 `factJudgments`
+  （`final.result.fact_judgments`，经 `normalizeFactJudgments` 归一化）；`streamMode` / `assistantMessageId` 沿用既有解析，
+  `applyFinalToMessage` 将 `assistant_message_id` 写入 `serverId` 并合并证据字段。
+- `src/stores/conversations.ts`：`historyToUiMessage` 映射 `metadata.decision_reason/fact_judgments/stream_mode`；
+  新增反馈与角色状态/方法（见 A）。
+- `vite.config.ts`：`PROXY_PREFIXES` 增加 `/feedback`、`/admin`、`/knowledge`、`/metrics`。
+
+### D. 样式与响应式
+
+- 新增 `src/styles/roles.css`（在 `main.ts` 于 `main.css`/`login.css` 之后引入），延续暖纸 `#FAF8F4`、松青 `#0F766E`、
+  琥珀 `#B45309`、衬线标题、10–14px 圆角与纸面投影；不引入任何外部字体/CDN/图片（全部内联 SVG）。
+- 390px 移动端：三页均无 body 级横向滚动（宽表格以卡片/纵向列表替代，网格降为单列，Segmented/Tabs 在容器内滚动），
+  顶栏保留角色徽章；侧栏在 ≤900px 为抽屉式。
+
+### E. 测试、构建与开发方式
+
+- **测试**：`frontend/tests/` 共 **18 个文件 / 151 个用例**（原有 7 文件 70 用例全部保留，仅 `conversations.store.spec.ts`
+  的 `finalEvent` 测试工厂补充 `decisionReason: null` 与 `factJudgments: []` 两个字段以匹配 `SseFinalEvent` 类型扩展，
+  未删除或弱化任何原有断言）。新增文件：`roles-api.spec.ts`（18）、`guest-login.spec.ts`（7）、`route-guard.spec.ts`（4）、
+  `sidebar-header.spec.ts`（9）、`evidence-detail.spec.ts`（5）、`feedback.spec.ts`（7）、`library-panel.spec.ts`（7）、
+  `admin-knowledge.spec.ts`（11）、`admin-metrics.spec.ts`（3）、`admin-security.spec.ts`（8）、`admin-console.spec.ts`（2），
+  覆盖角色解析、访客入口（显示/隐藏/403/429/loading）、路由守卫、角色徽章、证据详情、反馈提交/回显/错误处理、
+  资料库卡片与抽屉、三 Tab 管理端（dirty 横幅、同步真实数字、全量重建、409 覆盖确认、指标无 P95 虚构、会话吊销/批量吊销/防自锁、
+  反馈筛选、审计脱敏说明）。
+- **依赖**：未新增任何 npm 依赖（未装 `vue-router`、未加图标库/UI 框架），`package.json` / `pnpm-lock.yaml` 未改动。
+- **命令**（`frontend/` 下）：
+
+```powershell
+$env:TEMP="D:\Temp\llm-compass-fe-test"; $env:TMP=$env:TEMP
+New-Item -ItemType Directory -Force $env:TEMP | Out-Null
+corepack pnpm install --frozen-lockfile --store-dir D:\pnpm-store
+corepack pnpm exec vitest run   # 18 files / 151 tests
+corepack pnpm typecheck         # vue-tsc --noEmit
+corepack pnpm build             # vue-tsc --noEmit && vite build -> dist/
+```
+
+- **生产构建大小**（`frontend/dist/`，本轮实测）：`assets/index-*.js` 1,064,049 B / 1,064.04 kB（Vite gzip 349.13 kB）+
+  `assets/index-*.css` 94,893 B / 94.89 kB（Vite gzip 17.93 kB）+ `index.html` 739 B（Vite gzip 0.51 kB）+
+  `favicon.svg` 635 B（gzip 385 B）；**gzip 合计约 368.0 kB**（Vite 报告值；gzip -9 复算约 355.2 kB），低于 480 kB 目标。
+- **开发代理**：`corepack pnpm dev` 默认转发到 `VITE_API_TARGET`（默认 `http://127.0.0.1:8000`），前缀为
+  `/conversations`、`/ask`、`/auth`、`/sources`、`/feedback`、`/admin`、`/knowledge`、`/metrics`、`/login`、`/logout`、
+  `/livez`、`/readyz`、`/health`；SSE 仍不缓冲。
+- **真实后端联调注意**：新接口全部依赖后端按 `llm-compass-roles-contract.md` 实现；前端只做展示/交互/调用，不做本地假权限；
+  `/admin` 守卫只是体验优化，接口本身仍由后端 401/403 兜底。反馈必须使用真实 `assistant_message_id`；若流式模式返回
+  `legacy` 或缺少 `assistant_message_id` 则不显示反馈入口。
 
 ## 0. 当前实现：Evidence Notebook / 知识证据书房（本轮改版）
 
@@ -131,7 +271,7 @@ BM25 b 参数真实提问（实时流式 + 证据链 4 阶段耗时 + 引用书�
 ### 0.7 本地开发与真实登录预览
 
 - `corepack pnpm install --frozen-lockfile --store-dir D:\pnpm-store`（本机 D 盘 store；`TEMP/TMP=D:\Temp`）。
-- `corepack pnpm dev`：Vite 代理已包含 `/conversations`、`/ask`、`/auth`、`/sources`、`/login`、`/logout`、`/livez`、`/readyz`、`/health`。
+- `corepack pnpm dev`：Vite 代理已包含 `/conversations`、`/ask`、`/auth`、`/sources`、`/feedback`、`/admin`、`/knowledge`、`/metrics`、`/login`、`/logout`、`/livez`、`/readyz`、`/health`（双角色新增见开头的“双角色三页工作台”章节）。
 - 强制登录真实预览：设置 `SECURITY_MODE=required`、`ADMIN_USERNAME`、`ADMIN_PASSWORD_HASH`（用
   `python scripts/hash_admin_password.py` 生成，不写库）、`CONVERSATION_DB_PATH`/`CHROMA_DIR` 到临时目录后
   `python -m uvicorn api:app --host 127.0.0.1 --port 18081`；浏览器打开 `/` 直接看到全屏登录页。

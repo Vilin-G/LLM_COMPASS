@@ -10,6 +10,7 @@ import {
   requestJson,
 } from './http'
 import type {
+  AuthRole,
   ConversationDetail,
   ConversationMessage,
   ConversationSummary,
@@ -199,6 +200,8 @@ export async function deleteConversation(
 
 export interface LoginResult {
   username: string | null
+  role: AuthRole | null
+  subjectId: string | null
   requestId?: string | null
 }
 
@@ -208,8 +211,15 @@ export async function login(username: string, password: string): Promise<LoginRe
     json: { username, password },
   })
   const record = asRecord(body)
+  const rawRole = asString(record?.role)
+  const role: AuthRole | null =
+    rawRole === 'admin' || rawRole === 'guest' ? rawRole : null
+  const subjectId =
+    asString(record?.subject_id) ?? asString(record?.subjectId) ?? null
   return {
     username: asString(record?.username) ?? null,
+    role,
+    subjectId,
     requestId: asString(record?.request_id) ?? null,
   }
 }
