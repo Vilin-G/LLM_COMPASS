@@ -12,7 +12,7 @@
 - **笔记外语义拒答**：新建会话问“特斯拉 2026 年第四季度财报的毛利率是多少？”，三态证据门逐事实判定笔记未覆盖，返回 `INSUFFICIENT_EVIDENCE` 与“书房查无实据 / 证据不足 · 已拒答”卡片，而不是编造答案或报错；随后切回历史会话可见多轮对话与引用完整回显。
 - **双角色与增量索引等真实能力**：登录页展示管理员登录与访客入口（双角色隔离），知识资料库 5 篇笔记 · 130 个索引片段只读预览；片尾汇总流式 SSE、三态证据门 `gap_aware`、部分回答输出校验与模板降级、增量索引与 Cross-Encoder 预登记负结果（默认禁用）。
 
-仓库已核验数据：后端 pytest **475 passed / 4 skipped**、前端 vitest **151 passed**（18 个测试文件）、GitHub Actions run [53137159771](https://github.com/Vilin-G/LLM_COMPASS/actions/runs/53137159771) 的 `test` 与 `frontend` 双 job success（main 最新提交 `0e77060`）。
+仓库已核验数据：后端 pytest **475 passed / 4 skipped**、前端 vitest **151 passed**（18 个测试文件）、GitHub Actions run [53137159771](https://github.com/Vilin-G/LLM_COMPASS/actions/runs/53137159771) 的 `test` 与 `frontend` 双 job success（录制时 main 为 `0e77060`）。
 
 ## 项目简介
 
