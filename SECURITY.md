@@ -173,6 +173,16 @@ subject 的 SHA-256 前 12 位指纹、必要时来源 IP）。绝不记录问�
 （append-only JSONL）；落盘失败时降级为仅日志告警并继续服务（防日志盘满拖垮问答），
 重启后审计文件按追加模式继续写。
 
+双角色补充：同一条脱敏记录还会先进进程内内存环（最近 200 条，落盘早退
+之前写入），管理员在运行与治理页的 `GET /admin/audit` 即可查看最近事件
+（未配置 `AUTH_AUDIT_LOG_PATH` 时同样非空；重启环清零）。访客进入记
+`auth.guest_login`、管理端拒绝记 `admin_forbidden`，均只含主体指纹与 IP，
+不含 Cookie/token。访客会话与管理员会话同走服务端哈希存储，管理员可在
+管理端按会话或按 `subject_id` 批量吊销（防自锁：不能吊销自己）；访客的
+进入另有同 IP 20 次/300 秒限流，问答按各自 `subject_id` 独立桶计费，
+与管理员配额互不挤占。反馈和管理端笔记写入的准入与校验要点见
+`README.md`「双角色、反馈与管理端接口」与 `docs/CONVERSATION_API.md` §8。
+
 ## 8. 演示与手测步骤（fake provider 仅验证链路安全，非模型效果）
 
 本机 loopback（开发模式，免登录只适合自己电脑）：
@@ -221,6 +231,13 @@ docker compose --profile demo down
 
 - 单实例：会话（未落盘时）、限流计数、指标均为进程内状态；多副本/多 worker
   不共享，不能宣称分布式限流或防暴力破解能力。Docker 固定单 worker。
+- 双角色新增的进程内状态同属单实例边界：访客进入限流（`guest-join:{ip}`）、
+  访客问答独立桶与内存审计环（200 条）重启即清零；访客会话若未开
+  `ADMIN_SESSION_STORE_PATH` 落盘，重启后全部失效需重新进入。反馈表与
+  会话共用 SQLite（WAL + busy_timeout），索引刷新是进程内增量更新，
+  非跨库原子事务（Chroma 与 BM25 引用替换之间存在短暂中间态窗口，
+  与既有 `refresh_index` 边界一致）。管理端笔记写入受请求体上限与内容
+  双上限（8000 字符/28000 字节）约束，超大笔记仍需走离线文件流程。
 - 程序化启动（`uvicorn.run(host="0.0.0.0")` 等非 CLI 路径）的绑定无法从
   CLI 参数识别：这类启动须设 `LLM_COMPASS_BIND_HOST` 声明绑定，或直接用
   `SECURITY_MODE=required`；CLI 的 `--host` 与 Docker 路径不受此限。

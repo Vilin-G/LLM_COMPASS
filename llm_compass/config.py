@@ -206,6 +206,13 @@ class Settings:
     ask_rate_limit: int = 300
     ask_rate_window_seconds: int = 60
     audit_log_path: str = ""
+    # 双角色访客体验（契约 §1）：默认关闭；开启后 POST /auth/guest 免密进入，
+    # 访客按 subject_id 独立桶限流，配额与管理员互不挤占。
+    guest_access_enabled: bool = False
+    guest_ask_rate_limit: int = 20
+    guest_ask_rate_window_seconds: int = 60
+    guest_session_seconds: int = 7200
+    guest_session_idle_seconds: int = 1800
     # 多轮会话（独立 SQLite，与 Chroma/笔记索引完全隔离；不进 index_config 指纹）：
     # 默认在仓库根 data/ 下（gitignore 忽略），Docker 镜像内为 /data/conversations.db。
     conversation_db_path: Path = BASE_DIR / "data" / "conversations.db"
@@ -352,6 +359,12 @@ class Settings:
             "security_mode": str(self.security_mode).lower(),
             "auth_configured": bool(self.admin_password_hash or self.admin_api_token_hash),
             "trusted_proxy_headers": bool(self.trusted_proxy_headers),
+            # 双角色访客开关与配额（非敏感，可公开给前端登录页判断按钮显隐）。
+            "guest_access_enabled": bool(self.guest_access_enabled),
+            "guest_ask_rate_limit": int(self.guest_ask_rate_limit),
+            "guest_ask_rate_window_seconds": int(self.guest_ask_rate_window_seconds),
+            "guest_session_seconds": int(self.guest_session_seconds),
+            "guest_session_idle_seconds": int(self.guest_session_idle_seconds),
         }
 
     @classmethod
@@ -903,6 +916,19 @@ class Settings:
             ask_rate_window_seconds=parse_int(
                 "ASK_RATE_WINDOW_SECONDS", 60, minimum=10, maximum=3600
             ),
+            guest_access_enabled=parse_bool("GUEST_ACCESS_ENABLED", False),
+            guest_ask_rate_limit=parse_int(
+                "GUEST_ASK_RATE_LIMIT", 20, minimum=1, maximum=100000
+            ),
+            guest_ask_rate_window_seconds=parse_int(
+                "GUEST_ASK_RATE_WINDOW_SECONDS", 60, minimum=1, maximum=3600
+            ),
+            guest_session_seconds=parse_int(
+                "GUEST_SESSION_SECONDS", 7200, minimum=60, maximum=604800
+            ),
+            guest_session_idle_seconds=parse_int(
+                "GUEST_SESSION_IDLE_SECONDS", 1800, minimum=60, maximum=86400
+            ),
             audit_log_path=parse_local_path("AUTH_AUDIT_LOG_PATH"),
             index_incremental_enabled=parse_bool(
                 "INDEX_INCREMENTAL_ENABLED", True
@@ -1176,6 +1202,10 @@ def validate_provider_fields(
         ("login_window_seconds", "ADMIN_LOGIN_WINDOW_SECONDS", 10, 3600),
         ("ask_rate_limit", "ASK_RATE_LIMIT", 1, 100000),
         ("ask_rate_window_seconds", "ASK_RATE_WINDOW_SECONDS", 10, 3600),
+        ("guest_ask_rate_limit", "GUEST_ASK_RATE_LIMIT", 1, 100000),
+        ("guest_ask_rate_window_seconds", "GUEST_ASK_RATE_WINDOW_SECONDS", 1, 3600),
+        ("guest_session_seconds", "GUEST_SESSION_SECONDS", 60, 604800),
+        ("guest_session_idle_seconds", "GUEST_SESSION_IDLE_SECONDS", 60, 86400),
         ("conversation_history_turns", "CONVERSATION_HISTORY_TURNS", 1, 12),
         ("conversation_history_max_chars", "CONVERSATION_HISTORY_MAX_CHARS", 200, 20000),
     ):

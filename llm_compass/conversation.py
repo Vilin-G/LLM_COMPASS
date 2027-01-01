@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import re
 import threading
 import time
@@ -112,6 +113,87 @@ def _fallback_standalone(history: list[dict[str, Any]], question: str) -> str:
         parts.append(f"上一个回答：{prev_assistant}")
     parts.append(f"当前问题：{question[:400]}")
     return "；".join(parts)[:MAX_STANDALONE_CHARS]
+
+
+def _json_safe(value: Any, *, _depth: int = 0) -> Any:
+    """把任意值裁剪成 JSON 安全值（契约 §2 落库 metadata 增补）。
+
+    字符串单项截断 ≤300 字；dict/list 递归处理（深度上限防自引用爆栈）；
+    非有限 float 归一为 None；其余类型转字符串截断。保证
+    ``json.dumps`` 永不因 metadata 内容失败而拖垮整轮落库。
+    """
+
+    if _depth > 6:
+        return str(value)[:300]
+    if value is None or isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return value if math.isfinite(value) else None
+    if isinstance(value, str):
+        return value[:300]
+    if isinstance(value, dict):
+        return {
+            str(key)[:300]: _json_safe(item, _depth=_depth + 1)
+            for key, item in list(value.items())[:50]
+        }
+    if isinstance(value, (list, tuple)):
+        return [
+            _json_safe(item, _depth=_depth + 1) for item in list(value)[:50]
+        ]
+    return str(value)[:300]
+
+
+def _assistant_metadata(
+    result: dict[str, Any],
+    *,
+    request_id: str,
+    stream_mode: Any = None,
+) -> dict[str, Any]:
+    """组装 assistant 消息 metadata：保留既有键并补契约 §2 可选字段。
+
+    ``evidence_coverage``/``evidence_gaps`` 恒写入（可为 None/[]）；
+    ``decision_reason``/``stream_mode``/``fact_judgments`` 仅非空时写入；
+    列表最多 20 项、字符串截断 300 字，全部经 ``_json_safe`` 裁剪。
+    """
+
+    partial_generation = result.get("partial_generation") or {}
+    metadata: dict[str, Any] = {
+        "route": _json_safe(result.get("route")),
+        "grade": _json_safe(result.get("grade")),
+        "retrieved_count": _json_safe(result.get("retrieved_count")),
+        "request_id": request_id,
+    }
+    if result.get("answerability") is not None:
+        metadata["answerability"] = _json_safe(result["answerability"])
+    if isinstance(partial_generation, dict) and partial_generation:
+        metadata["partial_generation"] = _json_safe(partial_generation)
+    # 契约 §2 增补字段（从 result 取；stream_mode 从 final 事件顶层取）。
+    coverage = result.get("evidence_coverage")
+    metadata["evidence_coverage"] = (
+        coverage
+        if isinstance(coverage, (int, float))
+        and not isinstance(coverage, bool)
+        and math.isfinite(float(coverage))
+        else None
+    )
+    gaps = result.get("evidence_gaps")
+    metadata["evidence_gaps"] = (
+        [str(gap)[:300] for gap in list(gaps)[:20]]
+        if isinstance(gaps, (list, tuple))
+        else []
+    )
+    if result.get("decision_reason") is not None:
+        metadata["decision_reason"] = _json_safe(result["decision_reason"])
+    if stream_mode is not None:
+        metadata["stream_mode"] = _json_safe(stream_mode)
+    judgments = result.get("fact_judgments")
+    if isinstance(judgments, (list, tuple)) and judgments:
+        metadata["fact_judgments"] = [
+            _json_safe(item) for item in list(judgments)[:20]
+        ]
+    return metadata
 
 
 class ConversationService:
@@ -389,16 +471,11 @@ class ConversationService:
                         and partial_generation.get("mode")
                         else None
                     )
-                    metadata: dict[str, Any] = {
-                        "route": result.get("route"),
-                        "grade": result.get("grade"),
-                        "retrieved_count": result.get("retrieved_count"),
-                        "request_id": request_id,
-                    }
-                    if result.get("answerability") is not None:
-                        metadata["answerability"] = result["answerability"]
-                    if isinstance(partial_generation, dict) and partial_generation:
-                        metadata["partial_generation"] = partial_generation
+                    metadata = _assistant_metadata(
+                        result,
+                        request_id=request_id,
+                        stream_mode=event.get("stream_mode"),
+                    )
                     citations = [
                         {"source": str(source)}
                         for source in (result.get("sources") or [])

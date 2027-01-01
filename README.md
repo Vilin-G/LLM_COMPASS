@@ -272,6 +272,7 @@ cp .env.example .env
 | `ADMIN_API_TOKEN_HASH` | 可选 API bearer token 的 SHA-256 哈希（`--generate-api-token` 生成；与密码无关） | 空 |
 | `ADMIN_SESSION_*` / `AUTH_COOKIE_SECURE` / `TRUSTED_PROXY_HEADERS` | 会话 idle/absolute TTL 与可选落盘路径；Cookie Secure（`auto`/`1`/`0`）；`X-Forwarded-For` 仅受信代理开启时信任 | `1800`/`43200`、空、`auto`、`0` |
 | `ADMIN_LOGIN_*` / `ASK_RATE_LIMIT` / `ASK_RATE_WINDOW_SECONDS` | 登录失败与问答固定窗口限流 | 见 `.env.example` |
+| `GUEST_ACCESS_ENABLED` / `GUEST_ASK_RATE_LIMIT` / `GUEST_ASK_RATE_WINDOW_SECONDS` / `GUEST_SESSION_*` | 双角色访客入口开关（默认关）、每访客独立桶问答限流与访客会话 TTL | `0` / `20` / `60` / `7200`、`1800` |
 | `AUTH_AUDIT_LOG_PATH` | 可选审计 JSONL 追加文件 | 空（仅日志） |
 | `CONVERSATION_DB_PATH` | 多轮会话独立 SQLite 文件（不进 `CHROMA_DIR`；Docker 为 `/data/conversations.db`） | `data/conversations.db` |
 | `CONVERSATION_HISTORY_TURNS` / `CONVERSATION_HISTORY_MAX_CHARS` | 多轮上下文最近轮数与总字符上限 | `4` / `2000` |
@@ -475,6 +476,16 @@ corepack pnpm test && corepack pnpm typecheck && corepack pnpm build
 
 新增只读接口 `GET /sources/preview?source=<来源文件名>`：仅从内存已索引 chunks 精确匹配 `source`，最多返回 3 段、每段截断 800 字（附 `truncated` 标记），不拼接路径、不读任意文件、`../../etc` 之类一律 404 `SOURCE_NOT_FOUND`；强制认证时未登录 401（复用会话 Cookie 鉴权）。前端“出处阅读”抽屉用它展示真实索引片段，旧后端 404 时优雅降级为只展示真实来源文件名。
 
+### 双角色、反馈与管理端接口
+
+角色只有 `admin` / `guest` 两种（`GET /auth/status` 返回真实 `role` 与 `subject_id`，`POST /login` 响应补同名字段；管理员 `subject_id` 等于用户名，访客为每次进入随机生成的 `guest-<8位hex>`）。`subject_id` 是会话归属与限流的稳定主体键：访客之间、访客与管理员互不可见（他人会话按 404 处理）。
+
+- **访客进入**：`GUEST_ACCESS_ENABLED=1` 时 `POST /auth/guest`（空 body 或 `{}`）免密种下与登录相同的 Cookie；开关关闭返回 403 `FORBIDDEN`，同 IP 进入限流 20 次/300 秒（超限 429 `AUTH_RATE_LIMITED` + `Retry-After`，先判开关再判限流）。访客问答走独立桶 `ask-guest:{subject_id}`（`GUEST_ASK_RATE_LIMIT`/`GUEST_ASK_RATE_WINDOW_SECONDS`），与管理员桶互不挤占。
+- **反馈闭环**（登录用户）：`POST /feedback` 对自己会话的 assistant 消息点赞/点踩（`rating=up|down`，down 的 `reason` 五枚举、缺省 `other`，`comment` ≤500 字，upsert 按 `(owner, message_id)` 唯一）；归属与问题快照由服务端联表查询，不信任客户端字段，他人消息一律 404 `FEEDBACK_TARGET_NOT_FOUND`。`GET /feedback/mine` 只返回自己的反馈；`GET /admin/feedback?rating=&limit=` 仅管理员（created_at 倒序，含问题快照与真实 outcome）。反馈与会话共用 `CONVERSATION_DB_PATH` SQLite 文件的 `feedback` 表（WAL）。
+- **知识资料库**（登录用户只读）：`GET /knowledge/sources` 按来源分组返回标题（首个 `# ` 标题行或文件名词干）、片段数、160 字预览与当前 `notes_fingerprint`；只读内存 chunks，不扫磁盘。
+- **运行与治理**（仅 admin，guest 一律 403 `FORBIDDEN`、未登录 401）：`GET /admin/overview`（健康/磁盘指纹/`index_dirty`/指标/限额）、`POST /admin/notes`（文件名与内容纯校验、冲突 409 `NOTE_EXISTS`、同目录临时文件 `os.replace` 原子写、≤8000 字符/28000 字节，`sync_now=true` 时线程池增量刷新并返回扁平 `refresh`+`duration_ms`）、`POST /admin/index/refresh`、`GET /admin/sessions`（`current` 标记当前会话）、`DELETE /admin/sessions/{id}`（幂等）、`POST /admin/subjects/revoke`（批量吊销，吊销自己 400 `CANNOT_REVOKE_SELF`）、`GET /admin/audit`（内存审计环最近事件，未配置落盘路径时同样可用）。guest 访问 `/readyz`（及 `/health`）只返回最小状态，不暴露配置/索引详情；`GET /metrics` 同走管理员准入。
+- **落库增补**：会话 assistant 消息 metadata 在既有键之外补 `evidence_coverage`、`evidence_gaps`（恒写入）、`decision_reason`、`stream_mode`、`fact_judgments`（非空才写入，均已裁剪为 JSON 安全值）；`/ask` 的 `AskResponse` 同步增补可选字段，向后兼容。
+
 本机预览“强制登录”真实实例（临时数据目录，勿把哈希或凭据提交到 git）：
 
 ```powershell
@@ -528,6 +539,12 @@ python -m uvicorn api:app --host 127.0.0.1 --port 8000
 | `INDEX_INCOMPATIBLE` | 409 | 否 | 索引 schema 或嵌入/chunk/距离配置与当前不兼容，需要重建 |
 | `AUTH_REQUIRED` | 401 | 否 | 强制认证模式下未登录访问受保护 API（页面请求则跳 `/login`） |
 | `CONVERSATION_NOT_FOUND` | 404 | 否 | 多轮会话不存在（或不属于当前认证主体）：`GET/PATCH/DELETE /conversations/{id}`、会话内提问（建流前 JSON） |
+| `FORBIDDEN` | 403 | 否 | 已登录非管理员访问管理端点，或访客入口未开放（`POST /auth/guest`） |
+| `NOTE_EXISTS` | 409 | 否 | `POST /admin/notes` 目标已存在且未指定 `overwrite=true` |
+| `INVALID_NOTE_FILENAME` / `INVALID_NOTE_CONTENT` | 400 | 否 | 管理端笔记文件名/内容校验失败（含路径穿越、空内容与双上限超限） |
+| `INVALID_FEEDBACK` | 400 | 否 | 反馈请求 `message_id`/`rating`/`reason`/`comment` 或管理员筛选参数不合法 |
+| `FEEDBACK_TARGET_NOT_FOUND` | 404 | 否 | 反馈目标消息不存在、不是 assistant 消息或不属于当前 `subject_id` |
+| `CANNOT_REVOKE_SELF` | 400 | 否 | `POST /admin/subjects/revoke` 试图吊销调用者自身主体 |
 | `AUTH_FAILED` | 401 | 否 | 登录用户名或密码不正确（未知用户名与错密码同响应，不枚举） |
 | `AUTH_NOT_CONFIGURED` | 503 | 否 | 强制认证但未配置管理员密码哈希/API token 哈希，`/readyz` 不通过 |
 | `AUTH_RATE_LIMITED` | 429 | 是 | 登录失败触发账号+IP/IP 双维限流（带 `Retry-After`） |

@@ -57,11 +57,22 @@ def test_auth_status_public_minimal_and_tracks_session(sample_settings):
             assert unauth.status_code == 200
             assert unauth.headers.get("cache-control") == "no-store"
             body = unauth.json()
-            assert set(body) == {"auth_required", "authenticated", "username"}
+            # 双角色契约增补 role/subject_id/guest_access_enabled（未登录为 null/null/真实布尔）。
+            assert set(body) == {
+                "auth_required",
+                "authenticated",
+                "username",
+                "role",
+                "subject_id",
+                "guest_access_enabled",
+            }
             assert body == {
                 "auth_required": True,
                 "authenticated": False,
                 "username": None,
+                "role": None,
+                "subject_id": None,
+                "guest_access_enabled": False,
             }
             # 不泄露哈希、口令、用户名或内网配置。
             raw = unauth.text
@@ -77,6 +88,9 @@ def test_auth_status_public_minimal_and_tracks_session(sample_settings):
                 "auth_required": True,
                 "authenticated": True,
                 "username": TEST_USERNAME,
+                "role": "admin",
+                "subject_id": TEST_USERNAME,
+                "guest_access_enabled": False,
             }
 
             assert client.post("/logout").status_code == 200
@@ -86,6 +100,9 @@ def test_auth_status_public_minimal_and_tracks_session(sample_settings):
                 "auth_required": True,
                 "authenticated": False,
                 "username": None,
+                "role": None,
+                "subject_id": None,
+                "guest_access_enabled": False,
             }
     finally:
         close_service(service)
@@ -126,6 +143,9 @@ def test_auth_status_auto_mode_without_credentials_is_open(sample_settings):
                 "auth_required": False,
                 "authenticated": False,
                 "username": None,
+                "role": None,
+                "subject_id": None,
+                "guest_access_enabled": False,
             }
             conversations = client.get("/conversations")
             assert conversations.status_code == 200
@@ -148,6 +168,9 @@ def test_auth_status_disabled_mode_overrides_credentials(sample_settings):
                 "auth_required": False,
                 "authenticated": False,
                 "username": None,
+                "role": None,
+                "subject_id": None,
+                "guest_access_enabled": False,
             }
     finally:
         close_service(service)

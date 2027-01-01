@@ -21,6 +21,7 @@
 from __future__ import annotations
 
 import base64
+import collections
 import hashlib
 import hmac
 import ipaddress
@@ -163,6 +164,19 @@ class _SessionRecord:
     last_seen_at: float
     absolute_expires_at: float
     idle_expires_at: float
+    # 双角色（契约 §0/§1）：均带默认值保持向后兼容；旧 JSON 无这些键时
+    # role 默认 admin、subject_id 回填 username、session_id 由 digest 推导。
+    role: str = "admin"
+    subject_id: str = ""
+    session_id: str = ""
+    # 该会话自身的 idle 时长（访客可与管理员不同）；0 表示用 store 默认。
+    idle_seconds: int = 0
+
+    def __post_init__(self) -> None:
+        if not self.subject_id:
+            self.subject_id = self.username
+        if not self.role:
+            self.role = "admin"
 
 
 class SessionStore:
@@ -199,12 +213,20 @@ class SessionStore:
             for digest, item in entries.items():
                 if not isinstance(item, dict):
                     continue
+                try:
+                    record_idle = int(item.get("idle_seconds") or 0)
+                except (TypeError, ValueError):
+                    record_idle = 0
                 record = _SessionRecord(
                     username=str(item.get("username", "")),
                     created_at=float(item.get("created_at", now)),
                     last_seen_at=float(item.get("last_seen_at", now)),
                     absolute_expires_at=float(item.get("absolute_expires_at", 0)),
                     idle_expires_at=float(item.get("idle_expires_at", 0)),
+                    role=str(item.get("role") or "admin"),
+                    subject_id=str(item.get("subject_id") or item.get("username", "")),
+                    session_id=str(digest)[:16],
+                    idle_seconds=record_idle,
                 )
                 if record.username and record.absolute_expires_at > now and record.idle_expires_at > now:
                     self._sessions[str(digest)] = record
@@ -226,6 +248,9 @@ class SessionStore:
                     "last_seen_at": record.last_seen_at,
                     "absolute_expires_at": record.absolute_expires_at,
                     "idle_expires_at": record.idle_expires_at,
+                    "role": record.role or "admin",
+                    "subject_id": record.subject_id or record.username,
+                    "idle_seconds": int(record.idle_seconds or 0),
                 }
                 for digest, record in self._sessions.items()
             },
@@ -242,16 +267,34 @@ class SessionStore:
             except OSError:
                 pass
 
-    def create(self, username: str) -> str:
+    def create(
+        self,
+        username: str,
+        *,
+        role: str = "admin",
+        subject_id: str | None = None,
+        idle_seconds: int | None = None,
+        absolute_seconds: int | None = None,
+    ) -> str:
+        """创建会话并返回原始 token（旧调用 ``create(username)`` 兼容）。"""
+
         token = secrets.token_urlsafe(32)
         digest = token_digest(token)
         now = self._clock()
+        idle_value = self._idle if idle_seconds is None else int(idle_seconds)
+        absolute_value = (
+            self._absolute if absolute_seconds is None else int(absolute_seconds)
+        )
         record = _SessionRecord(
             username=username,
             created_at=now,
             last_seen_at=now,
-            absolute_expires_at=now + self._absolute,
-            idle_expires_at=now + min(self._idle, self._absolute),
+            absolute_expires_at=now + absolute_value,
+            idle_expires_at=now + min(idle_value, absolute_value),
+            role=str(role or "admin"),
+            subject_id=str(subject_id or username),
+            session_id=digest[:16],
+            idle_seconds=idle_value,
         )
         with self._lock:
             # 先清过期，再按最久未活跃淘汰，保证有界。
@@ -282,9 +325,16 @@ class SessionStore:
                 del self._sessions[digest]
                 self._save_locked()
                 return None
-            # 滑动 idle，但永远不超过 absolute 上限。
+            # 滑动 idle（用该会话自身时长，访客可不同），但永远不超过 absolute。
+            if not record.session_id:
+                record.session_id = digest[:16]
+            if not record.subject_id:
+                record.subject_id = record.username
             record.last_seen_at = now
-            record.idle_expires_at = min(now + self._idle, record.absolute_expires_at)
+            idle_value = int(record.idle_seconds or self._idle)
+            record.idle_expires_at = min(
+                now + idle_value, record.absolute_expires_at
+            )
             self._save_locked()
             return record
 
@@ -297,6 +347,71 @@ class SessionStore:
             if existed:
                 self._save_locked()
             return existed
+
+    def list_sessions(self) -> list[dict[str, Any]]:
+        """列出未过期会话元数据（绝不返回 token 或完整 digest）。
+
+        按 ``last_seen_at`` 倒序；每项仅含契约字段。
+        """
+
+        now = self._clock()
+        with self._lock:
+            items: list[dict[str, Any]] = []
+            for digest, record in self._sessions.items():
+                if record.absolute_expires_at <= now or record.idle_expires_at <= now:
+                    continue
+                items.append(
+                    {
+                        "session_id": str(record.session_id or digest[:16]),
+                        "username": record.username,
+                        "subject_id": str(record.subject_id or record.username),
+                        "role": str(record.role or "admin"),
+                        "created_at": float(record.created_at),
+                        "last_seen_at": float(record.last_seen_at),
+                        "idle_expires_at": float(record.idle_expires_at),
+                        "absolute_expires_at": float(record.absolute_expires_at),
+                    }
+                )
+        items.sort(key=lambda item: item["last_seen_at"], reverse=True)
+        return items
+
+    def revoke_by_id(self, session_id: str) -> bool:
+        """按 ``digest[:16] == session_id`` 定位并删除（绝不经 revoke 再哈希）。"""
+
+        if not session_id:
+            return False
+        target = str(session_id)
+        with self._lock:
+            matched = [
+                key
+                for key, record in self._sessions.items()
+                if key == target
+                or key[:16] == target
+                or str(record.session_id or "") == target
+            ]
+            for key in matched:
+                del self._sessions[key]
+            if matched:
+                self._save_locked()
+            return bool(matched)
+
+    def revoke_subject(self, subject_id: str) -> int:
+        """吊销某主体（subject_id）的全部会话，返回数量。"""
+
+        if not subject_id:
+            return 0
+        target = str(subject_id)
+        with self._lock:
+            matched = [
+                key
+                for key, record in self._sessions.items()
+                if str(record.subject_id or record.username) == target
+            ]
+            for key in matched:
+                del self._sessions[key]
+            if matched:
+                self._save_locked()
+            return len(matched)
 
 
 class FixedWindowLimiter:
@@ -389,6 +504,13 @@ class AuthService:
         self._audit_path = str(getattr(settings, "audit_log_path", "") or "")
         self._audit_lock = threading.Lock()
         self._audit_degraded_warned = False
+        # 内存审计环（契约 §1）：与落盘共用同一脱敏 record；必须在
+        # audit() 的无路径早退之前 append，否则默认无路径时管理端
+        # 审计列表永远为空。单实例进程内状态，重启清零（见 SECURITY.md）。
+        self._audit_ring: collections.deque[dict[str, Any]] = collections.deque(
+            maxlen=200
+        )
+        self._audit_ring_lock = threading.Lock()
 
     # -- 配置状态 ---------------------------------------------------------
     @property
@@ -509,18 +631,37 @@ class AuthService:
         return ""
 
     def authenticate(self, headers: Mapping[str, str]) -> dict[str, Any] | None:
-        """按 bearer（优先）或会话 Cookie 认证；返回 principal 或 None。"""
+        """按 bearer（优先）或会话 Cookie 认证；返回 principal 或 None。
+
+        principal 至少含 ``username``/``via``/``subject_id``/``role``；
+        Cookie 会话另带 ``session_id``（digest 前 16 位）供管理端标记
+        当前会话，Bearer 固定 ``session_id=""``、role=admin（向后兼容）。
+        """
 
         bearer = self.bearer_token_from_headers(headers)
         if bearer:
             if self.verify_api_token(bearer):
-                return {"username": self.username, "via": "bearer"}
+                return {
+                    "username": self.username,
+                    "via": "bearer",
+                    "subject_id": self.username,
+                    "role": "admin",
+                    "session_id": "",
+                }
             return None
         cookie_token = self.cookie_token_from_headers(headers)
         if cookie_token:
             record = self.sessions.validate(cookie_token)
             if record is not None:
-                return {"username": record.username, "via": "cookie"}
+                return {
+                    "username": record.username,
+                    "via": "cookie",
+                    "subject_id": str(record.subject_id or record.username),
+                    "role": str(record.role or "admin"),
+                    "session_id": str(
+                        record.session_id or token_digest(cookie_token)[:16]
+                    ),
+                }
         return None
 
     def cookie_secure(self, *, scheme: str, headers: Mapping[str, str]) -> bool:
@@ -568,7 +709,38 @@ class AuthService:
         self.login_limiter.clear(self._login_account_key(username, ip))
         self.login_limiter.clear(self._login_ip_key(ip))
 
-    def ask_try_acquire(self, subject: str, ip: str) -> tuple[bool, int]:
+    def create_guest_session(self) -> tuple[str, str]:
+        """创建访客会话，返回 (原始 token, subject_id)。
+
+        ``subject_id = "guest-" + secrets.token_hex(4)``，每访客独立；
+        会话行 username 固定 ``"guest"``、role=guest，TTL 用访客配置。
+        """
+
+        subject_id = "guest-" + secrets.token_hex(4)
+        token = self.sessions.create(
+            "guest",
+            role="guest",
+            subject_id=subject_id,
+            idle_seconds=int(
+                getattr(self.settings, "guest_session_idle_seconds", 1800)
+            ),
+            absolute_seconds=int(
+                getattr(self.settings, "guest_session_seconds", 7200)
+            ),
+        )
+        return token, subject_id
+
+    def ask_try_acquire(
+        self, subject: str, ip: str, *, role: str = "admin"
+    ) -> tuple[bool, int]:
+        """问答限流：guest 按 subject 独立桶+访客配额；admin 保持原桶不变。"""
+
+        if str(role or "admin") == "guest":
+            limit = int(getattr(self.settings, "guest_ask_rate_limit", 20))
+            window = float(
+                getattr(self.settings, "guest_ask_rate_window_seconds", 60)
+            )
+            return self.ask_limiter.try_acquire(f"ask-guest:{subject}", limit, window)
         limit = int(getattr(self.settings, "ask_rate_limit", 300))
         window = float(getattr(self.settings, "ask_rate_window_seconds", 60))
         return self.ask_limiter.try_acquire(f"ask:{subject}|{ip}", limit, window)
@@ -598,6 +770,9 @@ class AuthService:
             record["detail"] = detail
         line = json.dumps(record, ensure_ascii=False)
         audit_logger.info("audit %s", line)
+        # 先进内存环再考虑落盘：无 audit_log_path 时管理端也要能看到最近事件。
+        with self._audit_ring_lock:
+            self._audit_ring.append(dict(record))
         if not self._audit_path:
             return
         try:
@@ -614,6 +789,18 @@ class AuthService:
                     "审计落盘失败，已降级为仅日志（error_type=%s）；鉴权链路不因审计落盘中断",
                     type(exc).__name__,
                 )
+
+    def recent_audit(self, limit: int = 50) -> list[dict[str, Any]]:
+        """最近审计（内存环，最新在前）；limit 夹在 1..200。"""
+
+        try:
+            bounded = int(limit)
+        except (TypeError, ValueError):
+            bounded = 50
+        bounded = max(1, min(bounded, 200))
+        with self._audit_ring_lock:
+            snapshot = list(reversed(self._audit_ring))
+        return [dict(item) for item in snapshot[:bounded]]
 
 
 __all__ = [

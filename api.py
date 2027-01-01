@@ -13,7 +13,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import Body, FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -22,7 +23,30 @@ from pydantic import BaseModel, ConfigDict, Field
 from llm_compass.config import Settings
 from llm_compass.conversation import ConversationService
 from llm_compass.errors import CompassError, redact_secrets
+from llm_compass.feedback import FeedbackStore
 from llm_compass.metrics import MetricsRegistry
+from llm_compass.notes_admin import (
+    flatten_refresh,
+    group_knowledge_sources,
+    resolve_note_target,
+    safe_notes_fingerprint,
+    validate_note_content,
+    validate_note_filename,
+    write_note_atomically,
+)
+from llm_compass.roles import (
+    GUEST_JOIN_LIMIT,
+    GUEST_JOIN_WINDOW_SECONDS,
+    ROLE_ADMIN,
+    ROLE_GUEST,
+    RoleApiError,
+    forbidden_error,
+    principal_role,
+    principal_subject,
+    validate_admin_rating_filter,
+    validate_feedback_payload,
+    validate_revoke_subject_payload,
+)
 from llm_compass.security import SESSION_COOKIE_NAME, AuthService
 from llm_compass.service import RAGService
 from llm_compass.source_preview import SourceNotFoundError, preview_source_chunks
@@ -127,6 +151,7 @@ _PUBLIC_PATHS = {
     "/favicon.ico",
     "/favicon.svg",
     "/auth/status",
+    "/auth/guest",
 }
 # API 路径未登录返回 401 JSON（不重定向）；其余页面 GET 跳登录页。
 _API_PATHS = {
@@ -145,12 +170,20 @@ def _is_api_path(path: str) -> bool:
 
     会话端点 ``/conversations`` 与 ``/conversations/{id}/ask`` 是带路径
     参数的 API 面，必须与 ``/ask`` 同样 401，不得按页面 GET 重定向。
+    双角色新增面（契约 §0）：``/feedback``、``/admin``、``/knowledge``
+    同样未登录 401 JSON。
     """
 
     return (
         path in _API_PATHS
         or path == "/conversations"
         or path.startswith("/conversations/")
+        or path == "/feedback"
+        or path.startswith("/feedback/")
+        or path == "/admin"
+        or path.startswith("/admin/")
+        or path == "/knowledge"
+        or path.startswith("/knowledge/")
     )
 
 
@@ -240,6 +273,7 @@ class AskResponse(BaseModel):
     answerability: str | None = None
     evidence_coverage: float | None = None
     evidence_gaps: list[str] = Field(default_factory=list)
+    decision_reason: str | None = None
     fact_judgments: list[dict[str, Any]] = Field(default_factory=list)
     partial_generation: dict[str, Any] | None = None
 
@@ -337,6 +371,9 @@ def create_app(
     # tmp_path 数据库的实例。懒构造避免普通 /ask 场景仅因建 app 就在
     # 仓库 data/ 下生成会话库文件。
     app.state.conversation_service = conversation_service
+    # 反馈存储懒构造（与 conversation_service 同模式）：首次访问反馈接口时
+    # 按当前 RAGService 设置的 conversation_db_path 构造（同一 SQLite 文件）。
+    app.state.feedback_store = None
     app.state.startup_error = None
     if auth_service is not None:
         app.state.auth_service = auth_service
@@ -512,7 +549,12 @@ def create_app(
         request_id = _request_id(request)
         # 强制认证模式下未登录仅返回最小状态；登录后/未启用认证返回详情
         # （health_info 的 config 已脱敏为目录名级摘要，不含绝对路径/密钥）。
-        if _auth_enforced(app, request) and _principal(request) is None:
+        # 双角色（契约 §1）：guest 登录态同样只返回最小状态，不暴露配置/索引详情。
+        _health_principal = _principal(request)
+        if (_auth_enforced(app, request) and _health_principal is None) or (
+            _health_principal is not None
+            and str(_health_principal.get("role") or "") == ROLE_GUEST
+        ):
             ready, code = _minimal_status(request)
             return JSONResponse(
                 status_code=200 if ready else 503,
@@ -584,7 +626,12 @@ def create_app(
         登录后返回完整 health_info 详情。
         """
 
-        if _auth_enforced(app, request) and _principal(request) is None:
+        # 双角色（契约 §1）：guest 登录态访问 /readyz 只返回最小状态。
+        _ready_principal = _principal(request)
+        if (_auth_enforced(app, request) and _ready_principal is None) or (
+            _ready_principal is not None
+            and str(_ready_principal.get("role") or "") == ROLE_GUEST
+        ):
             ready, code = _minimal_status(request)
             return JSONResponse(
                 status_code=200 if ready else 503,
@@ -609,6 +656,8 @@ def create_app(
     def metrics(request: Request):
         """轻量进程内指标（计数/分布/延迟汇总），不含密钥与请求明细。"""
 
+        # 双角色（契约 §1）：未登录 401、guest 403（本机免登录放行）。
+        _require_admin(request)
         svc = getattr(app.state, "service", None)
         ready = svc is not None and getattr(app.state, "startup_error", None) is None
         registry = getattr(svc, "metrics", None)
@@ -631,16 +680,37 @@ def create_app(
         前端启动时据此决定显示全屏登录视图还是主界面：
         required/auto 强认证且未登录 → auth_required=true, authenticated=false；
         auto 未配置凭据的本机模式 → auth_required=false（免登录兼容）。
+        双角色（契约 §1）：已登录返回真实 role/subject_id；guest 开关恒为
+        真实布尔值（未登录也不省略），响应保持 Cache-Control: no-store。
         """
 
         principal = _principal(request)
         enforced = _auth_enforced(app, request)
         username = principal.get("username") if principal else None
+        role = None
+        subject_id = None
+        if principal is not None:
+            role_value = str(principal.get("role") or ROLE_ADMIN)
+            role = role_value if role_value in {ROLE_ADMIN, ROLE_GUEST} else ROLE_ADMIN
+            subject_value = principal_subject(principal)
+            subject_id = subject_value or None
+        guest_enabled = False
+        _status_settings = None
+        _status_svc = getattr(app.state, "service", None)
+        _status_settings = getattr(_status_svc, "settings", None)
+        if _status_settings is None:
+            _status_auth = _auth_for(app)
+            _status_settings = getattr(_status_auth, "settings", None) if _status_auth else None
+        if _status_settings is not None:
+            guest_enabled = bool(getattr(_status_settings, "guest_access_enabled", False))
         return JSONResponse(
             content={
                 "auth_required": bool(enforced),
                 "authenticated": principal is not None,
                 "username": str(username) if username else None,
+                "role": role,
+                "subject_id": subject_id,
+                "guest_access_enabled": guest_enabled,
             },
             headers={
                 "Cache-Control": "no-store",
@@ -712,10 +782,80 @@ def create_app(
             ip=ip, request_id=request_id, detail="cookie",
         )
         response = JSONResponse(
-            content={"status": "ok", "username": auth.username, "request_id": request_id},
+            content={
+                "status": "ok",
+                "username": auth.username,
+                "request_id": request_id,
+                "role": ROLE_ADMIN,
+                "subject_id": auth.username,
+            },
             headers={"X-Request-ID": request_id},
         )
         idle_seconds = int(getattr(auth.settings, "session_idle_seconds", 1800))
+        response.set_cookie(
+            SESSION_COOKIE_NAME,
+            token,
+            max_age=idle_seconds,
+            path="/",
+            httponly=True,
+            samesite="lax",
+            secure=auth.cookie_secure(scheme=request.url.scheme, headers=request.headers),
+        )
+        return response
+
+    @app.post("/auth/guest")
+    def guest_login(request: Request, payload: Any = Body(default=None)):
+        """免密访客进入（契约 §1）：公开路径，先判开关再判 IP 限流。
+
+        开关关闭 → 403 FORBIDDEN；同 IP 超 20 次/300 秒 → 429
+        AUTH_RATE_LIMITED + Retry-After。成功种与 /login 完全相同的
+        Cookie（max_age 用访客 idle 配置），审计只记脱敏事件。
+        """
+
+        request_id = _request_id(request)
+        auth = _auth_for(app)
+        settings = getattr(auth, "settings", None) if auth is not None else None
+        if settings is None:
+            _svc = getattr(app.state, "service", None)
+            settings = getattr(_svc, "settings", None)
+        if settings is None or not bool(getattr(settings, "guest_access_enabled", False)):
+            raise forbidden_error("访客体验入口未开放")
+        if auth is None:
+            raise _auth_not_configured_error()
+        ip = _client_ip(app, request)
+        allowed, retry_after = auth.login_limiter.try_acquire(
+            f"guest-join:{ip}", GUEST_JOIN_LIMIT, float(GUEST_JOIN_WINDOW_SECONDS)
+        )
+        if not allowed:
+            auth.audit(
+                "rate_limited", result="denied", subject=None,
+                ip=ip, request_id=request_id, detail="guest-join",
+            )
+            problem = CompassError(
+                "AUTH_RATE_LIMITED",
+                "访客进入尝试过于频繁，请稍后再试",
+                details={"retry_after_seconds": retry_after},
+                hint="同一网络的访客进入过于频繁；请等待窗口结束后再试。",
+            )
+            return _error_response(
+                app, request, problem, {"Retry-After": str(retry_after)}
+            )
+        token, subject_id = auth.create_guest_session()
+        auth.audit(
+            "auth.guest_login", result="ok", subject=subject_id,
+            ip=ip, request_id=request_id, detail="guest",
+        )
+        response = JSONResponse(
+            content={
+                "ok": True,
+                "username": "guest",
+                "role": ROLE_GUEST,
+                "subject_id": subject_id,
+                "request_id": request_id,
+            },
+            headers={"X-Request-ID": request_id},
+        )
+        idle_seconds = int(getattr(settings, "guest_session_idle_seconds", 1800))
         response.set_cookie(
             SESSION_COOKIE_NAME,
             token,
@@ -818,6 +958,8 @@ def create_app(
         超限返回 429 JSON（含 Retry-After）+ 审计；未超限/未启用认证
         返回 None。与收敛前行为一致：未启用认证的本机开发模式不计限流。
         会话问答传 detail="conversation-ask"，与 /ask 共用同一限流桶。
+        双角色（契约 §1）：guest 走 ``ask-guest:{subject_id}`` 独立桶与
+        访客配额，与 admin 及其他访客互不挤占。
         """
 
         request_id = _request_id(request)
@@ -825,13 +967,17 @@ def create_app(
         enforced = _auth_enforced(app, request)
         principal = _principal(request)
         if enforced and auth is not None and principal is not None:
+            role = principal_role(principal, enforced=True)
+            subject = principal_subject(principal) or str(
+                principal.get("username") or auth.username
+            )
             allowed, retry_after = auth.ask_try_acquire(
-                str(principal.get("username") or auth.username), _client_ip(app, request)
+                subject, _client_ip(app, request), role=role
             )
             if not allowed:
                 auth.audit(
                     "rate_limited", result="denied",
-                    subject=str(principal.get("username") or auth.username),
+                    subject=subject,
                     ip=_client_ip(app, request), request_id=request_id, detail=detail,
                 )
                 problem = CompassError(
@@ -846,11 +992,13 @@ def create_app(
         return None
 
     def _conversation_owner(request: Request) -> str:
-        """会话归属主体：认证用户名；未启用认证的本机开发固定 "local"。"""
+        """会话归属主体：优先 subject_id；未启用认证的本机开发固定 "local"。"""
 
         principal = _principal(request)
-        if principal and principal.get("username"):
-            return str(principal["username"])
+        if principal is not None:
+            subject = principal_subject(principal)
+            if subject:
+                return subject
         auth = _auth_for(app)
         if auth is not None and _auth_enforced(app, request):
             return auth.username
@@ -871,6 +1019,75 @@ def create_app(
             )
         created = ConversationService(current_service)
         app.state.conversation_service = created
+        return created
+
+    # ---- 双角色准入与反馈存储（契约 §1/§3）--------------------------
+    def _request_role(request: Request) -> str:
+        """当前请求角色：principal 优先；本机免登录模式视为 admin。"""
+
+        return principal_role(
+            _principal(request), enforced=_auth_enforced(app, request)
+        )
+
+    def _require_admin(request: Request):
+        """管理端统一准入：未登录 401、guest 403、本机免登录放行。
+
+        强制认证时中间件已对 API 面返回 401，这里纵深再查一次（/metrics
+        等直接调用 handler 的场景同样受保护）；guest 拒绝写脱敏审计。
+        """
+
+        principal = _principal(request)
+        enforced = _auth_enforced(app, request)
+        if enforced and principal is None:
+            raise CompassError(
+                "AUTH_REQUIRED",
+                "需要登录后访问",
+                hint="请先在 /login 登录（或使用单独生成的 API bearer token）。",
+            )
+        if principal is not None and _request_role(request) != ROLE_ADMIN:
+            auth = _auth_for(app)
+            if auth is not None:
+                auth.audit(
+                    "admin_forbidden", result="denied",
+                    subject=principal_subject(principal) or principal.get("username"),
+                    ip=_client_ip(app, request),
+                    request_id=_request_id(request),
+                    detail=request.url.path,
+                )
+            raise forbidden_error()
+        return principal
+
+    def _require_login(request: Request):
+        """已登录准入（反馈等登录用户接口）：强制认证未登录 401；本机免登录放行。"""
+
+        if _auth_enforced(app, request) and _principal(request) is None:
+            raise CompassError(
+                "AUTH_REQUIRED",
+                "需要登录后访问",
+                hint="请先在 /login 登录（或使用单独生成的 API bearer token）。",
+            )
+        return _principal(request)
+
+    def _feedback_store_for() -> FeedbackStore:
+        """懒构造反馈存储：与会话共用 conversation_db_path（同一 SQLite 文件）。"""
+
+        existing = getattr(app.state, "feedback_store", None)
+        if existing is not None:
+            return existing
+        current_service = getattr(app.state, "service", None)
+        settings = getattr(current_service, "settings", None)
+        if settings is None:
+            auth = _auth_for(app)
+            settings = getattr(auth, "settings", None) if auth is not None else None
+        db_path = getattr(settings, "conversation_db_path", None) if settings else None
+        if not db_path:
+            raise CompassError(
+                "DEPENDENCY_UNAVAILABLE",
+                "问答服务尚未初始化",
+                hint="检查服务端启动日志与配置。",
+            )
+        created = FeedbackStore(db_path)
+        app.state.feedback_store = created
         return created
 
     def _sse_frame(event: dict[str, Any]) -> str:
@@ -1060,6 +1277,271 @@ def create_app(
             cancel_event=cancel_event,
         )
         return _stream_response(request, request_id, conversation_gen, cancel_event)
+
+    # ---- 知识资料库（登录用户只读，契约 §4） -------------------------
+    @app.get("/knowledge/sources")
+    def knowledge_sources(request: Request):
+        """当前索引内笔记分组只读列表（admin/guest 均可）。"""
+
+        current_service = _require_ask_ready(request)
+        fingerprint = ""
+        try:
+            health = current_service.health_info()
+            fingerprint = str(
+                (health.get("index") or {}).get("notes_fingerprint", "") or ""
+            )
+        except Exception:  # noqa: BLE001 - 取不到指纹安全降级为空串
+            fingerprint = ""
+        payload = group_knowledge_sources(
+            getattr(current_service, "split_docs", []) or [],
+            notes_fingerprint=fingerprint,
+        )
+        return JSONResponse(
+            content=payload,
+            headers={"Cache-Control": "no-store", "X-Request-ID": _request_id(request)},
+        )
+
+    # ---- 用户反馈（登录用户，按 subject_id 隔离，契约 §3） -------------
+    @app.post("/feedback")
+    def submit_feedback(request: Request, payload: Any = Body(default=None)):
+        _require_login(request)
+        message_id, rating, reason, comment = validate_feedback_payload(payload)
+        owner = _conversation_owner(request)
+        store = _feedback_store_for()
+        target = store.resolve_target(message_id, owner)
+        if target is None:
+            raise RoleApiError(
+                "FEEDBACK_TARGET_NOT_FOUND",
+                "反馈目标不存在、不是助手消息或不属于当前账号",
+                http_status=404,
+                details={"message_id": message_id},
+                hint="请对当前会话中刚生成的助手回答进行反馈。",
+            )
+        item = store.upsert(
+            owner=owner,
+            message_id=target["message_id"],
+            conversation_id=target["conversation_id"],
+            outcome=target["outcome"],
+            rating=rating,
+            reason=reason,
+            comment=comment,
+            question_snapshot=target["question_snapshot"],
+        )
+        return JSONResponse(
+            content={"ok": True, "item": item},
+            headers={"X-Request-ID": _request_id(request)},
+        )
+
+    @app.get("/feedback/mine")
+    def my_feedback(request: Request):
+        _require_login(request)
+        items = _feedback_store_for().list_mine(_conversation_owner(request))
+        return JSONResponse(
+            content={"items": items},
+            headers={"X-Request-ID": _request_id(request)},
+        )
+
+    # ---- 运行与治理（仅 admin，契约 §5） ------------------------------
+    @app.get("/admin/feedback")
+    def admin_feedback(request: Request, rating: str | None = None, limit: int = 100):
+        _require_admin(request)
+        rating_value = validate_admin_rating_filter(rating)
+        if not (1 <= int(limit) <= 200):
+            raise RoleApiError(
+                "INVALID_FEEDBACK",
+                "limit 须在 1~200 之间",
+                http_status=400,
+                details={"field": "limit"},
+            )
+        total, items = _feedback_store_for().list_admin(
+            rating=rating_value, limit=int(limit)
+        )
+        return JSONResponse(
+            content={"total": total, "items": items},
+            headers={"X-Request-ID": _request_id(request)},
+        )
+
+    @app.get("/admin/overview")
+    def admin_overview(request: Request):
+        _require_admin(request)
+        current_service = _require_ask_ready(request)
+        health = current_service.health_info()
+        settings = getattr(current_service, "settings", None)
+        disk_fingerprint = safe_notes_fingerprint(
+            Path(getattr(settings, "notes_dir", ""))
+        ) if settings is not None else ""
+        index_fingerprint = str(
+            (health.get("index") or {}).get("notes_fingerprint", "") or ""
+        )
+        registry = getattr(current_service, "metrics", None)
+        metrics_payload = (
+            registry.snapshot()
+            if isinstance(registry, MetricsRegistry)
+            else MetricsRegistry().snapshot()
+        )
+        return JSONResponse(
+            content={
+                "health": health,
+                "disk_notes_fingerprint": disk_fingerprint,
+                "index_dirty": bool(disk_fingerprint)
+                and disk_fingerprint != index_fingerprint,
+                "metrics": metrics_payload,
+                "limits": {
+                    "ask_rate_limit": int(
+                        getattr(settings, "ask_rate_limit", 300) or 300
+                    ),
+                    "ask_rate_window_seconds": int(
+                        getattr(settings, "ask_rate_window_seconds", 60) or 60
+                    ),
+                    "guest_ask_rate_limit": int(
+                        getattr(settings, "guest_ask_rate_limit", 20) or 20
+                    ),
+                    "guest_ask_rate_window_seconds": int(
+                        getattr(settings, "guest_ask_rate_window_seconds", 60) or 60
+                    ),
+                    "guest_access_enabled": bool(
+                        getattr(settings, "guest_access_enabled", False)
+                    ),
+                },
+            },
+            headers={"X-Request-ID": _request_id(request)},
+        )
+
+    @app.post("/admin/notes")
+    async def admin_create_note(
+        request: Request, payload: Any = Body(default=None)
+    ):
+        _require_admin(request)
+        data = payload if isinstance(payload, dict) else {}
+        filename = validate_note_filename(data.get("filename"))
+        content = validate_note_content(data.get("content"))
+        overwrite_raw = data.get("overwrite", False)
+        sync_raw = data.get("sync_now", False)
+        if not isinstance(overwrite_raw, bool) or not isinstance(sync_raw, bool):
+            raise RoleApiError(
+                "INVALID_PARAMETER",
+                "overwrite 与 sync_now 必须是布尔值",
+                http_status=400,
+                details={"field": "overwrite/sync_now"},
+            )
+        # notes_dir 解析：优先当前服务设置，其次认证服务设置（服务未就绪
+        # 且不要求 sync_now 时仍可只写文件；sync_now 时下方先查就绪）。
+        current_service = getattr(app.state, "service", None)
+        settings = getattr(current_service, "settings", None)
+        if settings is None:
+            auth = _auth_for(app)
+            settings = getattr(auth, "settings", None) if auth is not None else None
+        if settings is None or not getattr(settings, "notes_dir", None):
+            raise CompassError(
+                "DEPENDENCY_UNAVAILABLE",
+                "问答服务尚未初始化",
+                hint="检查服务端启动日志与配置。",
+            )
+        notes_dir = Path(settings.notes_dir)
+        # 同步刷新前先确认就绪（契约 §5）：未就绪返回 503，不把文件半截写坏。
+        service_for_refresh = None
+        if sync_raw:
+            service_for_refresh = _require_ask_ready(request)
+        resolve_note_target(notes_dir, filename)
+        action, nbytes, _target = write_note_atomically(
+            notes_dir, filename, content, overwrite=bool(overwrite_raw)
+        )
+        refresh_payload = None
+        if sync_raw:
+            started = time.perf_counter()
+            info = await run_in_threadpool(service_for_refresh.refresh_index)
+            refresh_payload = flatten_refresh(
+                info, (time.perf_counter() - started) * 1000.0
+            )
+        return JSONResponse(
+            content={
+                "filename": filename,
+                "bytes": nbytes,
+                "action": action,
+                "sync_now": bool(sync_raw),
+                "refresh": refresh_payload,
+            },
+            headers={"X-Request-ID": _request_id(request)},
+        )
+
+    @app.post("/admin/index/refresh")
+    async def admin_refresh_index(
+        request: Request, payload: Any = Body(default=None)
+    ):
+        _require_admin(request)
+        current_service = _require_ask_ready(request)
+        started = time.perf_counter()
+        info = await run_in_threadpool(current_service.refresh_index)
+        return JSONResponse(
+            content=flatten_refresh(info, (time.perf_counter() - started) * 1000.0),
+            headers={"X-Request-ID": _request_id(request)},
+        )
+
+    @app.get("/admin/sessions")
+    def admin_sessions(request: Request):
+        _require_admin(request)
+        auth = _auth_for(app)
+        items = auth.sessions.list_sessions() if auth is not None else []
+        principal = _principal(request)
+        current_id = str(principal.get("session_id") or "") if principal else ""
+        for item in items:
+            item["current"] = bool(
+                current_id and str(item.get("session_id") or "") == current_id
+            )
+        return JSONResponse(
+            content={"items": items},
+            headers={"X-Request-ID": _request_id(request)},
+        )
+
+    @app.delete("/admin/sessions/{session_id}")
+    def admin_revoke_session(session_id: str, request: Request):
+        _require_admin(request)
+        auth = _auth_for(app)
+        revoked = auth.sessions.revoke_by_id(session_id) if auth is not None else False
+        return JSONResponse(
+            content={"session_id": session_id, "revoked": bool(revoked)},
+            headers={"X-Request-ID": _request_id(request)},
+        )
+
+    @app.post("/admin/subjects/revoke")
+    def admin_revoke_subject(
+        request: Request, payload: Any = Body(default=None)
+    ):
+        _require_admin(request)
+        subject_id = validate_revoke_subject_payload(payload)
+        principal = _principal(request)
+        current_subject = principal_subject(principal) if principal else ""
+        if not current_subject:
+            auth = _auth_for(app)
+            current_subject = (
+                str(auth.username)
+                if auth is not None and _auth_enforced(app, request)
+                else "local"
+            )
+        if subject_id == current_subject:
+            raise RoleApiError(
+                "CANNOT_REVOKE_SELF",
+                "不能吊销当前账号自身的全部会话",
+                http_status=400,
+                details={"subject_id": subject_id},
+                hint="吊销其他访客请传其 subject_id；退出登录请用 POST /logout。",
+            )
+        auth = _auth_for(app)
+        count = auth.sessions.revoke_subject(subject_id) if auth is not None else 0
+        return JSONResponse(
+            content={"subject_id": subject_id, "revoked_count": int(count)},
+            headers={"X-Request-ID": _request_id(request)},
+        )
+
+    @app.get("/admin/audit")
+    def admin_audit(request: Request, limit: int = 50):
+        _require_admin(request)
+        auth = _auth_for(app)
+        items = auth.recent_audit(limit) if auth is not None else []
+        return JSONResponse(
+            content={"items": items},
+            headers={"X-Request-ID": _request_id(request)},
+        )
 
     return app
 

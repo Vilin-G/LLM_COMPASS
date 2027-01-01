@@ -270,3 +270,41 @@ Vue 页面在强制认证未登录时收到 API 401 后按现有流程跳 `/logi
 含历史、改写异常与超时降级、强制认证 401→登录 200、会话问答与 `/ask`
 共享限流触发 429、历史不进入检索语料、临时目录落库与服务重启后会话
 仍在、owner 隔离，以及 ask 外圈 seam 的指标/槽位收敛回归。
+
+## 8. 双角色补充（访客、反馈、知识库与管理端）
+
+基线不变：SSE 事件协议与既有会话接口完全不变；本节只增补角色与新接口
+（字段逐字以双角色契约 v1 为准，要点摘录如下）。
+
+- **主体与隔离**：`subject_id` 是会话归属与限流的稳定主体键（管理员等于
+  用户名，访客为 `guest-<8位hex>`，每次进入独立生成）。`_conversation_owner`
+  优先取 `subject_id`，因此访客只见自己的会话，他人会话与他人消息按 404
+  处理不泄露存在性；未启用认证的本机免登录模式仍固定 owner=`local`
+  （角色视为 admin），与既有行为兼容。401/403 业务码经轻量子类输出
+  （`FORBIDDEN` 403、`NOTE_EXISTS` 409 等），错误体顶层结构不变。
+- **访客进入**：`POST /auth/guest`（公开、空 body 或 `{}`，默认关
+  `GUEST_ACCESS_ENABLED`）。关 → 403 `FORBIDDEN`；同 IP 20 次/300 秒限
+  （桶 `guest-join:{ip}`，超限 429 `AUTH_RATE_LIMITED` + `Retry-After`）。
+  成功 Cookie 与 `/login` 完全相同，返回 `{ok, username:"guest", role,
+  subject_id}`。访客问答独立桶 `ask-guest:{subject_id}`，与管理员桶互
+  不挤占。guest 访问 `/readyz` 只回最小状态；`/admin/*` 与 `/metrics`
+  guest 403、未登录 401。
+- **落库 metadata 增补**：assistant 消息在既有键之外恒写
+  `evidence_coverage`（数值或 null）与 `evidence_gaps`（列表，上限 20），
+  非空时写 `decision_reason`、`stream_mode`（final 事件顶层）、
+  `fact_judgments`（上限 20、字符串 ≤300 字）；全部裁剪为 JSON 安全
+  值，落库不因复杂诊断结构失败。`/ask` 的 `AskResponse` 同步加可选
+  字段 `decision_reason`。
+- **反馈**：`POST /feedback`（登录用户）服务端联表校验归属并提取问题
+  快照（同会话该消息之前最近 user 消息、strip 后 200 字）与真实
+  `outcome`；`rating=up` 时 reason 存 null，down 缺省 `other`，comment
+  ≤500；`GET /feedback/mine` 只见自己；`GET /admin/feedback` 管理员
+  按 rating 筛选、created_at 倒序。与会话共用同一 SQLite 文件的新
+  `feedback` 表，`UNIQUE(owner, message_id)` upsert。
+- **知识库与管理端**：`GET /knowledge/sources`（登录只读，内存分组）；
+  管理端 `GET /admin/overview`、`POST /admin/notes`（原子写 +
+  `sync_now` 线程池增量刷新，返回扁平 `refresh` + `duration_ms`）、
+  `POST /admin/index/refresh`、`GET/DELETE /admin/sessions`、
+  `POST /admin/subjects/revoke`、`GET /admin/audit`（内存环 200 条）。
+  细节与错误码见 `README.md`「双角色、反馈与管理端接口」；测试见
+  `tests/test_roles_backend.py`。
