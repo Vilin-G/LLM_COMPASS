@@ -4,6 +4,7 @@ import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
 import 'ant-design-vue/dist/reset.css'
 import './styles/main.css'
+import './styles/login.css'
 import App from './App.vue'
 
 dayjs.locale('zh-cn')

@@ -55,7 +55,10 @@ function sortByUpdatedDesc(list: ConversationSummary[]): ConversationSummary[] {
   )
 }
 
-function historyToUiMessage(message: ConversationMessage): UiMessage {
+function historyToUiMessage(
+  message: ConversationMessage,
+  previousQuestion: string | null = null,
+): UiMessage {
   const meta = message.metadata ?? {}
   const partialGeneration = asRecord(meta.partial_generation)
   const partialMode =
@@ -85,10 +88,16 @@ function historyToUiMessage(message: ConversationMessage): UiMessage {
     evidenceCoverage: asNumber(meta.evidence_coverage) ?? null,
     evidenceGaps: asStringArray(meta.evidence_gaps),
     partialGeneration,
+    retrievedCount: asNumber(meta.retrieved_count) ?? null,
+    streamMode: null,
     citations,
     stages: stagesFromMetadata(meta),
     requestId: asString(meta.request_id) ?? null,
     timing: asRecord(meta.timing) ?? null,
+    question:
+      message.role === 'assistant'
+        ? (previousQuestion ?? asString(meta.question) ?? null)
+        : null,
     error: null,
   }
 }
@@ -111,13 +120,20 @@ export const useConversationsStore = defineStore('conversations', () => {
 
   const rateLimit = ref<RateLimitState | null>(null)
   const authRequired = ref(false)
+  const authEnforced = ref(false)
+  const authenticated = ref(false)
+  const username = ref<string | null>(null)
   const authMessage = ref<string | null>(null)
   const compatMode = ref(false)
+  const booting = ref(true)
+  const authStatusLoaded = ref(false)
   const health = ref<HealthInfo>({
     status: 'unknown',
     live: false,
     ready: false,
     checkedAt: 0,
+    chunkCount: null,
+    retrievalMode: null,
   })
 
   /* --------------------- 每个 store 实例私有的运行态 --------------------- */
@@ -128,7 +144,7 @@ export const useConversationsStore = defineStore('conversations', () => {
   let localSeq = 0
   let initializing = false
   let askDispatchLock = false
-  let pendingAuthQuestion: string | null = null
+  const pendingAuthQuestion = ref<string | null>(null)
 
   const activeConversation = computed(
     () => conversations.value.find((item) => item.id === activeId.value) ?? null,
@@ -191,6 +207,9 @@ export const useConversationsStore = defineStore('conversations', () => {
     const info = toUiError(err)
     if (isAuthErrorInfo(info)) {
       authRequired.value = true
+      authEnforced.value = true
+      authenticated.value = false
+      username.value = null
       authMessage.value = info.message || '需要登录后访问'
     }
     if (isRateLimitInfo(info)) {
@@ -358,7 +377,12 @@ export const useConversationsStore = defineStore('conversations', () => {
     try {
       const detail = await conversationsApi.getConversation(id)
       if (seq !== detailSeq || activeId.value !== id) return false
-      messages.value = detail.messages.map(historyToUiMessage)
+      let previousQuestion: string | null = null
+      messages.value = detail.messages.map((item) => {
+        const mapped = historyToUiMessage(item, previousQuestion)
+        if (item.role === 'user') previousQuestion = item.content
+        return mapped
+      })
       const summary = conversations.value.find((item) => item.id === id)
       if (summary) {
         summary.title = detail.title || summary.title
@@ -518,6 +542,12 @@ export const useConversationsStore = defineStore('conversations', () => {
     if (final.evidenceGaps.length > 0) {
       target.evidenceGaps = final.evidenceGaps
     }
+    if (final.retrievedCount !== null) {
+      target.retrievedCount = final.retrievedCount
+    }
+    if (final.streamMode) {
+      target.streamMode = final.streamMode
+    }
     if (final.citations.length > 0) {
       target.citations = final.citations
     }
@@ -558,8 +588,11 @@ export const useConversationsStore = defineStore('conversations', () => {
     target.stages = failActiveStages(target.stages)
     if (isAuthErrorInfo({ code: error.code, status: null })) {
       authRequired.value = true
+      authEnforced.value = true
+      authenticated.value = false
+      username.value = null
       authMessage.value = error.message || '需要登录后访问'
-      if (target.question) pendingAuthQuestion = target.question
+      if (target.question) pendingAuthQuestion.value = target.question
     }
     if (
       isRateLimitInfo({
@@ -586,7 +619,7 @@ export const useConversationsStore = defineStore('conversations', () => {
     applyErrorEffects(err)
     if (isAuthErrorInfo(info) && target.question) {
       // 登录成功后自动重试这一轮（登录弹窗内调用 /login 后“重试”的语义）。
-      pendingAuthQuestion = target.question
+      pendingAuthQuestion.value = target.question
     }
   }
 
@@ -635,6 +668,7 @@ export const useConversationsStore = defineStore('conversations', () => {
       },
       onToken: (event) => {
         if (!isCurrent() || assistantMsg.status !== 'streaming') return
+        if (event.streamMode) assistantMsg.streamMode = event.streamMode
         if (event.text) assistantMsg.content += event.text
       },
       onFinal: (event) => {
@@ -825,18 +859,76 @@ export const useConversationsStore = defineStore('conversations', () => {
 
   /* ------------------------------ 认证/健康 ------------------------------ */
 
-  async function login(username: string, password: string): Promise<boolean> {
-    // 失败（AUTH_FAILED / AUTH_RATE_LIMITED / 网络错误）抛出 ApiError，由登录弹窗展示。
-    const result = await conversationsApi.login(username, password)
-    const pendingQuestion = pendingAuthQuestion
-    pendingAuthQuestion = null
-    authRequired.value = false
+  function markAuthLost(message?: string | null): void {
+    authRequired.value = true
+    authEnforced.value = true
+    authenticated.value = false
+    username.value = null
+    authMessage.value = message || '需要登录后访问'
+  }
+
+  /**
+   * 启动引导：先询问公开的 /auth/status，再决定显示全屏登录视图还是直接进主界面。
+   * - auth_required=true 且未认证 → 停在登录视图（不预拉会话列表，避免无谓 401）；
+   * - 已认证或 auth_required=false（auto 免登录兼容）→ 初始化工作区。
+   */
+  async function bootstrap(): Promise<void> {
+    if (authStatusLoaded.value) return
+    booting.value = true
+    try {
+      let status: Awaited<ReturnType<typeof conversationsApi.getAuthStatus>>
+      try {
+        status = await conversationsApi.getAuthStatus()
+      } catch {
+        // 状态接口不可达：不把界面锁在登录页；进入主界面后由列表错误提示引导重试。
+        authStatusLoaded.value = true
+        authEnforced.value = false
+        authRequired.value = false
+        authenticated.value = false
+        username.value = null
+        await initialize()
+        return
+      }
+      authStatusLoaded.value = true
+      authEnforced.value = status.authRequired
+      if (status.authRequired && !status.authenticated) {
+        authRequired.value = true
+        authenticated.value = false
+        username.value = null
+        return
+      }
+      authRequired.value = false
+      authenticated.value = status.authenticated
+      username.value = status.authenticated ? status.username : null
+      await initialize()
+    } finally {
+      booting.value = false
+    }
+  }
+
+  async function login(account: string, password: string): Promise<boolean> {
+    // 失败（AUTH_FAILED / AUTH_RATE_LIMITED / 网络错误）抛出 ApiError，由全屏登录视图展示。
+    const result = await conversationsApi.login(account, password)
+    const pendingQuestion = pendingAuthQuestion.value
+    pendingAuthQuestion.value = null
+    authEnforced.value = true
     authMessage.value = null
     rateLimit.value = null
     resetWorkspace()
     await initialize()
+    // initialize 若仍因 401 失败会重新写入 authMessage：保持全屏登录视图，不切主界面。
+    if (authMessage.value) {
+      authenticated.value = false
+      username.value = null
+      authRequired.value = true
+      pendingAuthQuestion.value = pendingQuestion
+      return false
+    }
+    authenticated.value = true
+    username.value = result.username ?? account
+    authRequired.value = false
     if (pendingQuestion && !authRequired.value) {
-      // 在登录弹窗内完成认证后，自动重试此前因 401 失败的那一轮提问。
+      // 401 失效会话重新登录后，自动恢复此前未完成的那一轮提问。
       await runAsk(pendingQuestion, false)
     }
     return Boolean(result)
@@ -844,17 +936,19 @@ export const useConversationsStore = defineStore('conversations', () => {
 
   async function logout(): Promise<void> {
     if (sending.value) cancelAsk()
-    pendingAuthQuestion = null
+    pendingAuthQuestion.value = null
     try {
       await conversationsApi.logout()
     } catch {
       // 网络失败也清理本地状态；Cookie 由后端/浏览器过期策略兜底。
     }
     resetWorkspace()
-    authRequired.value = false
+    authRequired.value = true
+    authEnforced.value = true
+    authenticated.value = false
+    username.value = null
     authMessage.value = null
     rateLimit.value = null
-    await initialize()
   }
 
   async function refreshHealth(): Promise<void> {
@@ -867,6 +961,8 @@ export const useConversationsStore = defineStore('conversations', () => {
         ready: false,
         code: 'NETWORK_ERROR',
         checkedAt: Date.now(),
+        chunkCount: null,
+        retrievalMode: null,
       }
     }
   }
@@ -886,8 +982,14 @@ export const useConversationsStore = defineStore('conversations', () => {
     actionError,
     rateLimit,
     authRequired,
+    authEnforced,
+    authenticated,
+    username,
     authMessage,
     compatMode,
+    booting,
+    authStatusLoaded,
+    pendingAuthQuestion,
     health,
     // getters
     activeConversation,
@@ -917,8 +1019,10 @@ export const useConversationsStore = defineStore('conversations', () => {
     enableCompatMode,
     disableCompatMode,
     // auth / health
+    bootstrap,
     login,
     logout,
+    markAuthLost,
     refreshHealth,
   }
 })

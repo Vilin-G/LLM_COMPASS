@@ -1,63 +1,90 @@
 <script setup lang="ts">
-import { computed, h, ref } from 'vue'
-import { Button, Input, Modal } from 'ant-design-vue'
-import type { MenuProps } from 'ant-design-vue'
-import { Conversations } from 'ant-design-x-vue'
-import type { Conversation, CreationProps, ItemType } from 'ant-design-x-vue'
-import { CloseOutlined, PlusOutlined } from '@ant-design/icons-vue'
+import { computed, nextTick, ref } from 'vue'
+import { Button, Input, Popconfirm, Tooltip } from 'ant-design-vue'
+import {
+  CheckOutlined,
+  CloseOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  MenuFoldOutlined,
+  MenuUnfoldOutlined,
+  PlusOutlined,
+  SearchOutlined,
+} from '@ant-design/icons-vue'
+import dayjs from 'dayjs'
+import type { ConversationSummary } from '@/api/types'
 import { useConversationsStore } from '@/stores/conversations'
 import { formatConversationTime } from '@/utils/format'
 
-defineProps<{ open: boolean }>()
-const emit = defineEmits<{ (e: 'close'): void }>()
+const props = defineProps<{ open: boolean; collapsed: boolean }>()
+const emit = defineEmits<{
+  (e: 'close'): void
+  (e: 'toggle-collapse'): void
+}>()
 
 const store = useConversationsStore()
 
-const items = computed<ItemType[]>(() =>
-  store.conversations.map((conversation): Conversation => {
-    const title = conversation.title || '新对话'
-    const time = formatConversationTime(conversation.updated_at)
-    const meta = time
-      ? `${time}${conversation.message_count ? ` · ${conversation.message_count} 条消息` : ''}`
-      : conversation.message_count
-        ? `${conversation.message_count} 条消息`
-        : '暂无消息'
-    return {
-      key: conversation.id,
-      label: h('div', { class: 'conv-item' }, [
-        h('span', { class: 'conv-title', title }, title),
-        h('span', { class: 'conv-time' }, meta),
-      ]),
-    }
-  }),
-)
+const isCollapsed = computed(() => props.collapsed && !props.open)
+const query = ref('')
 
-const creation = computed<CreationProps>(() => ({
-  // 运行时 prop 校验要求 label 为函数（传入 VNode/string 会在控制台报 Vue prop type 警告）
-  label: () => h('span', { class: 'creation-label-text' }, '新建对话'),
-  align: 'start',
-  disabled: store.creating,
-  icon: () => h(PlusOutlined),
-  onClick: () => {
-    void handleCreate()
-  },
-}))
+/* ------------------------------ 搜索过滤与时间分组 ------------------------------ */
+const filteredConversations = computed(() => {
+  const keyword = query.value.trim().toLowerCase()
+  if (!keyword) return store.conversations
+  return store.conversations.filter((conversation) =>
+    (conversation.title || '新对话').toLowerCase().includes(keyword),
+  )
+})
 
-function menuFor(conversation: Conversation): MenuProps {
-  return {
-    items: [
-      { key: 'rename', label: '重命名' },
-      { key: 'delete', label: '删除', danger: true },
-    ],
-    onClick: (info) => {
-      const event = info.domEvent as { stopPropagation?: () => void } | undefined
-      event?.stopPropagation?.()
-      if (info.key === 'rename') openRename(conversation.key)
-      else if (info.key === 'delete') openDelete(conversation.key)
-    },
-  }
+interface ConversationGroup {
+  key: string
+  label: string
+  items: ConversationSummary[]
 }
 
+const GROUP_ORDER: Array<{ key: string; label: string }> = [
+  { key: 'today', label: '今天' },
+  { key: 'yesterday', label: '昨天' },
+  { key: 'week', label: '近 7 天' },
+  { key: 'earlier', label: '更早' },
+]
+
+function dayBucket(iso: string): string {
+  const date = dayjs(iso)
+  if (!date.isValid()) return 'earlier'
+  const today = dayjs().startOf('day')
+  if (date.isSame(today, 'day')) return 'today'
+  if (date.isSame(today.subtract(1, 'day'), 'day')) return 'yesterday'
+  if (date.isAfter(today.subtract(7, 'day'))) return 'week'
+  return 'earlier'
+}
+
+const groups = computed<ConversationGroup[]>(() => {
+  const buckets = new Map<string, ConversationSummary[]>()
+  for (const conversation of filteredConversations.value) {
+    const key = dayBucket(conversation.updated_at)
+    const list = buckets.get(key)
+    if (list) list.push(conversation)
+    else buckets.set(key, [conversation])
+  }
+  return GROUP_ORDER.filter((group) => (buckets.get(group.key) ?? []).length > 0).map(
+    (group) => ({
+      key: group.key,
+      label: group.label,
+      items: buckets.get(group.key) ?? [],
+    }),
+  )
+})
+
+function conversationMeta(conversation: ConversationSummary): string {
+  const time = formatConversationTime(conversation.updated_at)
+  const count = conversation.message_count || 0
+  if (time && count) return `${time} · ${count} 条消息`
+  if (time) return `${time} · 暂无消息`
+  return count ? `${count} 条消息` : '暂无消息'
+}
+
+/* ------------------------------ 新建/切换 ------------------------------ */
 async function handleCreate(): Promise<void> {
   if (store.creating) return
   await store.newConversation()
@@ -65,31 +92,47 @@ async function handleCreate(): Promise<void> {
 }
 
 async function handleSelect(key: string): Promise<void> {
-  if (!key) return
+  if (!key || renamingId.value) return
   if (store.sending) store.cancelAsk()
   await store.selectConversation(key)
   emit('close')
 }
 
-/* ------------------------------ 重命名 ------------------------------ */
-const renameOpen = ref(false)
-const renameTargetId = ref<string | null>(null)
-const renameTargetTitle = ref('')
-const renameDraft = ref('')
-const renameError = ref<string | null>(null)
-const renaming = ref(false)
-
-function openRename(id: string): void {
-  const target = store.conversations.find((item) => item.id === id)
-  renameTargetId.value = id
-  renameTargetTitle.value = target?.title ?? ''
-  renameDraft.value = target?.title ?? ''
-  renameError.value = null
-  renameOpen.value = true
+async function handleDelete(id: string): Promise<void> {
+  await store.deleteConversation(id)
 }
 
-async function submitRename(): Promise<void> {
-  if (renaming.value || !renameTargetId.value) return
+/* ------------------------------ 内联重命名 ------------------------------ */
+const renamingId = ref<string | null>(null)
+const renameDraft = ref('')
+const renameError = ref<string | null>(null)
+const renamingBusy = ref(false)
+
+function focusRenameInput(id: string): void {
+  void nextTick(() => {
+    if (typeof document === 'undefined') return
+    const input = document.getElementById(`rename-input-${id}`) as HTMLInputElement | null
+    input?.focus()
+    input?.select()
+  })
+}
+
+function startRename(conversation: ConversationSummary): void {
+  renamingId.value = conversation.id
+  renameDraft.value = conversation.title || '新对话'
+  renameError.value = null
+  focusRenameInput(conversation.id)
+}
+
+function cancelRename(): void {
+  renamingId.value = null
+  renameDraft.value = ''
+  renameError.value = null
+  renamingBusy.value = false
+}
+
+async function submitRename(id: string): Promise<void> {
+  if (renamingBusy.value || renamingId.value !== id) return
   const title = renameDraft.value.trim()
   if (!title) {
     renameError.value = '标题不能为空'
@@ -99,55 +142,41 @@ async function submitRename(): Promise<void> {
     renameError.value = '标题不能超过 80 个字符'
     return
   }
-  renaming.value = true
+  renamingBusy.value = true
   renameError.value = null
-  const ok = await store.renameConversation(renameTargetId.value, title)
-  renaming.value = false
+  const ok = await store.renameConversation(id, title)
+  renamingBusy.value = false
   if (ok) {
-    renameOpen.value = false
+    cancelRename()
   } else {
     renameError.value = store.actionError?.message ?? '重命名失败，请稍后重试'
-    store.clearActionError()
-  }
-}
-
-/* ------------------------------ 删除确认 ------------------------------ */
-const deleteOpen = ref(false)
-const deleteTargetId = ref<string | null>(null)
-const deleteTargetTitle = ref('')
-const deleteError = ref<string | null>(null)
-const deleting = ref(false)
-
-function openDelete(id: string): void {
-  const target = store.conversations.find((item) => item.id === id)
-  deleteTargetId.value = id
-  deleteTargetTitle.value = target?.title ?? '新对话'
-  deleteError.value = null
-  deleteOpen.value = true
-}
-
-async function confirmDelete(): Promise<void> {
-  if (deleting.value || !deleteTargetId.value) return
-  deleting.value = true
-  deleteError.value = null
-  const ok = await store.deleteConversation(deleteTargetId.value)
-  deleting.value = false
-  if (ok) {
-    deleteOpen.value = false
-  } else {
-    deleteError.value = store.actionError?.message ?? '删除失败，请稍后重试'
     store.clearActionError()
   }
 }
 </script>
 
 <template>
-  <aside class="sidebar" :class="{ 'is-open': open }">
+  <aside
+    class="sidebar"
+    :class="{ 'is-open': open, 'is-collapsed': isCollapsed }"
+    aria-label="笔记会话"
+  >
     <div class="sidebar-head">
-      <div class="sidebar-brand">
-        <span class="sidebar-brand-title">LLM Compass</span>
-        <span class="sidebar-brand-sub">RAG 学习笔记问答</span>
+      <div v-if="!isCollapsed" class="sidebar-heading">
+        <span class="sidebar-eyebrow">NOTEBOOK</span>
+        <span class="sidebar-title">笔记会话</span>
       </div>
+      <Tooltip :title="collapsed ? '展开会话栏' : '收起会话栏'">
+        <button
+          type="button"
+          class="sidebar-collapse-btn"
+          :aria-label="collapsed ? '展开会话栏' : '收起会话栏'"
+          @click="emit('toggle-collapse')"
+        >
+          <MenuUnfoldOutlined v-if="collapsed" />
+          <MenuFoldOutlined v-else />
+        </button>
+      </Tooltip>
       <Button
         class="sidebar-close"
         type="text"
@@ -159,72 +188,209 @@ async function confirmDelete(): Promise<void> {
       </Button>
     </div>
 
-    <div class="sidebar-conversations">
-      <Conversations
-        :items="items"
-        :active-key="store.activeId ?? undefined"
-        :menu="menuFor"
-        :creation="creation"
-        :on-active-change="(key: string) => handleSelect(key)"
-      />
-      <div v-if="store.loadingList && store.conversations.length === 0" class="sidebar-hint" role="status">
-        <span class="spinner spinner-sm" aria-hidden="true"></span>
-        正在加载会话…
-      </div>
-      <div
-        v-else-if="!store.conversations.length && store.initialized && !store.authRequired"
-        class="sidebar-hint"
+    <div class="sidebar-actions">
+      <Tooltip v-if="isCollapsed" title="新建会话">
+        <button
+          type="button"
+          class="rail-new-btn"
+          aria-label="新建会话"
+          :disabled="store.creating"
+          @click="handleCreate"
+        >
+          <PlusOutlined />
+        </button>
+      </Tooltip>
+      <Button
+        v-else
+        type="primary"
+        block
+        class="new-chat-btn"
+        :loading="store.creating"
+        @click="handleCreate"
       >
-        还没有会话，点击上方“新建对话”开始提问。
-      </div>
+        <template #icon><PlusOutlined /></template>
+        新建会话
+      </Button>
     </div>
 
-    <div class="sidebar-foot">
+    <div v-if="!isCollapsed" class="sidebar-search">
+      <Input
+        v-model:value="query"
+        allow-clear
+        class="sidebar-search-input"
+        placeholder="搜索会话标题…"
+        aria-label="搜索会话标题"
+      >
+        <template #prefix><SearchOutlined /></template>
+      </Input>
+    </div>
+
+    <div class="sidebar-list" role="navigation" aria-label="会话列表">
+      <template v-if="isCollapsed">
+        <Tooltip
+          v-for="conversation in store.conversations"
+          :key="conversation.id"
+          :title="conversation.title || '新对话'"
+          placement="right"
+        >
+          <button
+            type="button"
+            class="rail-conv-btn"
+            :class="{ 'is-active': conversation.id === store.activeId }"
+            :aria-label="conversation.title || '新对话'"
+            @click="handleSelect(conversation.id)"
+          >
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true">
+              <path
+                d="M5.5 6.6c2.4-.7 4.5-.2 6.5 1.1 2-1.3 4.1-1.8 6.5-1.1v9.8c-2.4-.7-4.5-.2-6.5 1.1-2-1.3-4.1-1.8-6.5-1.1V6.6Z"
+                stroke="currentColor"
+                stroke-width="1.5"
+                stroke-linejoin="round"
+              />
+              <path d="M12 7.7v9.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+            </svg>
+          </button>
+        </Tooltip>
+      </template>
+
+      <template v-else>
+        <div
+          v-if="store.loadingList && store.conversations.length === 0"
+          class="sidebar-hint"
+          role="status"
+        >
+          <span class="spinner spinner-sm" aria-hidden="true"></span>
+          正在加载会话…
+        </div>
+        <div
+          v-else-if="filteredConversations.length === 0 && query.trim()"
+          class="sidebar-hint is-empty"
+        >
+          没有匹配“{{ query.trim() }}”的会话。
+        </div>
+        <div
+          v-else-if="store.conversations.length === 0 && store.initialized"
+          class="sidebar-hint is-empty"
+        >
+          还没有会话，点击上方“新建会话”开始提问。
+        </div>
+
+        <section
+          v-for="group in groups"
+          :key="group.key"
+          class="conv-group"
+          :aria-label="group.label"
+        >
+          <h3 class="conv-group-label">{{ group.label }}</h3>
+          <div class="conv-group-items">
+            <template v-for="item in group.items" :key="item.id">
+            <div
+              v-if="renamingId === item.id"
+              class="conv-row is-renaming"
+            >
+              <Input
+                :id="`rename-input-${item.id}`"
+                v-model:value="renameDraft"
+                size="small"
+                :maxlength="80"
+                class="rename-input"
+                aria-label="新的会话标题"
+                @press-enter="submitRename(item.id)"
+                @keydown.esc.stop.prevent="cancelRename"
+                @click.stop
+              />
+              <div class="rename-actions">
+                <button
+                  type="button"
+                  class="rename-action-btn is-ok"
+                  aria-label="保存标题"
+                  :disabled="renamingBusy"
+                  @click.stop="submitRename(item.id)"
+                >
+                  <CheckOutlined />
+                </button>
+                <button
+                  type="button"
+                  class="rename-action-btn"
+                  aria-label="取消重命名"
+                  @click.stop="cancelRename"
+                >
+                  <CloseOutlined />
+                </button>
+              </div>
+              <p v-if="renameError" class="rename-error" role="alert">{{ renameError }}</p>
+            </div>
+
+            <div
+              v-else
+              class="conv-row"
+              :class="{ 'is-active': item.id === store.activeId }"
+              role="button"
+              tabindex="0"
+              :aria-current="item.id === store.activeId ? 'true' : undefined"
+              @click="handleSelect(item.id)"
+              @keydown.enter.prevent="handleSelect(item.id)"
+              @keydown.space.prevent="handleSelect(item.id)"
+            >
+              <span class="conv-glyph" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none">
+                  <path
+                    d="M5.5 6.6c2.4-.7 4.5-.2 6.5 1.1 2-1.3 4.1-1.8 6.5-1.1v9.8c-2.4-.7-4.5-.2-6.5 1.1-2-1.3-4.1-1.8-6.5-1.1V6.6Z"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linejoin="round"
+                  />
+                  <path d="M12 7.7v9.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </svg>
+              </span>
+              <div class="conv-copy">
+                <span class="conv-title" :title="item.title || '新对话'">
+                  {{ item.title || '新对话' }}
+                </span>
+                <span class="conv-time">{{ conversationMeta(item) }}</span>
+              </div>
+              <div class="conv-actions">
+                <Tooltip title="重命名">
+                  <button
+                    type="button"
+                    class="conv-action-btn"
+                    aria-label="重命名会话"
+                    @click.stop="startRename(item)"
+                  >
+                    <EditOutlined />
+                  </button>
+                </Tooltip>
+                <Popconfirm
+                  :title="`删除「${item.title || '新对话'}」？`"
+                  description="删除后不可恢复，该会话的历史消息将一并移除。"
+                  ok-text="删除"
+                  cancel-text="取消"
+                  placement="right"
+                  :ok-button-props="{ danger: true }"
+                  @confirm="handleDelete(item.id)"
+                >
+                  <button
+                    type="button"
+                    class="conv-action-btn is-danger"
+                    aria-label="删除会话"
+                    @click.stop
+                  >
+                    <DeleteOutlined />
+                  </button>
+                </Popconfirm>
+              </div>
+            </div>
+            </template>
+          </div>
+        </section>
+      </template>
+    </div>
+
+    <div v-if="!isCollapsed" class="sidebar-foot">
       <p>
         <span class="foot-dot" aria-hidden="true"></span>
         知识库 <code>notes/*.md</code> · 证据不足会明确拒答
       </p>
     </div>
-
-    <Modal
-      v-model:open="renameOpen"
-      title="重命名会话"
-      ok-text="保存"
-      cancel-text="取消"
-      :confirm-loading="renaming"
-      :destroy-on-close="true"
-      @ok="submitRename"
-    >
-      <div class="modal-body">
-        <p class="modal-hint">当前标题：{{ renameTargetTitle || '新对话' }}</p>
-        <Input
-          v-model:value="renameDraft"
-          :maxlength="80"
-          show-count
-          placeholder="输入新的会话标题（1~80 个字符）"
-          @press-enter="submitRename"
-        />
-        <p v-if="renameError" class="modal-error" role="alert">{{ renameError }}</p>
-      </div>
-    </Modal>
-
-    <Modal
-      v-model:open="deleteOpen"
-      title="删除会话"
-      ok-text="删除"
-      cancel-text="取消"
-      :confirm-loading="deleting"
-      :ok-button-props="{ danger: true }"
-      :destroy-on-close="true"
-      @ok="confirmDelete"
-    >
-      <div class="modal-body">
-        <p class="modal-hint">
-          确定删除会话「<strong>{{ deleteTargetTitle }}</strong>」吗？
-        </p>
-        <p class="modal-warn">删除后不可恢复，该会话的历史消息将一并移除。</p>
-        <p v-if="deleteError" class="modal-error" role="alert">{{ deleteError }}</p>
-      </div>
-    </Modal>
   </aside>
 </template>

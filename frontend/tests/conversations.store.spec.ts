@@ -17,6 +17,8 @@ const apiMocks = vi.hoisted(() => ({
   getConversation: vi.fn(),
   renameConversation: vi.fn(),
   deleteConversation: vi.fn(),
+  getAuthStatus: vi.fn(),
+  getSourcePreview: vi.fn(),
   login: vi.fn(),
   logout: vi.fn(),
   checkHealth: vi.fn(),
@@ -209,6 +211,14 @@ beforeEach(() => {
     checkedAt: 1,
   })
   apiMocks.listConversations.mockResolvedValue([])
+  apiMocks.getAuthStatus.mockResolvedValue({
+    authRequired: false,
+    authenticated: false,
+    username: null,
+  })
+  apiMocks.getSourcePreview.mockRejectedValue(
+    new ApiError({ status: 404, code: 'SOURCE_NOT_FOUND', message: '未找到该来源的已索引片段' }),
+  )
   apiMocks.createConversation.mockImplementation(async (title?: string) =>
     summary('c-new', { title: title?.trim() || '新对话' }),
   )
@@ -984,16 +994,14 @@ describe('兼容模式（/ask/stream）、登录与健康状态', () => {
     expect(store.activeId).toBe('c-after-login')
     expect(store.conversations.map((c) => c.id)).toEqual(['c-after-login'])
 
-    // 退出：调用 /logout，清空状态；随后 /conversations 401 → 再次要求登录
-    apiMocks.listConversations.mockRejectedValueOnce(
-      new ApiError({ status: 401, code: 'AUTH_REQUIRED', message: '需要登录后访问' }),
-    )
+    // 退出：调用 /logout，清空状态并直接回到全屏登录视图（不重新拉取会话列表）
     await store.logout()
     expect(apiMocks.logout).toHaveBeenCalledTimes(1)
     expect(store.activeId).toBeNull()
     expect(store.messages).toEqual([])
     expect(store.conversations).toEqual([])
     expect(store.authRequired).toBe(true)
+    expect(store.authenticated).toBe(false)
   })
 
   it('健康状态走公开 /livez + /readyz；异常折叠为 offline 而非触发认证', async () => {
@@ -1009,5 +1017,222 @@ describe('兼容模式（/ask/stream）、登录与健康状态', () => {
     expect(store.health.status).toBe('offline')
     expect(store.health.live).toBe(false)
     expect(store.authRequired).toBe(false)
+  })
+})
+
+/* ------------------------------ 全屏登录生命周期 / 流式模式诚实字段 ------------------------------ */
+
+describe('登录生命周期（/auth/status 引导、会话失效与恢复）', () => {
+  it('bootstrap：required 且未登录时停在登录视图，不预拉会话列表', async () => {
+    apiMocks.getAuthStatus.mockResolvedValueOnce({
+      authRequired: true,
+      authenticated: false,
+      username: null,
+    })
+    const store = useConversationsStore()
+    await store.bootstrap()
+    expect(store.authStatusLoaded).toBe(true)
+    expect(store.booting).toBe(false)
+    expect(store.authRequired).toBe(true)
+    expect(store.authEnforced).toBe(true)
+    expect(store.authenticated).toBe(false)
+    expect(store.username).toBeNull()
+    expect(apiMocks.listConversations).not.toHaveBeenCalled()
+    expect(store.conversations).toEqual([])
+  })
+
+  it('bootstrap：已认证或 auto 免登录模式直接进入主界面', async () => {
+    apiMocks.getAuthStatus.mockResolvedValueOnce({
+      authRequired: true,
+      authenticated: true,
+      username: 'admin',
+    })
+    apiMocks.listConversations.mockResolvedValueOnce([summary('c1')])
+    apiMocks.getConversation.mockResolvedValueOnce(detail('c1'))
+    const store = useConversationsStore()
+    await store.bootstrap()
+    expect(store.authRequired).toBe(false)
+    expect(store.authenticated).toBe(true)
+    expect(store.username).toBe('admin')
+    expect(store.activeId).toBe('c1')
+    expect(store.booting).toBe(false)
+
+    // auto 未配置凭据：auth_required=false → 免登录兼容直接进入主界面。
+    setActivePinia(createPinia())
+    apiMocks.getAuthStatus.mockResolvedValueOnce({
+      authRequired: false,
+      authenticated: false,
+      username: null,
+    })
+    apiMocks.listConversations.mockResolvedValueOnce([])
+    apiMocks.createConversation.mockResolvedValueOnce(summary('c-auto'))
+    const store2 = useConversationsStore()
+    await store2.bootstrap()
+    expect(store2.authRequired).toBe(false)
+    expect(store2.authEnforced).toBe(false)
+    expect(store2.authenticated).toBe(false)
+    expect(store2.activeId).toBe('c-auto')
+    expect(store2.booting).toBe(false)
+  })
+
+  it('bootstrap：登录成功后自动恢复此前因 401 失败的草稿提问', async () => {
+    apiMocks.getAuthStatus.mockResolvedValueOnce({
+      authRequired: true,
+      authenticated: false,
+      username: null,
+    })
+    const store = useConversationsStore()
+    await store.bootstrap()
+    expect(store.authRequired).toBe(true)
+
+    // 模拟会话在提问中途失效：401 触发全屏登录并记录待恢复问题。
+    apiMocks.listConversations.mockResolvedValueOnce([summary('c1')])
+    apiMocks.getConversation.mockResolvedValueOnce(detail('c1'))
+    apiMocks.login.mockResolvedValueOnce({ username: 'admin', requestId: 'r-login' })
+    apiMocks.listConversations.mockResolvedValueOnce([summary('c1')])
+    apiMocks.getConversation.mockResolvedValueOnce(detail('c1'))
+    mockConversationStream(({ handlers }) => {
+      const final = finalEvent({ answer: '恢复后的回答', conversationId: 'c1' })
+      handlers?.onFinal?.(final)
+      return streamResult({ final })
+    })
+
+    // 直接调用 store 的失败路径：先让一次 ask 在 401 下失败（authRequired 阻止了直接发送，
+    // 因此通过 markAuthLost 模拟抽屉等外围接口 401），再写入 pending。
+    store.markAuthLost('需要登录后访问')
+    expect(store.authRequired).toBe(true)
+    expect(store.authenticated).toBe(false)
+    expect(store.username).toBeNull()
+    expect(store.authMessage).toBe('需要登录后访问')
+
+    await store.login('admin', 'correct')
+    expect(store.authRequired).toBe(false)
+    expect(store.authenticated).toBe(true)
+    expect(store.username).toBe('admin')
+    expect(store.activeId).toBe('c1')
+
+    // 待恢复问题：登录成功后自动 runAsk
+    setActivePinia(createPinia())
+    const store2 = await preparedStore()
+    mockConversationStream(() => {
+      const err = errorEvent({
+        code: 'AUTH_REQUIRED',
+        message: '需要登录后访问',
+        requestId: 'req-401',
+      })
+      return streamResult({ error: err })
+    })
+    await store2.ask('登录后要接着问的问题')
+    expect(store2.authRequired).toBe(true)
+    expect(store2.authenticated).toBe(false)
+    expect(store2.pendingAuthQuestion).toBe('登录后要接着问的问题')
+    expect(store2.messages[1]!.status).toBe('error')
+
+    apiMocks.login.mockResolvedValueOnce({ username: 'admin', requestId: 'r-login-2' })
+    apiMocks.listConversations.mockResolvedValueOnce([summary('c1')])
+    apiMocks.getConversation.mockResolvedValueOnce(detail('c1'))
+    mockConversationStream(({ handlers }) => {
+      const final = finalEvent({ answer: '登录后恢复的回答' })
+      handlers?.onFinal?.(final)
+      return streamResult({ final })
+    })
+    await store2.login('admin', 'correct')
+    expect(store2.authRequired).toBe(false)
+    expect(store2.authenticated).toBe(true)
+    expect(store2.username).toBe('admin')
+    expect(store2.pendingAuthQuestion).toBeNull()
+    expect(store2.messages[0]!.content).toBe('登录后要接着问的问题')
+    expect(store2.messages[1]!.status).toBe('done')
+    expect(store2.messages[1]!.content).toBe('登录后恢复的回答')
+  })
+
+  it('退出登录回到登录视图：清空工作区、标记未认证且不重新拉取会话', async () => {
+    apiMocks.getAuthStatus.mockResolvedValueOnce({
+      authRequired: true,
+      authenticated: true,
+      username: 'admin',
+    })
+    apiMocks.listConversations.mockResolvedValueOnce([summary('c1')])
+    apiMocks.getConversation.mockResolvedValueOnce(detail('c1'))
+    const store = useConversationsStore()
+    await store.bootstrap()
+    expect(store.authenticated).toBe(true)
+    apiMocks.listConversations.mockClear()
+    await store.logout()
+    expect(apiMocks.logout).toHaveBeenCalledTimes(1)
+    expect(store.authRequired).toBe(true)
+    expect(store.authEnforced).toBe(true)
+    expect(store.authenticated).toBe(false)
+    expect(store.username).toBeNull()
+    expect(store.conversations).toEqual([])
+    expect(store.messages).toEqual([])
+    expect(store.activeId).toBeNull()
+    expect(apiMocks.listConversations).not.toHaveBeenCalled()
+  })
+
+  it('bootstrap：/auth/status 网络异常时不锁死登录页，进入主界面并显示列表错误', async () => {
+    apiMocks.getAuthStatus.mockRejectedValueOnce(
+      new ApiError({ status: 0, code: 'NETWORK_ERROR', message: '网络异常' }),
+    )
+    apiMocks.listConversations.mockRejectedValueOnce(
+      new ApiError({ status: 0, code: 'NETWORK_ERROR', message: '网络异常' }),
+    )
+    const store = useConversationsStore()
+    await store.bootstrap()
+    expect(store.authStatusLoaded).toBe(true)
+    expect(store.authRequired).toBe(false)
+    expect(store.booting).toBe(false)
+    expect(store.initialized).toBe(true)
+    expect(store.listError?.code).toBe('NETWORK_ERROR')
+  })
+})
+
+describe('阅读卡诚实字段（stream_mode / retrieved_count / 历史追问）', () => {
+  it('流式 token/final 捕获真实 stream_mode 与 retrieved_count，并在历史回显时保留', async () => {
+    const store = await preparedStore()
+    mockConversationStream(({ handlers }) => {
+      handlers?.onToken?.({
+        ...tokenEvent('部分'),
+        streamMode: 'verified_buffered',
+      })
+      const final = finalEvent({
+        answer: '部分有据答案',
+        outcome: 'partial_answer',
+        code: 'OK',
+        partialGeneration: { mode: 'llm_verified' },
+        retrievedCount: 2,
+        streamMode: 'verified_buffered',
+      })
+      handlers?.onFinal?.(final)
+      return streamResult({ final })
+    })
+    await store.ask('部分可答的问题')
+    const assistant = store.messages[1]!
+    expect(assistant.streamMode).toBe('verified_buffered')
+    expect(assistant.retrievedCount).toBe(2)
+
+    setActivePinia(createPinia())
+    apiMocks.listConversations.mockResolvedValue([summary('c-h')])
+    apiMocks.getConversation.mockResolvedValueOnce(
+      detail('c-h', [
+        { id: 'u1', role: 'user', content: '历史追问', created_at: '' },
+        {
+          id: 'a1',
+          role: 'assistant',
+          content: '历史拒答',
+          created_at: '',
+          outcome: 'no_answer',
+          code: 'INSUFFICIENT_EVIDENCE',
+          citations: [],
+          metadata: { route: 'notes', grade: 'no', retrieved_count: 3, request_id: 'req-h' },
+        },
+      ]),
+    )
+    const store2 = useConversationsStore()
+    await store2.initialize()
+    const history = store2.messages[1]!
+    expect(history.retrievedCount).toBe(3)
+    expect(history.question).toBe('历史追问')
+    expect(history.streamMode).toBeNull()
   })
 })

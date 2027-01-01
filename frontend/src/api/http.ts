@@ -265,3 +265,80 @@ export async function requestJson<T>(
   const response = await apiFetch(path, init)
   return readJsonResponse<T>(response)
 }
+
+/* ------------------------------------------------------------------ */
+/* 新增最小只读端点（集中放在 http.ts，复用同源 Cookie / 错误解析）      */
+/* ------------------------------------------------------------------ */
+
+function invalidJsonShape(message: string, raw: unknown): ApiError {
+  return new ApiError({
+    status: 200,
+    code: 'INVALID_RESPONSE',
+    message,
+    raw,
+  })
+}
+
+/**
+ * GET /auth/status —— 公开的最小认证状态。
+ * 返回 `{auth_required, authenticated, username}`；不占问答限流额度。
+ */
+export async function getAuthStatus(): Promise<import('./types').AuthStatus> {
+  const body = await requestJson<unknown>('/auth/status', { method: 'GET' })
+  const record =
+    body !== null && typeof body === 'object' && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : null
+  if (!record) throw invalidJsonShape('认证状态响应格式异常', body)
+  const username = record.username
+  return {
+    authRequired: record.auth_required === true || record.authRequired === true,
+    authenticated: record.authenticated === true,
+    username: typeof username === 'string' && username ? username : null,
+  }
+}
+
+/**
+ * GET /sources/preview?source=... —— 只读来源片段预览。
+ * 后端仅精确匹配内存已索引 chunks；404（SOURCE_NOT_FOUND / HTTP_404）由调用方优雅降级。
+ */
+export async function getSourcePreview(source: string): Promise<import('./types').SourcePreview> {
+  const query = encodeURIComponent(source)
+  const body = await requestJson<unknown>(`/sources/preview?source=${query}`, {
+    method: 'GET',
+  })
+  const record =
+    body !== null && typeof body === 'object' && !Array.isArray(body)
+      ? (body as Record<string, unknown>)
+      : null
+  if (!record || typeof record.source !== 'string') {
+    throw invalidJsonShape('来源预览响应格式异常', body)
+  }
+  const rawChunks = Array.isArray(record.chunks) ? record.chunks : []
+  const chunks = rawChunks
+    .map((item, index) => {
+      if (item === null || typeof item !== 'object' || Array.isArray(item)) return null
+      const chunk = item as Record<string, unknown>
+      if (typeof chunk.text !== 'string') return null
+      const ordinal =
+        typeof chunk.index === 'number' && Number.isFinite(chunk.index)
+          ? chunk.index
+          : index + 1
+      return {
+        index: ordinal,
+        text: chunk.text,
+        truncated: chunk.truncated === true,
+      }
+    })
+    .filter((item): item is { index: number; text: string; truncated: boolean } => item !== null)
+  const numberOr = (value: unknown, fallback: number): number =>
+    typeof value === 'number' && Number.isFinite(value) ? value : fallback
+  return {
+    source: record.source,
+    chunks,
+    total_chunks: numberOr(record.total_chunks, chunks.length),
+    returned_chunks: numberOr(record.returned_chunks, chunks.length),
+    max_chunks: numberOr(record.max_chunks, chunks.length),
+    max_chars: numberOr(record.max_chars, 800),
+  }
+}

@@ -14,6 +14,7 @@ const PROXY_PREFIXES = [
   '/conversations',
   '/ask',
   '/auth',
+  '/sources',
   '/login',
   '/logout',
   '/livez',

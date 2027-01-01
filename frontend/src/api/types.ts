@@ -49,4 +49,30 @@ export interface HealthInfo {
   code?: string | null
   requestId?: string | null
   checkedAt: number
+  /** 已登录/免登录时由 /readyz 返回的已索引 chunks 数；未登录最小就绪响应中为 null。 */
+  chunkCount?: number | null
+  retrievalMode?: string | null
+}
+
+/** GET /auth/status 最小认证状态（公开，不占问答限流额度）。 */
+export interface AuthStatus {
+  authRequired: boolean
+  authenticated: boolean
+  username: string | null
+}
+
+/** GET /sources/preview 只读来源片段预览（仅内存已索引 chunks 的真实片段）。 */
+export interface SourcePreviewChunk {
+  index: number
+  text: string
+  truncated: boolean
+}
+
+export interface SourcePreview {
+  source: string
+  chunks: SourcePreviewChunk[]
+  total_chunks: number
+  returned_chunks: number
+  max_chunks: number
+  max_chars: number
 }

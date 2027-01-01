@@ -41,6 +41,10 @@ export interface UiMessage {
   evidenceCoverage?: number | null
   evidenceGaps?: string[]
   partialGeneration?: Record<string, unknown> | null
+  /** 服务端最终结果里的候选片段数（metadata.retrieved_count / final.retrievedCount），缺失为 null。 */
+  retrievedCount?: number | null
+  /** 本轮 token 的真实 stream_mode（live / verified_buffered / fallback_single_chunk / buffered_final）。 */
+  streamMode?: string | null
   citations: Citation[]
   stages: StageProgressItem[]
   requestId?: string | null

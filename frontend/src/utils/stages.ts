@@ -1,4 +1,4 @@
-/** SSE stage 事件 → ThoughtChain 步骤数据（只反映后端真实阶段，不伪造思考过程）。 */
+/** SSE stage 事件 → 证据链步骤数据（只反映后端真实阶段，不伪造思考过程）。 */
 
 import type { SseStageEvent } from '@/api/sse'
 import type { StageItemStatus, StageProgressItem } from '@/types/ui'
@@ -9,12 +9,12 @@ interface StageCopy {
 }
 
 const STAGE_META: Record<string, StageCopy> = {
-  router: { label: '路由判断', description: '判断问题类型：闲聊直接回答，学习类问题进入检索' },
+  router: { label: '理解问题', description: '判断问题类型：闲聊直接回答，学习类问题进入检索' },
   rewrite: { label: '改写问题', description: '结合多轮上下文改写为独立问题' },
   retrieve: { label: '检索笔记', description: '从笔记索引检索相关片段' },
-  grade: { label: '评估证据', description: '判断检索片段是否足以回答问题' },
-  generation: { label: '生成回答', description: '基于有据事实生成回答并附引用' },
-  answer: { label: '生成回答', description: '基于有据事实生成回答并附引用' },
+  grade: { label: '核对证据', description: '逐事实核对证据覆盖，判断是否足以作答' },
+  generation: { label: '组织回答', description: '基于有据事实组织回答并附引用' },
+  answer: { label: '组织回答', description: '基于有据事实组织回答并附引用' },
   direct_answer: { label: '直接回答', description: '闲聊问题直接回答，不检索笔记' },
 }
 

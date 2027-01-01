@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, h, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { Alert, Button } from 'ant-design-vue'
 import { Bubble } from 'ant-design-x-vue'
 import type { BubbleItemType, BubbleListRef } from 'ant-design-x-vue'
@@ -11,14 +11,25 @@ import CitationDrawer from './CitationDrawer.vue'
 import Composer from './Composer.vue'
 import MessageItem from './MessageItem.vue'
 
-const emit = defineEmits<{ (e: 'open-login'): void }>()
 const store = useConversationsStore()
 
-const SAMPLES = [
-  'RAG 评估为什么必须先测检索再测生成？',
-  'BM25 的 k1 参数默认值是多少？',
-  '父子索引检索到多个子块后会怎么处理？',
-  'wrap_model_call 在什么时候执行？',
+const GUIDE_QUESTIONS = [
+  {
+    tag: '检索算法 · BM25',
+    question: 'BM25 的 b 参数默认值是多少？它控制什么？',
+  },
+  {
+    tag: '检索算法 · RRF',
+    question: 'RRF 为什么只按名次融合，而不用原始分数？',
+  },
+  {
+    tag: 'RAG 评估',
+    question: 'RAG 评估为什么必须先测检索再测生成？',
+  },
+  {
+    tag: '向量库 · Chroma',
+    question: 'Chroma 的 HNSW 索引是做什么的？',
+  },
 ]
 
 /* ------------------------------ 限流倒计时 ------------------------------ */
@@ -71,6 +82,7 @@ const rateLimitDescription = computed(() => {
 
 /* ------------------------------ 发送/停止 ------------------------------ */
 const draft = ref('')
+const composerRef = ref<InstanceType<typeof Composer> | null>(null)
 
 const composerDisabled = computed(
   () => store.authRequired || store.loadingList || store.loadingDetail,
@@ -104,12 +116,27 @@ function handleStop(): void {
   store.cancelAsk()
 }
 
+function focusComposer(): void {
+  composerRef.value?.focus()
+}
+
 function handleRetry(messageId: string): void {
   void store.retryMessage(messageId)
 }
 
 function handleRetryLegacy(messageId: string): void {
   void store.retryWithLegacy(messageId)
+}
+
+function handleReask(message: UiMessage): void {
+  const question = message.question?.trim()
+  if (!question) return
+  if (message.status === 'error' || message.status === 'cancelled' || message.legacy) {
+    void store.retryMessage(message.id)
+    return
+  }
+  stickToBottom = true
+  void store.ask(question)
 }
 
 function retryListOrInitialize(): void {
@@ -244,43 +271,26 @@ watch(
   },
   { flush: 'post' },
 )
-const assistantAvatar = h(
-  'span',
-  { class: 'assistant-avatar', 'aria-hidden': 'true' },
-  '✦',
-)
 
 const bubbleItems = computed<BubbleItemType[]>(() =>
   store.messages.map((message) => {
-    if (message.role === 'user') {
-      const item: BubbleItemType = {
-        key: message.id,
-        role: 'user',
-        placement: 'end',
-        variant: 'filled',
-        shape: 'default',
-        content: message.content,
-        typing: false,
-        extraInfo: { message },
-        styles: {
-          root: { paddingInlineStart: '12%' },
-        },
-      }
-      return item
-    }
+    const isUser = message.role === 'user'
     const item: BubbleItemType = {
       key: message.id,
-      role: 'assistant',
-      placement: 'start',
+      role: isUser ? 'user' : 'assistant',
+      placement: isUser ? 'end' : 'start',
       variant: 'borderless',
-      content: message.content || ' ',
+      shape: 'default',
+      content: isUser ? message.content : message.content || ' ',
       typing: false,
-      avatar: () => assistantAvatar,
-      classNames: { root: 'assistant-bubble', content: 'assistant-bubble-content' },
       extraInfo: { message },
-      styles: {
-        root: { paddingInlineEnd: 0, width: '100%' },
+      classNames: {
+        root: isUser ? 'user-bubble' : 'assistant-bubble',
+        content: isUser ? 'user-bubble-content' : 'assistant-bubble-content',
       },
+      styles: isUser
+        ? { root: { paddingInlineStart: '14%' } }
+        : { root: { paddingInlineEnd: 0, width: '100%' } },
     }
     return item
   }),
@@ -290,7 +300,7 @@ function messageOf(item: BubbleItemType): UiMessage {
   return (item.extraInfo as { message: UiMessage }).message
 }
 
-/* ------------------------------ 引用详情抽屉 ------------------------------ */
+/* ------------------------------ 出处阅读抽屉 ------------------------------ */
 const selectedCitation = ref<{ citation: Citation; index: number } | null>(null)
 
 function handleSelectCitation(payload: { citation: Citation; index: number }): void {
@@ -304,7 +314,7 @@ function handleSelectCitation(payload: { citation: Citation; index: number }): v
       <div class="chat-stage">
         <div v-if="store.loadingDetail" class="state-center" role="status" aria-live="polite">
           <span class="spinner" aria-hidden="true"></span>
-          <span>正在加载会话历史…</span>
+          <span>正在翻开这页会话记录…</span>
         </div>
         <template v-else>
           <div v-if="errorAlerts.length || store.compatMode" class="chat-alerts">
@@ -338,48 +348,70 @@ function handleSelectCitation(payload: { citation: Citation; index: number }): v
               type="info"
               show-icon
               closable
+              class="compat-alert"
               message="兼容模式（POST /ask/stream）"
               @close="store.disableCompatMode()"
             >
               <template #description>
                 <div class="compat-desc">
                   <span>
-                    当前使用旧接口回答：本轮不会写入会话历史，也不会获得会话 ID。会话接口恢复后请点击右侧按钮切回会话模式。
+                    当前使用旧版单轮接口：本轮不会写入会话历史，也不会获得会话 ID 与多轮上下文。会话接口恢复后请切回会话模式。
                   </span>
-                  <Button size="small" @click="retryConversations">重试会话服务</Button>
+                  <Button size="small" @click="retryConversations">切回会话模式</Button>
                 </div>
               </template>
             </Alert>
           </div>
 
           <div v-if="!store.messages.length" class="welcome-host">
-            <section class="welcome">
-              <div class="welcome-mark" aria-hidden="true">
-                <svg viewBox="0 0 64 64" width="58" height="58" fill="none">
-                  <rect width="64" height="64" rx="18" fill="#ECEFFA" />
-                  <circle cx="32" cy="32" r="18" stroke="#3B4B9E" stroke-width="2" stroke-opacity="0.55" />
-                  <path d="M42.5 21.5 35.4 35.4 21.5 42.5 28.6 28.6Z" fill="#3B4B9E" />
-                  <circle cx="32" cy="32" r="2.6" fill="#ECEFFA" />
+            <section class="welcome-cover">
+              <div class="welcome-art" aria-hidden="true">
+                <svg viewBox="0 0 96 96" width="88" height="88" fill="none">
+                  <circle cx="48" cy="48" r="44" fill="#F1EADF" />
+                  <circle cx="48" cy="48" r="33" stroke="#D9CDBA" stroke-width="1.2" stroke-dasharray="3 5" />
+                  <path
+                    d="M24 34c8-2.3 15.3-.7 24 3.6 8.7-4.3 16-5.9 24-3.6v27.4c-8-2.3-15.3-.7-24 3.6-8.7-4.3-16-5.9-24-3.6V34Z"
+                    fill="#FFFDF9"
+                    stroke="#0F766E"
+                    stroke-width="1.6"
+                    stroke-linejoin="round"
+                  />
+                  <path d="M48 37.8v27" stroke="#0F766E" stroke-width="1.5" stroke-linecap="round" />
+                  <path d="M31 41.5c4 .1 7.8 1.2 11.5 3.3M31 47.5c4 .1 7.8 1.2 11.5 3.3M53.5 44.8c3.7-2.1 7.5-3.2 11.5-3.3M53.5 50.8c3.7-2.1 7.5-3.2 11.5-3.3" stroke="#B7A994" stroke-width="1.2" stroke-linecap="round" />
+                  <circle cx="66" cy="34" r="11" fill="#0F766E" />
+                  <circle cx="66" cy="34" r="6.2" stroke="#FAF8F4" stroke-width="1.2" />
+                  <path d="m69.8 30.2-2.4 4.6-4.2 1.9 2.4-4.6 4.2-1.9Z" fill="#F5D9A8" />
                 </svg>
               </div>
-              <h2>问点什么，从你的学习笔记里找答案</h2>
+              <p class="welcome-eyebrow">EVIDENCE NOTEBOOK · 知识证据书房</p>
+              <h2 class="welcome-title">翻开你的学习笔记，问一个有据可查的问题</h2>
               <p class="welcome-lede">
-                问题先经路由判断类型，学习类问题会检索笔记、评估证据是否足够，再基于有据事实作答并附引用；证据不足时会明确拒答，不编造。
+                回答只依据 <code>notes/</code> 学习笔记：先检索片段、再核对证据，有据才答并附上引用书签；证据不足时会温和拒答，不编造。
               </p>
-              <div class="sample-list">
+              <div class="guide-grid">
                 <button
-                  v-for="sample in SAMPLES"
-                  :key="sample"
+                  v-for="(sample, index) in GUIDE_QUESTIONS"
+                  :key="sample.question"
                   type="button"
-                  class="sample-chip"
+                  class="guide-card"
                   :disabled="!canSample"
-                  @click="sendSample(sample)"
+                  @click="sendSample(sample.question)"
                 >
-                  {{ sample }}
+                  <span class="guide-card-top">
+                    <span class="guide-tag">{{ sample.tag }}</span>
+                    <span class="guide-index">0{{ index + 1 }}</span>
+                  </span>
+                  <span class="guide-question">{{ sample.question }}</span>
+                  <span class="guide-cta">
+                    在笔记中查证
+                    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
+                      <path d="M3 8h9M8.6 4.2 12.4 8l-3.8 3.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+                    </svg>
+                  </span>
                 </button>
               </div>
               <p class="welcome-foot">
-                知识库：<code>notes/*.md</code> · 流式阶段进度、证据门结果与引用来源会实时展示
+                知识库 <code>notes/*.md</code> · 回答附可点开的来源书签，生成过程按真实阶段点亮
               </p>
             </section>
           </div>
@@ -393,7 +425,7 @@ function handleSelectCitation(payload: { citation: Citation; index: number }): v
               :on-scroll="handleBubbleScroll"
             >
               <template #content="{ item }">
-                <div v-if="item.role === 'user'" class="user-text">
+                <div v-if="item.role === 'user'" class="user-bubble-card">
                   {{ messageOf(item).content }}
                 </div>
                 <MessageItem
@@ -403,6 +435,8 @@ function handleSelectCitation(payload: { citation: Citation; index: number }): v
                   :rate-limit-remaining="rateLimitRemaining"
                   @retry="handleRetry(messageOf(item).id)"
                   @retry-legacy="handleRetryLegacy(messageOf(item).id)"
+                  @reask="handleReask(messageOf(item))"
+                  @focus-composer="focusComposer"
                   @select-citation="handleSelectCitation"
                 />
               </template>
@@ -422,19 +456,8 @@ function handleSelectCitation(payload: { citation: Citation; index: number }): v
           :message="`请求过于频繁（${store.rateLimit.code}），请在 ${rateLimitRemaining} 秒后重试`"
           :description="rateLimitDescription"
         />
-        <Alert
-          v-if="store.authRequired"
-          class="auth-alert"
-          type="info"
-          show-icon
-          message="需要登录后继续使用"
-          :description="store.authMessage ?? '请登录管理员账号后重试。'"
-        >
-          <template #action>
-            <Button size="small" type="primary" @click="emit('open-login')">登录</Button>
-          </template>
-        </Alert>
         <Composer
+          ref="composerRef"
           v-model="draft"
           :sending="store.sending"
           :disabled="composerDisabled"
@@ -442,9 +465,9 @@ function handleSelectCitation(payload: { citation: Citation; index: number }): v
           @submit="handleSubmit"
           @stop="handleStop"
         />
-        <div class="composer-hint">
-          <span>Enter 发送 · Shift+Enter 换行</span>
+        <div class="composer-foot-note">
           <span>回答仅基于 notes/ 学习笔记，证据不足会明确拒答</span>
+          <span class="composer-foot-mark">LLM Compass · 知识证据书房</span>
         </div>
       </div>
     </div>

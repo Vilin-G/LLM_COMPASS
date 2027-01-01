@@ -3,6 +3,8 @@
 import {
   ApiError,
   apiFetch,
+  getAuthStatus,
+  getSourcePreview,
   parseErrorResponse,
   readJsonSafely,
   requestJson,
@@ -21,6 +23,9 @@ import {
   normalizeCitations,
   type UnknownRecord,
 } from './normalize'
+
+// 新增的两个最小只读端点实现集中在 http.ts，这里统一从 API 层导出。
+export { getAuthStatus, getSourcePreview }
 
 /* ---------------------------- 响应归一化 ---------------------------- */
 
@@ -272,6 +277,14 @@ export async function checkHealth(): Promise<HealthInfo> {
   liveRequestId = requestId
   const statusText = (asString(readyRecord?.status) ?? '').toLowerCase()
   const ready = readyResponse.ok && (statusText === 'ready' || statusText === 'ok')
+  const indexRecord = asRecord(readyRecord?.index)
+  const chunkCount =
+    asNumber(indexRecord?.chunk_count) ??
+    asNumber(indexRecord?.chunkCount) ??
+    asNumber(readyRecord?.chunk_count) ??
+    null
+  const retrievalRecord = asRecord(readyRecord?.retrieval)
+  const retrievalMode = asString(retrievalRecord?.mode) ?? null
   if (ready) {
     return {
       status: 'ok',
@@ -280,6 +293,8 @@ export async function checkHealth(): Promise<HealthInfo> {
       code: asString(readyRecord?.code) ?? 'OK',
       requestId,
       checkedAt,
+      chunkCount,
+      retrievalMode,
     }
   }
   return {
@@ -292,5 +307,7 @@ export async function checkHealth(): Promise<HealthInfo> {
       `HTTP_${readyResponse.status}`,
     requestId,
     checkedAt,
+    chunkCount,
+    retrievalMode,
   }
 }

@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import {
   answerKind,
+  answerabilityLabel,
+  cardOutcomeBadge,
   isPartialOutcome,
   isRefusalCode,
   isRefusalOutcome,
   outcomeBadge,
   partialGenerationNote,
+  refusalCopy,
   refusalTitle,
+  streamModeInfo,
 } from '@/utils/outcome'
 import {
   abortActiveStages,
@@ -86,13 +90,13 @@ describe('回答语义分类（outcome / partial / 语义拒答）', () => {
   })
 })
 
-describe('阶段进度（SSE stage → ThoughtChain 步骤）', () => {
+describe('阶段进度（SSE stage → 证据链步骤）', () => {
   it('applyStageEvent 维护 started/finished/error 与时长', () => {
     let stages: StageProgressItem[] = []
-    expect(stageLabel('router')).toBe('路由判断')
+    expect(stageLabel('router')).toBe('理解问题')
     expect(stageLabel('retrieve')).toBe('检索笔记')
-    expect(stageLabel('grade')).toBe('评估证据')
-    expect(stageLabel('generation')).toBe('生成回答')
+    expect(stageLabel('grade')).toBe('核对证据')
+    expect(stageLabel('generation')).toBe('组织回答')
     expect(stageLabel('rewrite')).toBe('改写问题')
     expect(stageLabel('custom_stage')).toBe('custom_stage')
 
@@ -103,7 +107,7 @@ describe('阶段进度（SSE stage → ThoughtChain 步骤）', () => {
       elapsedMs: 0,
     })
     expect(stages).toHaveLength(1)
-    expect(stages[0]).toMatchObject({ stage: 'router', label: '路由判断', status: 'started' })
+    expect(stages[0]).toMatchObject({ stage: 'router', label: '理解问题', status: 'started' })
 
     stages = applyStageEvent(stages, {
       stage: 'router',
@@ -137,7 +141,7 @@ describe('阶段进度（SSE stage → ThoughtChain 步骤）', () => {
     expect(orphan).toEqual([
       {
         stage: 'grade',
-        label: '评估证据',
+        label: '核对证据',
         status: 'finished',
         durationMs: 5,
         elapsedMs: null,
@@ -164,9 +168,9 @@ describe('阶段进度（SSE stage → ThoughtChain 步骤）', () => {
         ],
       }),
     ).toEqual([
-      { stage: 'router', label: '路由判断', status: 'finished', durationMs: 4 },
+      { stage: 'router', label: '理解问题', status: 'finished', durationMs: 4 },
       { stage: 'retrieve', label: '检索笔记', status: 'finished', durationMs: null },
-      { stage: 'grade', label: '评估证据', status: 'error', durationMs: null },
+      { stage: 'grade', label: '核对证据', status: 'error', durationMs: null },
     ])
     expect(stagesFromMetadata(null)).toEqual([])
     expect(stagesFromMetadata({ stages: 'bad' })).toEqual([])
@@ -213,5 +217,71 @@ describe('错误分类辅助', () => {
       code: 'UNKNOWN_ERROR',
       message: 'boom',
     })
+  })
+})
+
+describe('阅读卡专用文案（outcome 徽标 / stream_mode / 拒答 / 可答程度）', () => {
+  it('cardOutcomeBadge 输出克制徽标，不改变原有分类语义', () => {
+    expect(cardOutcomeBadge({ outcome: 'answered', code: 'OK', route: 'notes' })).toEqual({
+      text: '完整回答',
+      tone: 'ok',
+    })
+    expect(cardOutcomeBadge({ outcome: 'chat', code: 'OK', route: 'chat' })).toEqual({
+      text: '完整回答',
+      tone: 'ok',
+    })
+    expect(cardOutcomeBadge({ outcome: 'partial_answer', code: 'OK' })).toEqual({
+      text: '部分回答 · 含证据缺口',
+      tone: 'warn',
+    })
+    expect(cardOutcomeBadge({ outcome: 'no_answer', code: 'INSUFFICIENT_EVIDENCE' })).toEqual({
+      text: '证据不足 · 已拒答',
+      tone: 'neutral',
+    })
+    expect(cardOutcomeBadge({})).toBeNull()
+  })
+
+  it('streamModeInfo 如实区分实时流式 / 已校验缓冲 / 降级单块 / 完整结果缓冲', () => {
+    expect(streamModeInfo('live')).toMatchObject({ text: '实时流式', tone: 'live' })
+    expect(streamModeInfo('verified_buffered')).toMatchObject({
+      text: '已校验缓冲输出',
+      tone: 'buffered',
+    })
+    expect(streamModeInfo('fallback_single_chunk')).toMatchObject({
+      text: '降级单块输出',
+      tone: 'degraded',
+    })
+    expect(streamModeInfo('buffered_final')).toMatchObject({
+      text: '完整结果缓冲输出',
+      tone: 'buffered',
+    })
+    expect(streamModeInfo(null)).toBeNull()
+    expect(streamModeInfo('unknown_mode')).toBeNull()
+  })
+
+  it('refusalCopy 文案沉静可信，只在有真实 retrievedCount 时展示候选数', () => {
+    const insufficient = refusalCopy('INSUFFICIENT_EVIDENCE', 3)
+    expect(insufficient.heading).toBe('书房查无实据')
+    expect(insufficient.explanation).toContain('当前学习笔记中未找到足够证据支撑回答')
+    expect(insufficient.countLine).toBe('已核对候选片段：3 条')
+
+    expect(refusalCopy('INSUFFICIENT_EVIDENCE', null).countLine).toBeNull()
+    expect(refusalCopy('NO_RETRIEVAL_RESULT', 0)).toMatchObject({
+      explanation: expect.stringContaining('没有检索到相关的笔记片段'),
+      countLine: '已检索候选片段：0 条',
+    })
+    expect(refusalCopy('EMPTY_KNOWLEDGE_BASE', 0)).toMatchObject({
+      explanation: expect.stringContaining('当前学习笔记索引为空'),
+      countLine: '已检索候选片段：0 条',
+    })
+    expect(refusalCopy('EMPTY_KNOWLEDGE_BASE', null).countLine).toBeNull()
+    expect(refusalCopy('UNKNOWN', 2).countLine).toBe('已核对候选片段：2 条')
+  })
+
+  it('answerabilityLabel 中文映射', () => {
+    expect(answerabilityLabel('answerable')).toBe('可回答')
+    expect(answerabilityLabel('partially_answerable')).toBe('部分可答')
+    expect(answerabilityLabel('not_answerable')).toBe('不可回答')
+    expect(answerabilityLabel(null)).toBe('')
   })
 })
