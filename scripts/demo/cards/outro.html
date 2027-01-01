@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>LLM Compass · 片尾工程指标卡</title>
+    <style>
+      :root {
+        --ink: #f6f2ea;
+        --ink-2: #c9c2b6;
+        --muted: #8e97a0;
+        --teal: #2bb3a3;
+        --teal-deep: #0f766e;
+        --gold: #f0c987;
+        --panel: rgba(255, 255, 255, 0.045);
+        --panel-line: rgba(255, 255, 255, 0.1);
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+      body {
+        font-family: "Segoe UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: geometricPrecision;
+      }
+      .stage {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        padding: 84px 104px 74px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background:
+          radial-gradient(1100px 760px at 88% -12%, rgba(43, 179, 163, 0.2), rgba(43, 179, 163, 0) 62%),
+          radial-gradient(900px 700px at 4% 112%, rgba(240, 201, 135, 0.14), rgba(240, 201, 135, 0) 58%),
+          linear-gradient(150deg, #0f1317 0%, #151b21 52%, #0e1417 100%);
+      }
+      .grid {
+        position: absolute;
+        inset: 0;
+        opacity: 0.35;
+        background-image:
+          linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+        background-size: 72px 72px;
+        mask-image: radial-gradient(1100px 760px at 50% 42%, rgba(0, 0, 0, 0.9), rgba(0, 0, 0, 0) 78%);
+      }
+      .frame {
+        position: absolute;
+        inset: 40px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 28px;
+        pointer-events: none;
+      }
+      .top {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: 7px;
+        color: var(--teal);
+      }
+      .eyebrow .bar {
+        width: 46px;
+        height: 4px;
+        border-radius: 2px;
+        background: var(--teal);
+      }
+      .top-right {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 22px;
+        letter-spacing: 2px;
+        color: var(--ink-2);
+      }
+      .top-right .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--teal);
+        box-shadow: 0 0 0 5px rgba(43, 179, 163, 0.16);
+      }
+      .headline {
+        position: relative;
+        z-index: 2;
+        margin-top: 34px;
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 40px;
+      }
+      .title-wrap h1 {
+        font-size: 104px;
+        font-weight: 800;
+        letter-spacing: 8px;
+        line-height: 1;
+        color: #fbf8f2;
+      }
+      .title-wrap h1 span {
+        color: var(--teal);
+      }
+      .title-wrap p {
+        margin-top: 20px;
+        font-size: 31px;
+        color: var(--ink-2);
+        letter-spacing: 1.5px;
+      }
+      .verified {
+        flex: none;
+        padding: 16px 26px;
+        border-radius: 16px;
+        border: 1px solid rgba(43, 179, 163, 0.4);
+        background: rgba(15, 118, 110, 0.16);
+        color: #d9f4ef;
+        font-size: 24px;
+        letter-spacing: 1px;
+        line-height: 1.5;
+        text-align: right;
+      }
+      .verified b {
+        display: block;
+        font-size: 27px;
+        color: #ffffff;
+        letter-spacing: 1.5px;
+      }
+      .metrics {
+        position: relative;
+        z-index: 2;
+        margin-top: 46px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 26px;
+      }
+      .metric {
+        padding: 30px 34px 28px;
+        border-radius: 22px;
+        background: var(--panel);
+        border: 1px solid var(--panel-line);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      }
+      .metric .kicker {
+        font-size: 20px;
+        letter-spacing: 4px;
+        color: var(--muted);
+        text-transform: uppercase;
+        margin-bottom: 14px;
+      }
+      .metric .value {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        font-weight: 800;
+        color: #ffffff;
+        line-height: 1;
+      }
+      .metric .value .num {
+        font-size: 82px;
+        letter-spacing: 1px;
+      }
+      .metric .value .num.mono {
+        font-size: 64px;
+        letter-spacing: 2px;
+        font-family: Consolas, "Cascadia Mono", "Segoe UI", monospace;
+        color: var(--gold);
+      }
+      .metric .value .unit {
+        font-size: 27px;
+        font-weight: 600;
+        color: var(--teal);
+      }
+      .metric .label {
+        margin-top: 14px;
+        font-size: 26px;
+        color: var(--ink);
+        letter-spacing: 0.6px;
+      }
+      .metric .note {
+        margin-top: 8px;
+        font-size: 21px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      .capabilities {
+        position: relative;
+        z-index: 2;
+        margin-top: 42px;
+      }
+      .capabilities .cap-title {
+        font-size: 21px;
+        letter-spacing: 5px;
+        color: var(--muted);
+        margin-bottom: 18px;
+      }
+      .pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px 18px;
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 24px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.05);
+        font-size: 26px;
+        color: #efeae1;
+        letter-spacing: 0.6px;
+      }
+      .pill i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--teal);
+        flex: none;
+      }
+      .footer {
+        position: relative;
+        z-index: 2;
+        margin-top: auto;
+        padding-top: 26px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 25px;
+        color: var(--ink-2);
+      }
+      .footer .repo {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        color: #fbf8f2;
+        letter-spacing: 0.8px;
+      }
+      .footer .repo svg {
+        width: 30px;
+        height: 30px;
+      }
+      .footer .brand {
+        color: var(--muted);
+        letter-spacing: 2px;
+        font-size: 22px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="grid"></div>
+      <div class="frame"></div>
+
+      <div class="top">
+        <div class="eyebrow"><span class="bar"></span>ENGINEERING SNAPSHOT · 工程与质量</div>
+        <div class="top-right"><span class="dot"></span>已推送 GitHub main · CI 全绿</div>
+      </div>
+
+      <div class="headline">
+        <div class="title-wrap">
+          <h1>LLM<span>_COMPASS</span></h1>
+          <p>证据可追溯的 RAG 知识书房 · 工程快照</p>
+        </div>
+        <div class="verified">
+          <b>GitHub Actions ✓</b>
+          test + frontend 双 job 通过 · run 53137159771
+        </div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="kicker">Backend · pytest</div>
+          <div class="value"><span class="num">475</span><span class="unit">passed</span></div>
+          <div class="label">离线后端测试 · 4 skipped</div>
+          <div class="note">本机复跑与 CI 一致 · 无需真实模型</div>
+        </div>
+        <div class="metric">
+          <div class="kicker">Frontend · vitest</div>
+          <div class="value"><span class="num">151</span><span class="unit">passed</span></div>
+          <div class="label">前端测试 · 18 个测试文件</div>
+          <div class="note">本机复跑与 CI 一致 · vue-tsc + build 通过</div>
+        </div>
+        <div class="metric">
+          <div class="kicker">Main · commit</div>
+          <div class="value"><span class="num mono">0e77060</span></div>
+          <div class="label">GitHub main 最新提交</div>
+          <div class="note">Actions run 53137159771 · 双 job 通过</div>
+        </div>
+      </div>
+
+      <div class="capabilities">
+        <div class="cap-title">CORE CAPABILITIES · 核心能力</div>
+        <div class="pills">
+          <span class="pill"><i></i>三态证据门 gap_aware</span>
+          <span class="pill"><i></i>部分回答输出校验与模板降级</span>
+          <span class="pill"><i></i>双角色 admin / guest 隔离</span>
+          <span class="pill"><i></i>增量索引与流式 SSE</span>
+          <span class="pill"><i></i>Cross-Encoder 预登记负结果 · 默认禁用</span>
+        </div>
+      </div>
+
+      <div class="footer">
+        <div class="repo">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path
+              d="M12 .8C5.7.8.6 5.9.6 12.2c0 5 3.3 9.3 7.8 10.8.6.1.8-.2.8-.6v-2c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.2-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.3 1.2a11.3 11.3 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.6.2 2.8.1 3.1.8.9 1.2 1.9 1.2 3.2 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.2c0 .4.2.7.8.6 4.5-1.5 7.8-5.8 7.8-10.8C23.4 5.9 18.3.8 12 .8Z"
+            />
+          </svg>
+          https://github.com/Vilin-G/LLM_COMPASS
+        </div>
+        <div class="brand">LLM Compass · 知识证据书房 · 纯字幕演示</div>
+      </div>
+    </div>
+  </body>
+</html>

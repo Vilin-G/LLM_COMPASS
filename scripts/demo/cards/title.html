@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>LLM Compass · 片头卡</title>
+    <style>
+      :root {
+        --paper: #faf8f4;
+        --surface: #fffdf9;
+        --ink: #1c1917;
+        --ink-2: #44403c;
+        --muted: #78716c;
+        --teal: #0f766e;
+        --teal-soft: #e7f2f0;
+        --amber: #b45309;
+        --gold: #f5d9a8;
+        --line: #e3dacb;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+      }
+      body {
+        font-family: "Segoe UI", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+        background: var(--paper);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: geometricPrecision;
+      }
+      .stage {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background:
+          radial-gradient(1100px 760px at 84% -10%, rgba(15, 118, 110, 0.16), rgba(15, 118, 110, 0) 62%),
+          radial-gradient(900px 700px at 6% 108%, rgba(180, 83, 9, 0.13), rgba(180, 83, 9, 0) 60%),
+          linear-gradient(180deg, #fbf9f5 0%, #f7f3ec 100%);
+      }
+      .grain {
+        position: absolute;
+        inset: 0;
+        opacity: 0.55;
+        background-image: radial-gradient(rgba(120, 113, 108, 0.18) 1px, transparent 1.3px);
+        background-size: 34px 34px;
+      }
+      .frame {
+        position: absolute;
+        inset: 44px;
+        border: 1px solid rgba(180, 160, 130, 0.42);
+        border-radius: 30px;
+      }
+      .frame::before {
+        content: "";
+        position: absolute;
+        left: 52px;
+        top: 40px;
+        width: 78px;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--teal);
+        opacity: 0.88;
+      }
+      .frame::after {
+        content: "";
+        position: absolute;
+        right: 52px;
+        bottom: 40px;
+        width: 78px;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--amber);
+        opacity: 0.55;
+      }
+      .corner-meta {
+        position: absolute;
+        top: 84px;
+        right: 100px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 24px;
+        border-radius: 999px;
+        background: rgba(255, 253, 249, 0.88);
+        border: 1px solid var(--line);
+        font-size: 21px;
+        letter-spacing: 1px;
+        color: var(--ink-2);
+        box-shadow: 0 10px 26px rgba(63, 46, 28, 0.06);
+      }
+      .corner-meta .dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--teal);
+        box-shadow: 0 0 0 4px rgba(15, 118, 110, 0.14);
+      }
+      .content {
+        position: relative;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        transform: translateY(-8px);
+      }
+      .brand-mark {
+        width: 118px;
+        height: 118px;
+        margin-bottom: 34px;
+        filter: drop-shadow(0 20px 34px rgba(15, 118, 110, 0.24));
+      }
+      .eyebrow {
+        font-size: 25px;
+        font-weight: 600;
+        letter-spacing: 9px;
+        color: var(--teal);
+        margin-bottom: 24px;
+      }
+      .title {
+        font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+        font-size: 166px;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: 12px;
+        color: var(--ink);
+        padding-left: 12px;
+      }
+      .title .accent {
+        color: var(--teal);
+      }
+      .rule {
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        margin: 38px 0 32px;
+        color: var(--amber);
+      }
+      .rule .line {
+        width: 168px;
+        height: 1px;
+        background: linear-gradient(90deg, rgba(180, 83, 9, 0), rgba(180, 83, 9, 0.62));
+      }
+      .rule .line.right {
+        background: linear-gradient(90deg, rgba(180, 83, 9, 0.62), rgba(180, 83, 9, 0));
+      }
+      .subtitle {
+        font-size: 53px;
+        font-weight: 600;
+        letter-spacing: 4px;
+        color: var(--ink-2);
+      }
+      .tagline {
+        margin-top: 26px;
+        font-size: 29px;
+        letter-spacing: 2.5px;
+        color: var(--muted);
+      }
+      .stack {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 88px;
+        z-index: 2;
+        text-align: center;
+        font-size: 25px;
+        letter-spacing: 2.6px;
+        color: #8a8178;
+      }
+      .stack b {
+        color: var(--teal);
+        font-weight: 700;
+      }
+      .stack .sep {
+        color: #c8bca9;
+        margin: 0 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="grain"></div>
+      <div class="frame"></div>
+      <div class="corner-meta"><span class="dot"></span>Evidence Notebook · 本地可信问答</div>
+
+      <div class="content">
+        <svg class="brand-mark" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="1" y="1" width="42" height="42" rx="12" fill="#0F766E" />
+          <path
+            d="M10.5 14.2c4.2-1.2 7.8-.4 11.5 1.7 3.7-2.1 7.3-2.9 11.5-1.7v15.4c-4.2-1.2-7.8-.4-11.5 1.7-3.7-2.1-7.3-2.9-11.5-1.7V14.2Z"
+            stroke="#FAF8F4"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+          <path d="M22 15.9v15.4" stroke="#FAF8F4" stroke-width="1.6" stroke-linecap="round" />
+          <circle cx="27.4" cy="18.4" r="4.3" stroke="#F5D9A8" stroke-width="1.4" />
+          <path d="m29.2 16.6-1.6 3-2.7 1.2 1.6-2.9 2.7-1.3Z" fill="#F5D9A8" />
+        </svg>
+
+        <div class="eyebrow">EVIDENCE NOTEBOOK · 知识证据书房</div>
+        <div class="title">LLM<span class="accent">_COMPASS</span></div>
+        <div class="rule">
+          <span class="line"></span>
+          <svg viewBox="0 0 24 24" width="26" height="26" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 1.6 14.2 9.2 21.6 12l-7.4 2.8L12 22.4 9.8 14.8 2.4 12l7.4-2.8L12 1.6Z" fill="currentColor" opacity="0.9" />
+            <circle cx="12" cy="12" r="2.1" fill="#FAF8F4" />
+          </svg>
+          <span class="line right"></span>
+        </div>
+        <div class="subtitle">证据可追溯的知识书房 · RAG 问答系统</div>
+        <div class="tagline">先检索 · 再逐条核对证据 · 有据才答并附可追溯引用</div>
+      </div>
+
+      <div class="stack">
+        <b>Vue3</b><span class="sep">·</span>ant-design-x-vue<span class="sep">·</span><b>FastAPI</b
+        ><span class="sep">·</span>LangGraph<span class="sep">·</span>Chroma + BM25<span class="sep">·</span
+        ><b>Qwen</b>
+      </div>
+    </div>
+  </body>
+</html>
