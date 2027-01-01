@@ -112,9 +112,14 @@ def test_conversations_still_401_when_auth_enforced_with_dist(tmp_path, sample_s
             assert conversations.status_code == 401
             assert conversations.json()["code"] == "AUTH_REQUIRED"
 
+            # Vue 构建产物就绪时：未登录访问根路径直接拿到 SPA 壳（浏览器内渲染全屏登录视图），
+            # 不再 302 到旧 HTML 登录页；/assets 与 /favicon.svg 公开以便登录页离线渲染。
             root = client.get("/")
-            assert root.status_code == 302
-            assert root.headers["location"].startswith("/login?next=")
+            assert root.status_code == 200
+            assert VUE_MARKER in root.text
+            asset_public = client.get("/assets/app.js")
+            assert asset_public.status_code == 200
+            assert ASSET_MARKER in asset_public.text
 
             # favicon.svg 为公开静态小文件：未登录也可取。
             favicon = client.get("/favicon.svg")
@@ -134,5 +139,14 @@ def test_conversations_still_401_when_auth_enforced_with_dist(tmp_path, sample_s
             asset = client.get("/assets/app.js")
             assert asset.status_code == 200
             assert ASSET_MARKER in asset.text
+            # 未登录仍不能访问 API 面；非公开 GET 页面仍跳登录页。
+            after_login_root = client.get("/")
+            assert after_login_root.status_code == 200
+
+            # 其他未公开页面GET保持跳登录页语义。
+            client.cookies.clear()
+            debug = client.get("/debug")
+            assert debug.status_code == 302
+            assert debug.headers["location"].startswith("/login?next=")
     finally:
         close_service(service)

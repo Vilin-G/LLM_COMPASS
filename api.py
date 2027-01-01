@@ -25,6 +25,7 @@ from llm_compass.errors import CompassError, redact_secrets
 from llm_compass.metrics import MetricsRegistry
 from llm_compass.security import SESSION_COOKIE_NAME, AuthService
 from llm_compass.service import RAGService
+from llm_compass.source_preview import SourceNotFoundError, preview_source_chunks
 
 logger = logging.getLogger("llm_compass.api")
 
@@ -117,9 +118,26 @@ def _client_ip(app: FastAPI, request: Request) -> str:
 
 
 # 公开路径：登录页、存活检查、就绪/健康最小状态（handler 内决定详情边界）。
-_PUBLIC_PATHS = {"/login", "/livez", "/readyz", "/health", "/favicon.ico", "/favicon.svg"}
+# /auth/status 只返回是否强制认证与当前会话主体，未登录可访问且不占限流额度。
+_PUBLIC_PATHS = {
+    "/login",
+    "/livez",
+    "/readyz",
+    "/health",
+    "/favicon.ico",
+    "/favicon.svg",
+    "/auth/status",
+}
 # API 路径未登录返回 401 JSON（不重定向）；其余页面 GET 跳登录页。
-_API_PATHS = {"/ask", "/ask/stream", "/metrics", "/logout", "/docs", "/openapi.json"}
+_API_PATHS = {
+    "/ask",
+    "/ask/stream",
+    "/metrics",
+    "/logout",
+    "/docs",
+    "/openapi.json",
+    "/sources/preview",
+}
 
 
 def _is_api_path(path: str) -> bool:
@@ -298,6 +316,20 @@ def create_app(
         version="1.2.0",
         lifespan=lifespan,
     )
+    # Vue 构建产物是否就绪：就绪时根路径与 /assets 作为公开 SPA 壳，
+    # 未登录也能加载前端并在浏览器内渲染全屏登录视图（不跳转旧 HTML 页）；
+    # 构建产物不存在时保持原生页回退与原 302 跳转语义不变。
+    _spa_ready = (_dist / "index.html").is_file() and (_dist / "assets").is_dir()
+
+    def _is_public_path(path: str, method: str = "GET") -> bool:
+        if path in _PUBLIC_PATHS:
+            return True
+        if _spa_ready and method in {"GET", "HEAD"} and (
+            path == "/" or path.startswith("/assets/")
+        ):
+            return True
+        return False
+
     app.state.service = service
     app.state.frontend_dist = _dist
     # 会话服务默认懒构造（首次访问 /conversations* 时按当前 RAGService 的
@@ -329,7 +361,7 @@ def create_app(
             principal = auth.authenticate(request.headers)
             request.state.principal = principal
             path = request.url.path
-            if path not in _PUBLIC_PATHS and principal is None:
+            if not _is_public_path(path, request.method) and principal is None:
                 auth.audit(
                     "auth_failed",
                     result="denied",
@@ -591,6 +623,46 @@ def create_app(
             problem = getattr(app.state, "startup_error", None)
             payload["startup_error_code"] = getattr(problem, "code", "DEPENDENCY_UNAVAILABLE")
         return payload
+
+    @app.get("/auth/status")
+    def auth_status(request: Request):
+        """最小认证状态（公开、不占问答限流额度、不泄露任何哈希/配置细节）。
+
+        前端启动时据此决定显示全屏登录视图还是主界面：
+        required/auto 强认证且未登录 → auth_required=true, authenticated=false；
+        auto 未配置凭据的本机模式 → auth_required=false（免登录兼容）。
+        """
+
+        principal = _principal(request)
+        enforced = _auth_enforced(app, request)
+        username = principal.get("username") if principal else None
+        return JSONResponse(
+            content={
+                "auth_required": bool(enforced),
+                "authenticated": principal is not None,
+                "username": str(username) if username else None,
+            },
+            headers={
+                "Cache-Control": "no-store",
+                "X-Request-ID": _request_id(request),
+            },
+        )
+
+    @app.get("/sources/preview")
+    def source_preview(request: Request, source: str = ""):
+        """只读来源片段预览：仅精确过滤内存已索引 chunks，不读任意路径。"""
+
+        _require_ask_ready(request)
+        current_service = getattr(app.state, "service", None)
+        payload = preview_source_chunks(
+            getattr(current_service, "split_docs", []) or [], source
+        )
+        if payload is None:
+            raise SourceNotFoundError()
+        return JSONResponse(
+            content=payload,
+            headers={"Cache-Control": "no-store", "X-Request-ID": _request_id(request)},
+        )
 
     @app.get("/login")
     def login_page():

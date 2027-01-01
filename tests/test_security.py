@@ -54,7 +54,7 @@ class FakeClock:
 
 
 @contextmanager
-def _auth_client(sample_settings, *, clock=None, llm=None, **overrides):
+def _auth_client(sample_settings, *, clock=None, llm=None, frontend_dist=None, **overrides):
     values = {
         "security_mode": "required",
         "admin_username": TEST_USERNAME,
@@ -64,7 +64,10 @@ def _auth_client(sample_settings, *, clock=None, llm=None, **overrides):
     settings = replace(sample_settings, **values)
     service = make_service(settings, llm=llm or FakeLLM(route="notes", grade="yes"))
     auth = AuthService(settings, clock=clock) if clock is not None else None
-    app = api_module.create_app(service=service, auth_service=auth)
+    app_kwargs = {}
+    if frontend_dist is not None:
+        app_kwargs["frontend_dist"] = frontend_dist
+    app = api_module.create_app(service=service, auth_service=auth, **app_kwargs)
     try:
         with TestClient(app) as client:
             yield client, service
@@ -341,7 +344,9 @@ def test_hash_script_interactive_and_token_generation(monkeypatch, capsys):
 
 
 def test_unauthenticated_api_401_page_redirect_and_minimal_readyz(sample_settings):
-    with _auth_client(sample_settings) as (client, _service):
+    # 原生页回退（无 Vue dist）场景：未登录 GET / 仍 302 跳旧登录页。
+    missing_dist = sample_settings.notes_dir.parent / "no-frontend-dist"
+    with _auth_client(sample_settings, frontend_dist=missing_dist) as (client, _service):
         root = client.get("/", follow_redirects=False)
         assert root.status_code == 302
         assert root.headers["location"].startswith("/login?next=")
