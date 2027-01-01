@@ -452,7 +452,9 @@ SSE 事件的 `data` 精确字段（供前端解析器以此为准）：`token` 
 
 ### Vue 3 前端开发与生产托管（`frontend/`）
 
-开发（Vite dev server 经代理转发同源 API 到本机后端，详见 `docs/FRONTEND_VUE.md`）：
+前端定位为 **“Evidence Notebook / 知识证据书房”**（暖纸底、松青主色、衬线标题、阅读卡、证据链步骤胶囊、出处阅读抽屉与独立全屏登录页），与 `frontend/` 的 ant-design-vue / ant-design-x-vue 组件级二开一起维护；详细设计、认证生命周期与开源选型核实见 `docs/FRONTEND_VUE.md`。
+
+开发（Vite dev server 经代理转发同源 API 到本机后端，代理已含 `/sources`）：
 
 ```bash
 cd frontend
@@ -469,7 +471,24 @@ corepack pnpm test && corepack pnpm typecheck && corepack pnpm build
 # 回仓库根目录启动 API 后访问 http://127.0.0.1:8000/ 即新版页面
 ```
 
-`frontend/dist/index.html` 存在时 `GET /` 返回 Vue 页面并挂载 `/assets`（含 `dist` 根目录的 `/favicon.svg`）；不存在时自动回退原生 `static/index.html`，行为不变。`GET/POST /login` 始终由后端提供原生登录页（前端未登录弹窗与整页跳转均依赖它）。Docker 镜像构建包含独立的前端构建阶段，最终镜像内含 `frontend/dist`。
+`frontend/dist/index.html` 存在时 `GET /` 返回 Vue 页面并挂载 `/assets`（含 `dist` 根目录的 `/favicon.svg`）；不存在时自动回退原生 `static/index.html`，行为不变。`GET/POST /login` 始终由后端提供原生登录页（契约与旧页保持不变）；SPA 自身通过公开只读 `GET /auth/status`（`{auth_required, authenticated, username}`，不占问答限流）决定展示独立全屏登录视图还是直接进入书房主界面：强制认证且未登录时访问 `/` 会直接拿到 SPA 壳并在浏览器内渲染全屏登录页（不跳旧 HTML 页），`/assets/*` 公开以便登录页离线渲染，其余 API 仍严格 401。Docker 镜像构建包含独立的前端构建阶段，最终镜像内含 `frontend/dist`。
+
+新增只读接口 `GET /sources/preview?source=<来源文件名>`：仅从内存已索引 chunks 精确匹配 `source`，最多返回 3 段、每段截断 800 字（附 `truncated` 标记），不拼接路径、不读任意文件、`../../etc` 之类一律 404 `SOURCE_NOT_FOUND`；强制认证时未登录 401（复用会话 Cookie 鉴权）。前端“出处阅读”抽屉用它展示真实索引片段，旧后端 404 时优雅降级为只展示真实来源文件名。
+
+本机预览“强制登录”真实实例（临时数据目录，勿把哈希或凭据提交到 git）：
+
+```powershell
+# 生成临时哈希并填入环境变量（交互输入不回显；仅当前进程有效）
+$env:SECURITY_MODE = "required"
+$env:ADMIN_USERNAME = "admin"
+$env:ADMIN_PASSWORD_HASH = (python scripts/hash_admin_password.py | Select-Object -Last 1)
+$env:CONVERSATION_DB_PATH = "D:\Temp\llm-compass-preview\conversations.db"
+$env:CHROMA_DIR = "D:\Temp\llm-compass-preview\chroma"
+# 需要真实模型时再按 .env.example 配置 DASHSCOPE_API_KEY / DASHSCOPE_BASE_URL / CHAT_MODEL；
+# 仅本地语义检索可设 EMBEDDING_BACKEND=semantic、SEMANTIC_LOCAL_FILES_ONLY=1
+python -m uvicorn api:app --host 127.0.0.1 --port 8000
+# 浏览器打开 http://127.0.0.1:8000/ → 直接显示全屏登录页；登录后进入书房主界面
+```
 
 ### 错误码表
 
@@ -552,7 +571,7 @@ rerank 配置故意**不在**索引指纹中：重排只在查询期读取已索
 
 - **默认策略**：`SECURITY_MODE=auto`（默认）+ 显式 `AUTH_REQUIRED` 可覆盖。已配置管理员哈希或绑定非 loopback（显式 `LLM_COMPASS_BIND_HOST`、`0.0.0.0` 类绑定、Docker 镜像）时强制认证；本机 `127.0.0.1` 开发且未配置时不强制，保证默认 pytest、CLI 与 fake 压测无需密码即可跑。Docker 默认 `required`：未配置 `ADMIN_PASSWORD_HASH` 时 `/readyz` 返回 503 `AUTH_NOT_CONFIGURED`、`POST /ask` 拒绝，`/livez` 仍 200，不静默回退无认证。
 - **登录**：首次在本机运行 `python scripts/hash_admin_password.py`（交互输入不回显）生成 PBKDF2-HMAC-SHA256（600,000 次独立 salt）哈希填入 `.env`，或临时注入 `ADMIN_PASSWORD`（启动即转哈希）。`GET /login` 公开，`POST /login` 成功签发 HttpOnly+SameSite=Lax（HTTPS 时 Secure）随机会话 Cookie（服务端只存哈希，idle 1800s/absolute 43200s，登录轮换），`POST /logout` 服务端撤销；API 也可用 `--generate-api-token` 的单独随机 bearer token（哈希存储，密码不当 token 用）。
-- **分层**：未登录的 `POST /ask`/`GET /metrics` 返回 401 `AUTH_REQUIRED`，网页 `/` 跳 `/login`；`/livez` 公开最小状态，`/readyz`/`/health` 未登录仅最小就绪状态（缺配置仍以稳定码 503 暴露）、登录后才给脱敏详情（配置只剩目录名，无绝对路径/base_url/密钥）。
+- **分层**：未登录的 `POST /ask`/`GET /metrics` 返回 401 `AUTH_REQUIRED`；无 Vue 构建产物（原生页回退）时网页 `/` 302 跳 `/login`，有 `frontend/dist` 时 `/`（及 `/assets/*`）作为公开 SPA 壳返回，由前端全屏登录视图接管（`GET /auth/status` 公开最小状态）；`/livez` 公开最小状态，`/readyz`/`/health` 未登录仅最小就绪状态（缺配置仍以稳定码 503 暴露）、登录后才给脱敏详情（配置只剩目录名，无绝对路径/base_url/密钥）。
 - **限流**：登录按账号+IP（5 次/300s）与 IP（30 次/300s）双维失败限流，问答按管理员+IP（300 次/60s）限流，超限 429（`AUTH_RATE_LIMITED`/`REQUEST_RATE_LIMITED`）+ `Retry-After`；进程内固定窗口，重启清零。`X-Forwarded-For` 默认不可信，只有 `TRUSTED_PROXY_HEADERS=1` 的自有反代部署才采信。既有 `SERVICE_BUSY` 并发背压不变、与频次限流分开计数。
 - **提示注入**：system 段只含规则，user 问题与检索笔记都是不可信、显式分隔的数据（永不进系统角色、不执行其中指令要求——本应用也没有工具可调用）；grade/partial 提示同步加固，`gap_aware` 三态门与模板降级原样保留。另有确定性护栏拦截索取系统提示/密码/密钥、伪造授权、要求调用工具等高风险 imperative（403、不调模型）与模型自报泄露的输出；文档命中只告警不整篇拒答。**不宣称 100% 拦截**。演示和手测步骤见 `SECURITY.md` 第 8 节（fake provider 只验证链路安全，非真实模型效果）。
 - **审计**：登录成败、登出、鉴权拒绝、限流与注入拦截写结构化审计（时间/事件/结果/subject 非可逆指纹/必要 IP），不记问题正文、密码、token 或答案；`AUTH_AUDIT_LOG_PATH` 可落盘追加，落盘失败降级为仅日志。

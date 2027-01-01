@@ -1,7 +1,141 @@
-# LLM Compass Vue 3 前端说明（ant-design-x-vue 组件级二开）
+# LLM Compass Vue 3 前端说明（Evidence Notebook · 知识证据书房）
 
 本文说明 `frontend/` 独立前端工程的技术选型、开发/构建/测试方式、与 FastAPI 合并托管
 的步骤、认证/限流/兼容行为、SSE 字段对齐情况，以及联调前仍需确认的清单。
+
+> **当前版本（本工作树）已升级为“Evidence Notebook / 知识证据书房”**：独立全屏登录页、暖纸设计体系、
+> 阅读卡 / 证据链步骤胶囊 / 出处阅读抽屉与两个最小只读后端接口组成的新交互体系，详见 §0。
+> §1–§11 保留为历史联调记录与仍有效的 SSE/兼容语义说明；与当前实现的差异以 §0 为准。
+
+## 0. 当前实现：Evidence Notebook / 知识证据书房（本轮改版）
+
+### 0.1 开源选型核实（npm / GitHub）
+
+| 候选 | 核实结果 | 决策 |
+| --- | --- | --- |
+| `ant-design-x-vue` | npm `2.10.0`，MIT，`wzc520pyfm/ant-design-x-vue` | **保留并二开**：`XProvider`、`Bubble.List`（自定义 `#content` 阅读卡/用户气泡）、`Sender`（自定义 `suffix` 发送/停止按钮与 `footer` 提示/字数）继续使用；不再使用 `ThoughtChain` / `Sources` / `Conversations`（改为自研证据链胶囊、书签式引用胶囊与可搜索/可折叠会话栏） |
+| `ant-design-vue` | npm `4.2.6`，MIT | **保留并深度主题定制**：`ConfigProvider` 全局 `theme.token` + 组件 token（`colorPrimary #0F766E`、`borderRadius 12`、暖纸容器/边框/字体）；`Button` / `Input` / `Drawer` / `Tooltip` / `Popover` / `Switch` / `Popconfirm` / `Alert` / `Modal` 继续作为成熟基础组件 |
+| `naive-ui` | npm `2.45.3`，MIT，`tusen-ai/naive-ui`，约 18.6k stars；解包约 51.9MB、自带大量样式与依赖 | 未引入：与现有 ant-design-vue/ant-design-x-vue 双栈叠加会重复基础样式与体积，对纸面主题收益有限，不符合按需与包体目标 |
+| `Element-Plus-X` | GitHub `element-plus-x/Element-Plus-X`（MIT，约 1.5k stars）README 指向的官方 npm 包是 **`vue-element-plus-x`**（最新 `2.0.3`，MIT，解包约 4.2MB）；**裸名 `element-plus-x@1.1.11` 是 `SorrowX/element-plus-x` 的无关包，绝不能装** | 未引入：它绑定 Element Plus 体系，引入需再叠加 Element Plus，与现有 ant 体系冲突且增加包体 |
+| 测试开发依赖 | `@vue/test-utils@2.6.0`（MIT）、`happy-dom@21.0.4`（MIT） | 仅 devDependencies，用于组件级 vitest（不进生产 bundle） |
+
+结论：采用**方案 A（低扰动二开）**——保留 `ant-design-x-vue` + `ant-design-vue`，通过 `ConfigProvider`/`XProvider`
+token 与设计变量统一纸面主题，用组件插槽与结构化子组件把 Bubble 改造成“阅读卡”，把 Sender 改造成悬浮纸卡输入器，
+并新增领域组件（`LoginView.vue`、`EvidenceStepper.vue`）。**不引入任何外部 CDN 字体/图片/脚本**，全部图形为内联 SVG，
+断网可完整渲染。
+
+### 0.2 设计定位与结构
+
+- **定位**：Evidence Notebook / 知识证据书房（安静、考究、阅读信任感），与 DataPilot 的 Query Studio 工业查询台形成品类差异：
+  暖纸底 `#FAF8F4/#F6F3EC`、墨褐 `#292524/#44403C`、松青 `#0F766E/#115E59`、琥珀 `#B45309` 仅用于缺口/提示、
+  拒答用沉静石灰蓝 `#EEF2F7/#475569`；标题系统衬线栈（`Noto Serif SC`/`Source Han Serif SC`/`Songti SC`/Georgia），
+  正文无衬线，来源名等宽；10–14px 圆角、柔和纸面投影、1px 暖色细边框、1.7–1.85 行距。
+- **布局**：左侧 264px 可折叠“笔记会话”栏（折叠为 68px 图标轨；搜索过滤、时间分组、悬停重命名/删除、内联重命名、
+  Popconfirm 删除确认；移动端抽屉式）；中间 840px 宽阅读列（空状态书房封面 + 4 张基于 `notes/*.md` 真实内容的引导卡）；
+  底部悬浮圆角输入器（`Sender` 自动增高、Enter 发送 / Shift+Enter 换行、聚焦柔光、`n / 2000` 字数、流式期间琥珀色
+  “停止生成”按钮）；顶栏暖纸毛玻璃（品牌、柔和绿点健康胶囊 + tooltip 展示 chunks 数、当前用户徽章、退出登录、
+  设置弹层内收起的兼容模式开关）。
+- **参考与原创**：布局/交互结构为本项目自研领域组件（不复制 DataPilot 的 50% 黑底宣言 + 终端块 + 白底表单，也不做
+  终端命令行/运行栈风格）；开源二开集中在成熟的 ant 组件与 ant-design-x-vue 的 Bubble/Sender。
+
+### 0.3 生成过程、流式模式、拒答与引用反馈
+
+- **证据链形成中**：`EvidenceStepper.vue` 用横向步骤胶囊 + 细线连接展示后端真实 SSE `stage` 事件，映射为
+  `router=理解问题 → retrieve=检索笔记 → grade=核对证据 → generation=组织回答`（`rewrite/answer/direct_answer`
+  亦兼容）；已完成阶段显示 `已完成 · xxx ms/s`，当前阶段呼吸节点 + `aria-current="step"`，`final/error/取消`
+  分别收敛为已形成/中断/停止；未收到 stage 前只显示“正在建立证据链…”不伪造步骤。
+- **流式与 buffered 诚实标注**：消费后端 `token.stream_mode`（及 `final.stream_mode`）在阅读卡顶部以小标签如实显示
+  `实时流式` / `已校验缓冲输出` / `降级单块输出` / `完整结果缓冲输出`，不把校验后的缓冲输出伪装成打字机；
+  token 到达即渲染，不添加人为 sleep 延迟；流式光标仅作呼吸提示。
+- **部分回答**：`outcome=partial_answer` 上方渲染温暖琥珀色“证据缺口说明”条，展示真实字段
+  `evidence_gaps`、`evidence_coverage`、`answerability` 与 `partial_generation.mode` 的说明；历史回显若只有
+  `partial_mode/partial_generation` 而无覆盖率/缺口，则不显示任何编造数值，只展示通用准确说明与真实生成模式。
+- **语义拒答**：`outcome=no_answer` 渲染沉静石灰蓝“书房查无实据”卡片（内联线性 SVG 书籍/罗盘 + 清晰解释
+  “当前学习笔记中未找到足够证据支撑回答” + 真实 `retrieved_count`：已核对候选片段 N 条 + 后端原文的“服务端说明” +
+  “换个问法”聚焦输入框按钮 + “这是严谨的证据保护，并非系统故障”），整体无红色错误样式；系统错误仍单独用错误卡。
+- **引用与出处阅读**：引用渲染为 `[1] 检索算法.md` 书签式胶囊；点击打开右侧 `CitationDrawer`（`a-drawer`，暖白纸页），
+  展示来源文件、序号、复制来源名按钮，并请求 `GET /sources/preview?source=...` 展示内存已索引 chunks 的真实片段
+  （每段标注“索引片段 N”，截断段显示“已截断至 800 字”，底部注明总条数与上限）。旧后端 404 或来源不在索引时只显示真实
+  文件名与说明，**绝不返回/渲染假片段**。
+
+### 0.4 登录生命周期（独立全屏登录视图）
+
+- **后端新增公开只读** `GET /auth/status`：返回 `{"auth_required": bool, "authenticated": bool, "username": str|null}`，
+  不占问答限流额度、不泄露哈希/配置；强制认证未登录可访问。`_spa_ready`（`frontend/dist/index.html` 与 `assets/` 存在）
+  时 `/` 与 `/assets/*` 作为公开 SPA 壳放行，未登录直接加载 Vue 并渲染全屏登录页；无 dist 时原生回退与原 302 跳 `/login` 保持不变。
+  `GET /login` 旧 HTML 页与 `POST /login` 契约保持原样。
+- **前端启动**：`App.vue` 挂载即调用 `store.bootstrap()` → `GET /auth/status`；`auth_required=true && authenticated=false`
+  显示 `LoginView.vue`（不预拉会话列表）；已认证或 `auth_required=false`（auto 免登录兼容）直接进入主界面。登录中保持
+  登录页 loading，`POST /login` 成功后再拉取会话列表并 200ms 淡入主界面（`prefers-reduced-motion` 下关闭动画）。
+- **登录页**（`LoginView.vue` + `styles/login.css`）：暖纸底 + 顶部细品牌栏（内联 SVG 书页罗盘）+ 非对称编辑排版
+  （左侧 52% 标题/宣言/“可信问答如何发生”精致 SVG 图解卡/3 条特性；右侧 48% 柔和浮起登录纸卡）。纸卡含聚合纸感的
+  `a-input`（左侧图标）、密码显示/隐藏眼睛按钮、`getModifierState('CapsLock')` 开启提示、提交 loading/禁用、
+  内联错误（401 `AUTH_FAILED` 温和提示 + 540ms 轻 shake；429 按真实 `Retry-After` 倒计时并禁点提交；
+  `AUTH_NOT_CONFIGURED`/`NETWORK_ERROR` 等中文可读说明 + 请求编号）、底部“单管理员鉴权 · 会话可撤销 · 全局限流保护”。
+  390px 下单栏：左侧精简为紧凑品牌 + 一句话（隐藏大图解与特性），纸卡全宽不溢出。
+- **顶栏与 401 兜底**：顶栏显示当前登录用户名徽章（auto 未启用认证时显示“本机模式”）、退出登录调用 `POST /logout`、
+  设置弹层内保留 `POST /ask/stream` 兼容模式开关。会话中途任何 401（含来源预览抽屉）都会切回全屏登录视图，并保留
+  待恢复提问草稿；重新登录成功后自动拉取列表并恢复发送该问题。退出登录后旧 HttpOnly Cookie 已被后端撤销（401）。
+
+### 0.5 后端新增接口与安全边界
+
+| 方法/路径 | 说明 | 安全边界与测试 |
+| --- | --- | --- |
+| `GET /auth/status` | 最小认证状态，公开 | 不占问答限流、不泄露哈希/用户名（未登录 username=null）与配置；`tests/test_auth_status_and_source_preview.py` 覆盖未登录/登录/退出、限流额度保留、auto/disabled 模式 |
+| `GET /sources/preview?source=...` | 只读来源片段预览 | 仅从 `RAGService.split_docs`（内存已索引 chunks）精确字符串相等过滤；不打开文件、不拼接路径；最长来源 256 字符；最多 3 段、每段 800 字并标 `truncated`；未知/空/`../../etc`/`..\\..`/`/etc/passwd`/NUL/超长一律 404 `SOURCE_NOT_FOUND`；强制认证未登录 401 JSON（加入 `_API_PATHS`）；不修改 `RAGService` 图逻辑；删除磁盘笔记后仍只读内存可证明不读盘；测试覆盖 401、特殊文件名精确匹配、条数/字数上限、路径穿越、无副作用 |
+
+代码：辅助函数在 `llm_compass/source_preview.py`（小而有界）；`api.py` 仅新增上述两个路由、`_PUBLIC_PATHS`/`_API_PATHS`
+与 SPA 壳公开判定，业务逻辑未塞进 `api.py`；`llm_compass/security.py`、`evidence_gate.py`、`retrieval.py`、`indexing.py` 零改动。
+
+### 0.6 目录与测试现状
+
+```
+frontend/src/
+├─ App.vue                     # ConfigProvider/XProvider 纸面主题 + bootstrap 登录生命周期 + 侧栏折叠/移动端抽屉 + 健康轮询
+├─ api/
+│  ├─ types.ts                 # 契约类型 + AuthStatus/SourcePreview/HealthInfo.chunkCount
+│  ├─ http.ts                  # 原有 fetch/ApiError/Retry-After/CSRF 兼容 + 新增 getAuthStatus/getSourcePreview（集中在此）
+│  ├─ sse.ts                   # 原有唯一 SSE 解析器（未重写）
+│  └─ conversations.ts         # 会话 CRUD、/login /logout、/livez /readyz（含 chunkCount 解析）+ re-export 新端点
+├─ stores/conversations.ts     # 原有状态 + bootstrap/authEnforced/authenticated/username/booting/markAuthLost/pending 草稿自动恢复
+├─ components/
+│  ├─ LoginView.vue            # 全屏登录页（SVG 图解、CapsLock、401/429、倒计时、移动端单栏）
+│  ├─ EvidenceStepper.vue      # “证据链形成中”横向步骤胶囊/细线步进器
+│  ├─ MessageItem.vue          # 证据阅读卡：outcome 徽标/复制打勾/重新提问/缺口说明/书房查无实据/错误卡/书签引用
+│  ├─ CitationSources.vue      # 带序号书签式引用胶囊
+│  ├─ CitationDrawer.vue       # 出处阅读抽屉（真实索引片段/404 降级/复制来源名/401 联动）
+│  ├─ ConversationSidebar.vue  # 264px 可折叠/搜索/时间分组/悬停重命名内联编辑/Popconfirm 删除/移动端抽屉
+│  ├─ Composer.vue             # Sender 二开：悬浮纸卡、字数、Enter/Shift+Enter、停止生成
+│  ├─ AppHeader.vue            # 毛玻璃顶栏、健康胶囊 + chunks tooltip、用户徽章、退出登录、兼容模式设置弹层
+│  └─ ChatPanel.vue            # 引导卡片空状态、Bubble.List 阅读列、限流 Alert、引用抽屉
+├─ styles/main.css             # 纸面设计变量与书房主界面样式
+└─ styles/login.css            # 独立登录页样式（含 prefers-reduced-motion 与 390px 响应式）
+```
+
+测试（`frontend/tests/`，7 个文件 / **70 个用例**，含原有 36 项语义适配保留 + 新增登录视图/步骤胶囊/拒答卡/引用抽屉/流式诚实字段测试）：
+`sse.spec.ts`（11）、`conversations.store.spec.ts`（25）、`outcome.spec.ts`（10）、`login-view.spec.ts`（9）、
+`evidence-stepper.spec.ts`（3）、`message-item.spec.ts`（7）、`citation-drawer.spec.ts`（5）。
+`vitest.config.ts` 增加 `@vitejs/plugin-vue` 以支持 `.vue` 组件测试；`@vue/test-utils` / `happy-dom` 仅为 devDependencies。
+
+构建大小（生产 `vite build`）：`index-*.js` 945.17 KB（**gzip 313.88 KB**）+ `index-*.css` 58.76 KB（**gzip 12.42 KB**）
+= **gzip 约 326.3 KB**（目标 ≤450 KB，满足；无外部 CDN 请求）。
+
+真实 18081 预览端到端验证（`SECURITY_MODE=required` + 临时口令哈希 + 本地 BGE 语义索引 + 真实 qwen-plus，独立临时目录
+`D:\Temp\llm-compass-ui-test`，测试后关闭 18081）：覆盖未登录全屏登录页、错密码 401 内联提示、正确登录空状态引导卡、
+BM25 b 参数真实提问（实时流式 + 证据链 4 阶段耗时 + 引用书签 `[1] 检索算法.md`）、出处阅读抽屉真实索引片段（3 段/共 11 段）、
+同会话指代追问（真实返回 partial_answer，诚实标注“已校验缓冲输出”与证据缺口）、超笔记问题 no_answer“书房查无实据”卡片、
+退出登录后旧 Cookie 访问 `/conversations` 返回 401、390×844 登录页/主界面/阅读卡/侧栏/抽屉均无横向溢出（`scrollWidth=390`）、
+浏览器 console 错误与未捕获异常 0（仅刻意输错密码那一步出现浏览器网络日志 401 `/login`）。
+截图与原始 JSON 报告保存在 `D:\Temp\llm-compass-ui-test\screenshots\` 与 `D:\Temp\llm-compass-ui-test\*.json`（未入库）。
+
+### 0.7 本地开发与真实登录预览
+
+- `corepack pnpm install --frozen-lockfile --store-dir D:\pnpm-store`（本机 D 盘 store；`TEMP/TMP=D:\Temp`）。
+- `corepack pnpm dev`：Vite 代理已包含 `/conversations`、`/ask`、`/auth`、`/sources`、`/login`、`/logout`、`/livez`、`/readyz`、`/health`。
+- 强制登录真实预览：设置 `SECURITY_MODE=required`、`ADMIN_USERNAME`、`ADMIN_PASSWORD_HASH`（用
+  `python scripts/hash_admin_password.py` 生成，不写库）、`CONVERSATION_DB_PATH`/`CHROMA_DIR` 到临时目录后
+  `python -m uvicorn api:app --host 127.0.0.1 --port 18081`；浏览器打开 `/` 直接看到全屏登录页。
+- `SECURITY_MODE=auto` 且本机 loopback 未配置凭据时 `/auth/status` 返回 `auth_required=false`，前端直接进入主界面，保持免登录兼容。
 
 ## 1. 选型与版本
 
@@ -9,10 +143,10 @@
 | --- | --- | --- |
 | 框架 | Vue 3.5.48 + Vite 8.4.6 + TypeScript 5.9.3 | 组合式 API + `<script setup>`，严格类型检查 |
 | 状态 | Pinia 4.1.1（setup store） | 单一 `conversations` store 管理会话、消息、流式、认证、限流与健康状态 |
-| 基础组件 | `ant-design-vue` 4.2.6 | Modal / Input / Alert / Button / Drawer / Tooltip / Tag |
-| AI 组件 | **`ant-design-x-vue` 2.10.0**（精确锁定） | MIT；使用 `XProvider`、`Conversations`、`Bubble`、`Bubble.List`、`Sender`、`ThoughtChain`、`Sources` 做组件级二开，不 fork 其 monorepo，不引入若依等整壳模板 |
+| 基础组件 | `ant-design-vue` 4.2.6 | ConfigProvider 主题 token + Button / Input / Alert / Drawer / Tooltip / Popover / Switch / Popconfirm / Modal（当前实现见 §0） |
+| AI 组件 | **`ant-design-x-vue` 2.10.0**（精确锁定） | MIT；当前使用 `XProvider`、`Bubble.List`（#content 阅读卡插槽）、`Sender`（suffix/footer 定制）做组件级二开（早期使用过 Conversations/ThoughtChain/Sources，已由领域组件替代，见 §0） |
 | Markdown | `markdown-it` 15.3.0（`html: false`）+ `dompurify` 3.5.3 | 原始 HTML 全部转义，DOMPurify 二次消毒，外链加 `target=_blank rel="noopener noreferrer nofollow"` |
-| 测试 | `vitest` 5.1.2 | Node 环境，36 个用例 |
+| 测试 | `vitest` 5.1.2 + `@vue/test-utils` 2.6.0 + `happy-dom` 21.0.4 | 7 个文件 / 70 个用例（Node 单元 + happy-dom 组件；原 36 项语义保留适配，见 §0.6） |
 | 包管理 | pnpm 12.31.0（`corepack pnpm`） | 提交 `pnpm-lock.yaml` 与 `pnpm-workspace.yaml`（`allowBuilds: core-js: false`，不运行其 postinstall） |
 | Node | 本机验证 v22.23.5 | `engines.node >= 22.12.0`（Vite 8 要求） |
 
@@ -134,6 +268,9 @@ def index():
 - 前端不使用 `vue-router`，只有单页 `/`；`dist` 中无额外路由，无需 history fallback。
 
 ## 6. 认证、CSRF、限流与健康
+
+> 当前实现已由全屏 `LoginView.vue` + `GET /auth/status` 生命周期接管登录视图，`LoginModal.vue` 已移除；
+> 以下为初版弹窗时代的历史说明，保留以记录原契约对齐结论（SSE/CSRF/限流/健康语义仍适用），以 §0.4 为准。
 
 ### 认证（读 `api.py` 与 `SECURITY.md` 后实现）
 
