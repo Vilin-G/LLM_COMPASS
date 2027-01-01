@@ -6,15 +6,19 @@ import {
   CloseOutlined,
   DeleteOutlined,
   EditOutlined,
+  FolderOpenOutlined,
+  MessageOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
   PlusOutlined,
+  SafetyOutlined,
   SearchOutlined,
 } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import type { ConversationSummary } from '@/api/types'
 import { useConversationsStore } from '@/stores/conversations'
 import { formatConversationTime } from '@/utils/format'
+import { useHashRoute, type AppRoute } from '@/composables/useHashRoute'
 
 const props = defineProps<{ open: boolean; collapsed: boolean }>()
 const emit = defineEmits<{
@@ -23,9 +27,48 @@ const emit = defineEmits<{
 }>()
 
 const store = useConversationsStore()
+const { route: currentRoute, navigate } = useHashRoute()
 
 const isCollapsed = computed(() => props.collapsed && !props.open)
 const query = ref('')
+
+/* ------------------------------ 书房导航 ------------------------------ */
+const canSeeAdmin = computed(
+  () => store.role === 'admin' || (!store.authEnforced && !store.authRequired),
+)
+const navItems = computed<Array<{ key: AppRoute; label: string; admin?: boolean }>>(() => {
+  const items: Array<{ key: AppRoute; label: string; admin?: boolean }> = [
+    { key: 'chat', label: '书房问答' },
+    { key: 'library', label: '知识资料库' },
+  ]
+  if (canSeeAdmin.value) items.push({ key: 'admin', label: '运行与治理', admin: true })
+  return items
+})
+const roleBadgeLabel = computed(() => {
+  if (store.role === 'guest') return '访客'
+  if (store.authenticated) return '管理员'
+  return '本机模式'
+})
+const roleBadgeClass = computed(() => {
+  if (store.role === 'guest') return 'is-guest'
+  if (store.authenticated) return 'is-admin'
+  return 'is-local'
+})
+const identityName = computed(() => {
+  if (store.role === 'guest') return store.subjectId ?? store.username ?? 'guest'
+  return store.username ?? 'local'
+})
+const identityDescription = computed(() => {
+  if (currentRoute.value === 'library') {
+    return '正在翻阅当前索引内的知识笔记；仅可浏览与预览真实索引片段，对话内容不会写入知识库。'
+  }
+  return '正在集中观测知识库索引、服务运行指标、在线会话、反馈收件箱与脱敏审计流。'
+})
+
+function goRoute(route: AppRoute): void {
+  navigate(route)
+  emit('close')
+}
 
 /* ------------------------------ 搜索过滤与时间分组 ------------------------------ */
 const filteredConversations = computed(() => {
@@ -188,6 +231,49 @@ async function submitRename(id: string): Promise<void> {
       </Button>
     </div>
 
+    <nav class="study-nav" aria-label="书房导航">
+      <template v-if="isCollapsed">
+        <Tooltip
+          v-for="item in navItems"
+          :key="item.key"
+          :title="item.label"
+          placement="right"
+        >
+          <button
+            type="button"
+            class="study-nav-item is-rail"
+            :class="{ 'is-active': currentRoute === item.key }"
+            :aria-label="item.label"
+            :aria-current="currentRoute === item.key ? 'page' : undefined"
+            @click="goRoute(item.key)"
+          >
+            <MessageOutlined v-if="item.key === 'chat'" />
+            <FolderOpenOutlined v-else-if="item.key === 'library'" />
+            <SafetyOutlined v-else />
+          </button>
+        </Tooltip>
+      </template>
+      <template v-else>
+        <p class="study-nav-eyebrow">STUDY ROOM</p>
+        <button
+          v-for="item in navItems"
+          :key="item.key"
+          type="button"
+          class="study-nav-item"
+          :class="{ 'is-active': currentRoute === item.key }"
+          :aria-current="currentRoute === item.key ? 'page' : undefined"
+          @click="goRoute(item.key)"
+        >
+          <MessageOutlined v-if="item.key === 'chat'" class="study-nav-icon" />
+          <FolderOpenOutlined v-else-if="item.key === 'library'" class="study-nav-icon" />
+          <SafetyOutlined v-else class="study-nav-icon" />
+          <span class="study-nav-label">{{ item.label }}</span>
+          <span v-if="item.admin" class="study-nav-tag">ADMIN</span>
+        </button>
+      </template>
+    </nav>
+
+    <template v-if="currentRoute === 'chat'">
     <div class="sidebar-actions">
       <Tooltip v-if="isCollapsed" title="新建会话">
         <button
@@ -384,6 +470,28 @@ async function submitRename(id: string): Promise<void> {
           </div>
         </section>
       </template>
+    </div>
+    </template>
+
+    <div
+      v-else-if="!isCollapsed"
+      class="sidebar-identity-card"
+      aria-label="当前身份"
+    >
+      <span class="identity-eyebrow">
+        {{ currentRoute === 'library' ? 'LIBRARY CARD' : 'GOVERNANCE CARD' }}
+      </span>
+      <div class="identity-role-row">
+        <span class="identity-role-badge" :class="roleBadgeClass">
+          {{ roleBadgeLabel }}
+        </span>
+        <span class="identity-name" :title="identityName">{{ identityName }}</span>
+      </div>
+      <p class="identity-desc">{{ identityDescription }}</p>
+      <p class="identity-quota">
+        <span class="identity-quota-dot" aria-hidden="true"></span>
+        访客空间：会话、反馈与问答配额按独立身份隔离，与管理员及其他访客互不混用。
+      </p>
     </div>
 
     <div v-if="!isCollapsed" class="sidebar-foot">

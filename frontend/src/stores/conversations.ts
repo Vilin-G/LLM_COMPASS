@@ -13,8 +13,12 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type {
+  AuthRole,
   ConversationMessage,
   ConversationSummary,
+  FeedbackEntry,
+  FeedbackRating,
+  FeedbackReason,
   HealthInfo,
 } from '@/api/types'
 import {
@@ -23,8 +27,10 @@ import {
   asString,
   asStringArray,
   normalizeCitations,
+  normalizeFactJudgments,
 } from '@/api/normalize'
 import * as conversationsApi from '@/api/conversations'
+import * as rolesApi from '@/api/roles'
 import {
   askConversationStream,
   askLegacyStream,
@@ -87,9 +93,11 @@ function historyToUiMessage(
     answerability: asString(meta.answerability) ?? null,
     evidenceCoverage: asNumber(meta.evidence_coverage) ?? null,
     evidenceGaps: asStringArray(meta.evidence_gaps),
+    decisionReason: asString(meta.decision_reason) ?? null,
+    factJudgments: normalizeFactJudgments(meta.fact_judgments),
     partialGeneration,
     retrievedCount: asNumber(meta.retrieved_count) ?? null,
-    streamMode: null,
+    streamMode: asString(meta.stream_mode) ?? null,
     citations,
     stages: stagesFromMetadata(meta),
     requestId: asString(meta.request_id) ?? null,
@@ -123,6 +131,10 @@ export const useConversationsStore = defineStore('conversations', () => {
   const authEnforced = ref(false)
   const authenticated = ref(false)
   const username = ref<string | null>(null)
+  const role = ref<AuthRole | null>(null)
+  const subjectId = ref<string | null>(null)
+  const guestAccessEnabled = ref(false)
+  const feedbackMap = ref<Record<string, FeedbackEntry>>({})
   const authMessage = ref<string | null>(null)
   const compatMode = ref(false)
   const booting = ref(true)
@@ -144,6 +156,7 @@ export const useConversationsStore = defineStore('conversations', () => {
   let localSeq = 0
   let initializing = false
   let askDispatchLock = false
+  let feedbackLoaded = false
   const pendingAuthQuestion = ref<string | null>(null)
 
   const activeConversation = computed(
@@ -210,6 +223,10 @@ export const useConversationsStore = defineStore('conversations', () => {
       authEnforced.value = true
       authenticated.value = false
       username.value = null
+      role.value = null
+      subjectId.value = null
+      feedbackMap.value = {}
+      feedbackLoaded = false
       authMessage.value = info.message || '需要登录后访问'
     }
     if (isRateLimitInfo(info)) {
@@ -283,6 +300,8 @@ export const useConversationsStore = defineStore('conversations', () => {
     conversations.value = []
     activeId.value = null
     messages.value = []
+    feedbackMap.value = {}
+    feedbackLoaded = false
     loadingList.value = false
     loadingDetail.value = false
     creating.value = false
@@ -542,6 +561,12 @@ export const useConversationsStore = defineStore('conversations', () => {
     if (final.evidenceGaps.length > 0) {
       target.evidenceGaps = final.evidenceGaps
     }
+    if (final.decisionReason) {
+      target.decisionReason = final.decisionReason
+    }
+    if (final.factJudgments.length > 0) {
+      target.factJudgments = final.factJudgments
+    }
     if (final.retrievedCount !== null) {
       target.retrievedCount = final.retrievedCount
     }
@@ -554,7 +579,10 @@ export const useConversationsStore = defineStore('conversations', () => {
     target.requestId = final.requestId ?? target.requestId ?? null
     if (final.conversationId) target.conversationId = final.conversationId
     if (final.userMessageId) target.userMessageId = final.userMessageId
-    if (final.assistantMessageId) target.assistantMessageId = final.assistantMessageId
+    if (final.assistantMessageId) {
+      target.assistantMessageId = final.assistantMessageId
+      target.serverId = final.assistantMessageId
+    }
     target.timing = final.timing ?? target.timing ?? null
     target.stages = finishActiveStages(target.stages)
     target.status = 'done'
@@ -864,6 +892,10 @@ export const useConversationsStore = defineStore('conversations', () => {
     authEnforced.value = true
     authenticated.value = false
     username.value = null
+    role.value = null
+    subjectId.value = null
+    feedbackMap.value = {}
+    feedbackLoaded = false
     authMessage.value = message || '需要登录后访问'
   }
 
@@ -886,20 +918,30 @@ export const useConversationsStore = defineStore('conversations', () => {
         authRequired.value = false
         authenticated.value = false
         username.value = null
+        role.value = null
+        subjectId.value = null
+        guestAccessEnabled.value = false
         await initialize()
         return
       }
       authStatusLoaded.value = true
       authEnforced.value = status.authRequired
+      guestAccessEnabled.value = status.guestAccessEnabled === true
       if (status.authRequired && !status.authenticated) {
         authRequired.value = true
         authenticated.value = false
         username.value = null
+        role.value = null
+        subjectId.value = null
         return
       }
       authRequired.value = false
       authenticated.value = status.authenticated
       username.value = status.authenticated ? status.username : null
+      role.value = status.authenticated ? (status.role ?? 'admin') : null
+      subjectId.value = status.authenticated
+        ? (status.subjectId ?? status.username)
+        : null
       await initialize()
     } finally {
       booting.value = false
@@ -920,18 +962,99 @@ export const useConversationsStore = defineStore('conversations', () => {
     if (authMessage.value) {
       authenticated.value = false
       username.value = null
+      role.value = null
+      subjectId.value = null
       authRequired.value = true
       pendingAuthQuestion.value = pendingQuestion
       return false
     }
     authenticated.value = true
     username.value = result.username ?? account
+    role.value = result.role === 'guest' ? 'guest' : 'admin'
+    subjectId.value = result.subjectId ?? username.value
     authRequired.value = false
     if (pendingQuestion && !authRequired.value) {
       // 401 失效会话重新登录后，自动恢复此前未完成的那一轮提问。
       await runAsk(pendingQuestion, false)
     }
     return Boolean(result)
+  }
+
+  /**
+   * 以访客身份体验：POST /auth/guest。
+   * 失败（403 FORBIDDEN / 429 AUTH_RATE_LIMITED / 网络错误）抛出 ApiError，由 LoginView 展示。
+   */
+  async function loginAsGuest(): Promise<boolean> {
+    const result = await rolesApi.loginAsGuest()
+    const pendingQuestion = pendingAuthQuestion.value
+    pendingAuthQuestion.value = null
+    authEnforced.value = true
+    authMessage.value = null
+    rateLimit.value = null
+    resetWorkspace()
+    await initialize()
+    if (authMessage.value) {
+      authenticated.value = false
+      username.value = null
+      role.value = null
+      subjectId.value = null
+      authRequired.value = true
+      pendingAuthQuestion.value = pendingQuestion
+      return false
+    }
+    authenticated.value = true
+    username.value = result.username || 'guest'
+    role.value = 'guest'
+    subjectId.value = result.subjectId
+    authRequired.value = false
+    authStatusLoaded.value = true
+    if (pendingQuestion && !authRequired.value) {
+      await runAsk(pendingQuestion, false)
+    }
+    return true
+  }
+
+  /** 拉取当前 subject 的反馈回显（进入会话后调用一次；已加载过则跳过，force 可强刷）。 */
+  async function loadMyFeedback(force = false): Promise<boolean> {
+    if (feedbackLoaded && !force) return true
+    try {
+      const items = await rolesApi.getMyFeedback()
+      const next: Record<string, FeedbackEntry> = {}
+      for (const item of items) next[item.messageId] = item
+      feedbackMap.value = next
+      feedbackLoaded = true
+      return true
+    } catch (err) {
+      const info = toUiError(err)
+      if (isAuthErrorInfo(info)) {
+        markAuthLost(info.message || '需要登录后访问')
+      }
+      return false
+    }
+  }
+
+  /** 提交帮助性反馈（POST /feedback），成功后立即更新本地 feedbackMap 回显。 */
+  async function submitFeedback(
+    messageId: string,
+    rating: FeedbackRating,
+    options: { reason?: FeedbackReason; comment?: string | null } = {},
+  ): Promise<FeedbackEntry> {
+    try {
+      const entry = await rolesApi.submitFeedback({
+        message_id: messageId,
+        rating,
+        reason: rating === 'down' ? options.reason : undefined,
+        comment: options.comment ?? null,
+      })
+      feedbackMap.value = { ...feedbackMap.value, [messageId]: entry }
+      return entry
+    } catch (err) {
+      const info = toUiError(err)
+      if (isAuthErrorInfo(info)) {
+        markAuthLost(info.message || '需要登录后访问')
+      }
+      throw err
+    }
   }
 
   async function logout(): Promise<void> {
@@ -947,6 +1070,8 @@ export const useConversationsStore = defineStore('conversations', () => {
     authEnforced.value = true
     authenticated.value = false
     username.value = null
+    role.value = null
+    subjectId.value = null
     authMessage.value = null
     rateLimit.value = null
   }
@@ -985,6 +1110,10 @@ export const useConversationsStore = defineStore('conversations', () => {
     authEnforced,
     authenticated,
     username,
+    role,
+    subjectId,
+    guestAccessEnabled,
+    feedbackMap,
     authMessage,
     compatMode,
     booting,
@@ -1001,6 +1130,8 @@ export const useConversationsStore = defineStore('conversations', () => {
     clearActionError,
     clearListError,
     clearDetailError,
+    loadMyFeedback,
+    submitFeedback,
     // list / detail
     initialize,
     fetchConversations,
@@ -1021,6 +1152,7 @@ export const useConversationsStore = defineStore('conversations', () => {
     // auth / health
     bootstrap,
     login,
+    loginAsGuest,
     logout,
     markAuthLost,
     refreshHealth,

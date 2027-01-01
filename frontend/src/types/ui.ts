@@ -40,6 +40,10 @@ export interface UiMessage {
   answerability?: string | null
   evidenceCoverage?: number | null
   evidenceGaps?: string[]
+  /** 证据门控说明（metadata.decision_reason / final.result.decision_reason）。 */
+  decisionReason?: string | null
+  /** 逐事实判定原始记录（metadata.fact_judgments / final.result.fact_judgments，展示层防御性解析）。 */
+  factJudgments?: Array<Record<string, unknown>>
   partialGeneration?: Record<string, unknown> | null
   /** 服务端最终结果里的候选片段数（metadata.retrieved_count / final.retrievedCount），缺失为 null。 */
   retrievedCount?: number | null

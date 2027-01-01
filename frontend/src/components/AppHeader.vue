@@ -47,9 +47,21 @@ const healthTip = computed(() => {
   return parts.join(' · ')
 })
 
-const showUserBadge = computed(() => store.authenticated && Boolean(store.username))
+const isGuest = computed(() => store.authenticated && store.role === 'guest')
+const showUserBadge = computed(
+  () => store.authenticated && Boolean(store.username || store.role),
+)
 const isLocalMode = computed(() => !store.authEnforced && !store.authenticated)
+const roleLabel = computed(() => (isGuest.value ? '访客' : '管理员'))
+const roleTitle = computed(() =>
+  isGuest.value ? '访客身份（会话独立隔离）' : '管理员（拥有运行与治理权限）',
+)
+const badgeTitle = computed(() => {
+  const name = store.username ?? ''
+  return name ? `${name} · ${roleTitle.value}` : roleTitle.value
+})
 const userInitial = computed(() => {
+  if (isGuest.value) return '客'
   const name = (store.username ?? '').trim()
   return name ? name.slice(0, 1).toUpperCase() : '管'
 })
@@ -124,10 +136,17 @@ async function handleLogout(): Promise<void> {
         </button>
       </Tooltip>
 
-      <span v-if="showUserBadge" class="user-badge" :title="`当前登录：${store.username}`">
+      <span
+        v-if="showUserBadge"
+        class="user-badge"
+        :class="isGuest ? 'is-guest' : 'is-admin'"
+        :title="badgeTitle"
+      >
         <span class="user-avatar" aria-hidden="true">{{ userInitial }}</span>
         <span class="user-name">{{ store.username }}</span>
-        <span class="user-role">管理员</span>
+        <span class="user-role" :class="isGuest ? 'role-guest' : 'role-admin'">
+          {{ roleLabel }}
+        </span>
       </span>
       <span v-else-if="isLocalMode" class="user-badge is-local" title="未启用认证的本机模式">
         <span class="user-avatar" aria-hidden="true">

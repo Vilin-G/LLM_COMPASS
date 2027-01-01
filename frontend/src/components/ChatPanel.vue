@@ -254,8 +254,10 @@ watch(
       stickToBottom = true
       await nextTick()
       scrollToBottom('auto')
+      if (store.activeId) void store.loadMyFeedback()
     }
   },
+  { immediate: true },
 )
 
 watch(

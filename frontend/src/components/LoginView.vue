@@ -4,8 +4,10 @@ import { Button, Input } from 'ant-design-vue'
 import { useConversationsStore } from '@/stores/conversations'
 import { isRateLimitInfo, toUiError } from '@/utils/errors'
 import type { UiErrorInfo } from '@/types/ui'
+import { useHashRoute } from '@/composables/useHashRoute'
 
 const store = useConversationsStore()
+const { navigate } = useHashRoute()
 
 const account = ref('')
 const password = ref('')
@@ -16,6 +18,9 @@ const errorNonce = ref(0)
 const capsLock = ref(false)
 const shaking = ref(false)
 const limitUntil = ref(0)
+const guestSubmitting = ref(false)
+const guestError = ref<UiErrorInfo | null>(null)
+const guestLimitUntil = ref(0)
 const now = ref(Date.now())
 
 let timer: ReturnType<typeof setInterval> | null = null
@@ -28,6 +33,36 @@ const remaining = computed(() =>
 )
 
 const busy = computed(() => submitting.value || remaining.value > 0)
+const guestRemaining = computed(() =>
+  guestLimitUntil.value > now.value
+    ? Math.max(1, Math.ceil((guestLimitUntil.value - now.value) / 1000))
+    : 0,
+)
+const guestBusy = computed(() => guestSubmitting.value || guestRemaining.value > 0)
+
+const guestErrorText = computed(() => {
+  const info = guestError.value
+  if (!info) return ''
+  if (isRateLimitInfo(info)) {
+    if (guestRemaining.value > 0) {
+      return `当前进入体验较频繁，请 ${guestRemaining.value} 秒后再试`
+    }
+    return '当前进入体验较频繁，请稍后再试'
+  }
+  if (info.status === 403 || info.code === 'FORBIDDEN') {
+    return '访客体验暂未开放，请使用管理员账号登录或联系管理员'
+  }
+  if (info.status === 0 || info.code === 'NETWORK_ERROR') {
+    return '无法连接后端服务，请确认服务运行后重试'
+  }
+  return info.message || '访客入口暂时不可用，请稍后重试'
+})
+
+const guestActionLabel = computed(() => {
+  if (guestRemaining.value > 0) return `请稍候 ${guestRemaining.value} 秒`
+  if (guestSubmitting.value) return '正在进入…'
+  return '访客进入'
+})
 
 function stopTimer(): void {
   if (timer) {
@@ -40,19 +75,27 @@ function startTimer(): void {
   if (timer) return
   timer = setInterval(() => {
     now.value = Date.now()
-    if (now.value >= limitUntil.value) {
-      stopTimer()
+    let active = false
+    if (limitUntil.value > 0 && now.value >= limitUntil.value) {
       limitUntil.value = 0
       if (error.value && isRateLimitInfo(error.value)) {
         error.value = null
       }
     }
+    if (guestLimitUntil.value > 0 && now.value >= guestLimitUntil.value) {
+      guestLimitUntil.value = 0
+      if (guestError.value && isRateLimitInfo(guestError.value)) {
+        guestError.value = null
+      }
+    }
+    if (limitUntil.value > now.value || guestLimitUntil.value > now.value) active = true
+    if (!active) stopTimer()
   }, 250)
 }
 
-watch(limitUntil, (until) => {
+watch([limitUntil, guestLimitUntil], ([until, guestUntil]) => {
   now.value = Date.now()
-  if (until > now.value) startTimer()
+  if (until > now.value || guestUntil > now.value) startTimer()
   else stopTimer()
 })
 
@@ -179,6 +222,38 @@ async function submit(): Promise<void> {
     }
   } finally {
     submitting.value = false
+  }
+}
+
+async function enterAsGuest(): Promise<void> {
+  if (guestBusy.value || submitting.value) return
+  guestSubmitting.value = true
+  guestError.value = null
+  try {
+    const ok = await store.loginAsGuest()
+    if (ok) {
+      error.value = null
+      navigate('chat')
+    } else {
+      guestError.value = {
+        code: 'AUTH_REQUIRED',
+        message: '访客空间初始化失败，请稍后重试',
+      }
+    }
+  } catch (err) {
+    const info = toUiError(err)
+    guestError.value = info
+    if (isRateLimitInfo(info)) {
+      const seconds =
+        typeof info.retryAfterSeconds === 'number' && info.retryAfterSeconds > 0
+          ? Math.ceil(info.retryAfterSeconds)
+          : 30
+      now.value = Date.now()
+      guestLimitUntil.value = now.value + seconds * 1000
+      if (!timer) startTimer()
+    }
+  } finally {
+    guestSubmitting.value = false
   }
 }
 </script>
@@ -586,6 +661,47 @@ async function submit(): Promise<void> {
               {{ submitLabel }}
             </Button>
           </form>
+
+          <template v-if="store.guestAccessEnabled">
+            <div class="login-divider" role="separator">
+              <span>其他方式进入</span>
+            </div>
+            <button
+              type="button"
+              class="guest-entry-card"
+              :class="{ 'is-busy': guestBusy }"
+              :disabled="guestBusy || submitting"
+              aria-label="以访客身份体验"
+              @click="enterAsGuest"
+            >
+              <span class="guest-entry-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="19" height="19" fill="none">
+                  <circle cx="12" cy="8.2" r="3.4" stroke="currentColor" stroke-width="1.5" />
+                  <path
+                    d="M5.4 19c.8-3 3.3-4.7 6.6-4.7s5.8 1.7 6.6 4.7"
+                    stroke="currentColor"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+              <span class="guest-entry-copy">
+                <strong class="guest-entry-title">以访客身份体验</strong>
+                <span class="guest-entry-sub">免密进入独立空间 · 会话与配额互相隔离</span>
+              </span>
+              <span class="guest-entry-action">
+                <span
+                  v-if="guestSubmitting"
+                  class="spinner spinner-sm"
+                  aria-hidden="true"
+                ></span>
+                {{ guestActionLabel }}
+              </span>
+            </button>
+            <p v-if="guestError" class="guest-entry-error" role="alert">
+              {{ guestErrorText }}
+            </p>
+          </template>
 
           <div class="login-card-foot">
             <p class="login-foot-main">单管理员鉴权 · 会话可撤销 · 全局限流保护</p>

@@ -103,6 +103,20 @@ export function partialGenerationNote(generation?: Record<string, unknown> | nul
   return ''
 }
 
+/** 部分回答生成方式的中性短标签（与 partialGenerationNote 同源语义）。 */
+export function partialModeLabel(mode?: string | null): string {
+  switch ((mode ?? '').trim()) {
+    case 'llm_verified':
+      return '经输出校验'
+    case 'llm_repaired':
+      return '修复后通过校验'
+    case 'template_fallback':
+      return '已降级为模板回答'
+    default:
+      return (mode ?? '').trim()
+  }
+}
+
 export function routeLabel(route?: string | null): string {
   switch ((route ?? '').toLowerCase()) {
     case 'chat':

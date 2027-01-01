@@ -140,3 +140,24 @@ export function normalizeCitations(value: unknown): Citation[] {
   }
   return out
 }
+
+/**
+ * 把 metadata.fact_judgments / final.result.fact_judgments 归一化为对象数组：
+ * - 对象项原样保留（渲染层再按 fact/statement/claim 等键防御性读取）；
+ * - 纯字符串项包装为 `{ fact: str }`；
+ * - 其它不可读项丢弃（绝不把对象转成 [object Object] 渲染）。
+ */
+export function normalizeFactJudgments(value: unknown): UnknownRecord[] {
+  if (!Array.isArray(value)) return []
+  const out: UnknownRecord[] = []
+  for (const item of value) {
+    if (typeof item === 'string') {
+      const text = item.trim()
+      if (text) out.push({ fact: text })
+      continue
+    }
+    const record = asRecord(item)
+    if (record) out.push(record)
+  }
+  return out
+}
